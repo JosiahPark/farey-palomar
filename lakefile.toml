@@ -7,6 +7,13 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.35.0"
 
+# The proof that ζ has a zero on the critical line (item B13) uses kerr-zeta-lean's disc
+# evaluation of ζ, pinned to one commit. See Vendor/README.md.
+[[require]]
+name = "kerr-lean"
+git = "https://github.com/QuantQJ/kerr-zeta-lean.git"
+rev = "eb8068849a949065904ad43adb88532ca9bd9e76"
+
 [[lean_lib]]
 name = "Farey"
 globs = ["Farey", "Farey.+"]
@@ -18,3 +25,8 @@ roots = ["Challenge"]
 [[lean_lib]]
 name = "Solution"
 roots = ["Solution"]
+
+[[lean_lib]]
+name = "FareyVendor"
+srcDir = "Vendor"
+roots = ["FareyVendor.GammaArg", "FareyVendor.FirstZero"]

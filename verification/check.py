@@ -26,7 +26,7 @@ for path in sorted(root.rglob("*.lean")):
     body = re.sub(r"/-.*?-/", "", code, flags=re.S)
     body = re.sub(r"--.*", "", body).strip()
     require(body.startswith("module\n"), f"Missing module header in {name}")
-    imports = re.findall(r"^(?:public )?import (\S+)", body, re.M)
+    imports = re.findall(r"^(?:(?:public|meta) )?import (\S+)", body, re.M)
     require(len(imports) == len(set(imports)), f"Repeated import in {name}")
     if name != "Challenge":
         require(not re.search(r"\b(sorry|admit|native_decide)\b|^\s*axiom\b", body, re.M), f"Check proof in {name}")

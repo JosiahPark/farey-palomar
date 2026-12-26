@@ -39,7 +39,7 @@ jobs:
         run: lake build Challenge
 
       - name: Check arithmetic and analytic modules before first-zero certificates
-        run: lake build Farey.MeanSquare Farey.Gaussian Farey.ZeroFree
+        run: lake build Farey.Exponent Farey.Quadrature Farey.InertZeros
 
       - name: Build
         shell: bash

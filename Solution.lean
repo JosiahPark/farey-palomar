@@ -1,7 +1,7 @@
 module
 
 public import Farey
-import Lean
+meta import Lean
 
 /-! Check every declaration requested by Comparator, including split results. -/
 

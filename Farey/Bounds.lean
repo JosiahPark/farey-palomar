@@ -516,6 +516,7 @@ private lemma explicit_error_le {r : ℝ} (hr : 4000 ≤ r) :
     _ ≤ Real.exp r * Real.exp (2 * r) := mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
     _ = Real.exp (3 * r) := by rw [← Real.exp_add]; congr 1; ring
 
+set_option maxHeartbeats 800000 in
 /-- E4 (Corollary 5.3, equation (5.7)). Under RH, for L = log X ≥ 2·10⁷ with the original
 explicit cutoff H = ⌈√X e^(2√L)⌉ and T = 4√L, |J_{H,T}(X)| ≤ e^(3√L).
 

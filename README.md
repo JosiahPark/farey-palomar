@@ -4,21 +4,18 @@ Lean 4 / Mathlib formalization of
 
 > Josiah Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero boundary* (arXiv:2612.25953v1, 16 December 2026).
 
-This repository packages the proof library for the [Palomar registry](https://github.com/PalomarRegistry/PalomarSubmission).
-Based on the development repository [JosiahPark/farey-lean-formalization](https://github.com/JosiahPark/farey-lean-formalization), which has all 17 paper results formalized (867 theorems, 50 modules).
+Packaged for the [Palomar registry](https://github.com/PalomarRegistry/PalomarSubmission) from the development repository [JosiahPark/farey-lean-formalization](https://github.com/JosiahPark/farey-lean-formalization).
 
-## Progress
+## Status
 
-- Core skeleton and CI in place (stealth-palomar style).
-- Initial modules ported: `Farey.lean`, `Discrepancy.lean`, `Sampling.lean`, `Zeros.lean`, `Nodes.lean` (partial).
-- `lakefile.toml` updated with the pinned `kerr-lean` dependency for the nontrivial zero (B13).
-- `Challenge.lean` lists the 17 paper result theorem names as placeholders.
+All modules from the development repository have been staged into `Farey/`:
+- Core and medium modules fully present.
+- Large modules staged: `Gaussian.lean`, `Quadrature.lean`, `Density.lean`, `Spectrum.lean`, `Mertens.lean`, `Bounds.lean`, `SampledExponent.lean` (and the rest of the 50-module library).
+- `Challenge.lean` contains the 17 paper-result theorem names.
+- `comparator.json`, `Solution.lean`, workflows, and `formalization.yaml` are configured in the stealth-palomar style.
+- `lakefile.toml` includes the pinned `kerr-lean` dependency.
 
-Full port of the remaining ~45 modules (including large files such as `Gaussian.lean` ~141 KB, `Quadrature.lean` ~196 KB) and exact statement transcription into `Challenge.lean` (importing only Mathlib, with definitions copied) is in progress.
-
-## Registered results
-
-See `comparator.json` and `formalization.yaml`. The selected theorems are the 17 paper results.
+Exact statement transcription into `Challenge.lean` (Mathlib-only, definitions copied, theorems with `sorry`) and final axiom audit remain the last packaging steps before a Comparator run.
 
 ## Build
 

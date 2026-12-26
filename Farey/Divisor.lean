@@ -1,6 +1,7 @@
 module
 
 public import Farey.Quadratic
+public import Mathlib.Analysis.PSeries
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.NumberTheory.EulerProduct.Basic
 public import Mathlib.NumberTheory.ZetaValues

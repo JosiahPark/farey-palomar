@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: v0.4
+
+project:
+  name: Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero boundary
+  description: >-
+    Formalization of the main results of J. Park's paper on Farey discrepancy,
+    Gaussian smoothing, and sparse sampling of the zeta-zero boundary.
+  authors:
+    - Josiah Park
+  responsible_maintainers:
+    - Josiah Park
+  license: MIT
+
+classification:
+  arxiv: [math.NT]
+  msc2020: [11M26, 11N37]
+
+sources:
+  - title: Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero boundary
+    authors: [Josiah Park]
+    id: https://arxiv.org/abs/2612.25953v1
+    type: paper
+    location: Main theorems and lemmas
+    relationship: formalizes
+    author_endorsement: participated
+
+related_formalizations:
+  - id: https://github.com/JosiahPark/farey-lean-formalization
+    relationship: builds-on
+    note: Development repository; this is the Palomar packaging.
+
+status:
+  scope: Skeleton; full Challenge transcription and library port in progress.
+  sorry_count: 2
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: Grok
+      tool_setup: Initial skeleton packaging.
+  spend_usd: not tracked
+
+fidelity:
+  divergences: To be documented after full transcription.
+
+review:
+  status: agent-reviewed
+  reviewers: [Grok]
+  notes: Initial packaging.
+
+alignment:
+  namespace: Farey
+  statements: []
+
+acknowledgements: >-
+  Lean and Mathlib contributors.

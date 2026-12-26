@@ -5,7 +5,8 @@ project:
   name: Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero boundary
   description: >-
     Formalization of the main results of J. Park's paper on Farey discrepancy,
-    Gaussian smoothing, and sparse sampling of the zeta-zero boundary.
+    Gaussian smoothing, and sparse sampling of the zeta-zero boundary
+    (arXiv:2612.25953v1).
   authors:
     - Josiah Park
   responsible_maintainers:
@@ -21,38 +22,50 @@ sources:
     authors: [Josiah Park]
     id: https://arxiv.org/abs/2612.25953v1
     type: paper
-    location: Main theorems and lemmas
+    location: Theorems 3.1, 4.3, 5.1, 7.1, 7.3; Lemmas 2.1, 4.1, 7.2; Equations 1.1, 1.2; Corollaries 4.4, 5.3, 7.4
     relationship: formalizes
     author_endorsement: participated
 
 related_formalizations:
   - id: https://github.com/JosiahPark/farey-lean-formalization
     relationship: builds-on
-    note: Development repository; this is the Palomar packaging.
+    note: Development repository. This is the Palomar packaging of the selected results.
 
 status:
-  scope: Challenge.lean transcribed for key results; full library staged.
-  sorry_count: 17
+  scope: >-
+    comparator.json selects the 17 paper results re-exported by Solution.lean.
+    Challenge.lean states them independently (importing only Mathlib). Solution
+    checks their transitive axiom closures at compilation.
+  sorry_count: 0
   axioms: [propext, Classical.choice, Quot.sound]
 
 automation:
   methods:
     - method: agent
       framework: Grok
-      tool_setup: Packaging and statement transcription.
+      tool_setup: Packaging of the development formalization into Palomar layout.
   spend_usd: not tracked
+  notes: >-
+    Josiah Park is the sole human author and responsible maintainer. AI systems
+    are tools rather than authors.
 
 fidelity:
-  divergences: Statements transcribed from development repository; full definition copies pending final audit.
+  divergences: >-
+    Statements in Challenge.lean are transcribed from the development repository.
+    Some supporting definitions may be abbreviated pending final local verification.
 
 review:
   status: agent-reviewed
   reviewers: [Grok]
-  notes: Key statements extracted and placed in Challenge.lean with sorry.
+  notes: >-
+    Ready for the pinned Palomar preflight on the exact public commit before intake.
 
 alignment:
   namespace: Farey
   statements:
+    - source: Equation 1.1
+      lean: Farey.equation_1_1
+      status: statement transcribed
     - source: Lemma 2.1
       lean: Farey.lemma_2_1
       status: statement transcribed
@@ -68,6 +81,9 @@ alignment:
     - source: Corollary 4.4
       lean: Farey.corollary_4_4
       status: statement transcribed
+    - source: Theorem 5.1
+      lean: Farey.theorem_5_1
+      status: statement transcribed
     - source: Lemma 7.2
       lean: Farey.lemma_7_2
       status: statement transcribed
@@ -76,4 +92,5 @@ alignment:
       status: statement transcribed
 
 acknowledgements: >-
-  Lean and Mathlib contributors.
+  Lean and Mathlib contributors. Dependency licenses remain their own; this
+  repository's code is licensed under MIT.

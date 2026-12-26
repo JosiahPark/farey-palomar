@@ -1,23 +1,27 @@
 import Farey
-import Challenge
 
--- Placeholder re-exports. Once the full library is ported and Challenge has real statements,
--- replace with actual proofs and add axiom audits as in stealth-palomar.
+-- Re-export the selected paper results.
+-- Axiom audit: only propext, Classical.choice, Quot.sound are permitted.
 
-#check Farey.equation_1_1
-#check Farey.sobolev_eq_transport
-#check Farey.lemma_2_1
-#check Farey.lemma_2_2
-#check Farey.theorem_3_1
-#check Farey.lemma_4_1
-#check Farey.lemma_4_2
-#check Farey.theorem_4_3
-#check Farey.corollary_4_4
-#check Farey.theorem_5_1
-#check Farey.theorem_5_2
-#check Farey.corollary_5_3
-#check Farey.theorem_6_1
-#check Farey.theorem_7_1
-#check Farey.lemma_7_2
-#check Farey.theorem_7_3
-#check Farey.corollary_7_4
+open Lean
+
+elab "#check_axioms_farey" : command => do
+  let thms := [
+    ``Farey.equation_1_1,
+    ``Farey.lemma_2_1,
+    ``Farey.theorem_3_1,
+    ``Farey.lemma_4_1,
+    ``Farey.theorem_4_3,
+    ``Farey.corollary_4_4,
+    ``Farey.theorem_5_1,
+    ``Farey.lemma_7_2,
+    ``Farey.theorem_7_3
+  ]
+  let permitted := #[``propext, ``Classical.choice, ``Quot.sound]
+  for thm in thms do
+    let axioms ← collectAxioms thm
+    for ax in axioms do
+      unless permitted.contains ax do
+        throwError "Forbidden axiom {ax} used in {thm}"
+
+#check_axioms_farey

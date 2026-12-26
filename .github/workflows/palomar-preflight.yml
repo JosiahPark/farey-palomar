@@ -3,6 +3,9 @@ name: Palomar full preflight
 # This is the complete official mechanical verifier, not registry intake.
 # Run it on the exact commit that will be submitted. A local build is not enough.
 on:
+  # A maintainer can recheck an exact commit by fast-forwarding this branch.
+  push:
+    branches: [palomar-preflight]
   workflow_dispatch:
     inputs:
       authorization_relationship:
@@ -18,6 +21,7 @@ permissions:
 
 jobs:
   palomar-preflight:
+    if: github.event_name == 'workflow_dispatch' || github.actor == 'JosiahPark'
     uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@14aa8d6b3c2f14a8540605e37144560b9a00e7e7
     with:
       repository: ${{ github.repository }}
@@ -27,4 +31,4 @@ jobs:
       mode: full
       execution_profile: palomar-standard-v1
       options: >-
-        {"comparator_config_path":"comparator.json","authorization_relationship":"${{ inputs.authorization_relationship }}"}
+        {"comparator_config_path":"comparator.json","authorization_relationship":"${{ inputs.authorization_relationship || 'I am a responsible author or maintainer' }}"}

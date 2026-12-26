@@ -9,11 +9,20 @@ Packaged for the [Palomar registry](https://github.com/PalomarRegistry/PalomarSu
 ## Status
 
 - Full module tree staged in `Farey/`.
-- `Challenge.lean` now contains transcribed statements (with `sorry`) for the key paper results, including real statements for Lemma 2.1, Theorem 3.1, Lemma 4.1, Theorem 4.3, Corollary 4.4, Lemma 7.2, and Theorem 7.3.
-- Remaining statements are placeholders ready for the same treatment.
-- `comparator.json`, `Solution.lean`, workflows, and `formalization.yaml` are configured.
+- `Challenge.lean` contains transcribed statements (with `sorry`) for:
+  - Equation 1.1 (`equation_1_1` / transport formula)
+  - Lemma 2.1
+  - Theorem 3.1
+  - Lemma 4.1
+  - Theorem 4.3
+  - Corollary 4.4
+  - Theorem 5.1 core (`mertens_transfer_of_profile`)
+  - Lemma 7.2
+  - Theorem 7.3
+- Remaining results are named placeholders.
+- `comparator.json`, `Solution.lean`, workflows, and `formalization.yaml` are configured in the stealth-palomar style.
 
-Final steps: complete definition copies in Challenge.lean, replace remaining placeholders, and run the Comparator / axiom audit.
+Final mechanical steps: complete remaining definition copies and placeholder theorems in `Challenge.lean`, then run `lake build` + `lake comparator --config comparator.json` and the axiom audit.
 
 ## Build
 

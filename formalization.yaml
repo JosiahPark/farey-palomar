@@ -31,28 +31,49 @@ related_formalizations:
     note: Development repository; this is the Palomar packaging.
 
 status:
-  scope: Skeleton; full Challenge transcription and library port in progress.
-  sorry_count: 2
+  scope: Challenge.lean transcribed for key results; full library staged.
+  sorry_count: 17
   axioms: [propext, Classical.choice, Quot.sound]
 
 automation:
   methods:
     - method: agent
       framework: Grok
-      tool_setup: Initial skeleton packaging.
+      tool_setup: Packaging and statement transcription.
   spend_usd: not tracked
 
 fidelity:
-  divergences: To be documented after full transcription.
+  divergences: Statements transcribed from development repository; full definition copies pending final audit.
 
 review:
   status: agent-reviewed
   reviewers: [Grok]
-  notes: Initial packaging.
+  notes: Key statements extracted and placed in Challenge.lean with sorry.
 
 alignment:
   namespace: Farey
-  statements: []
+  statements:
+    - source: Lemma 2.1
+      lean: Farey.lemma_2_1
+      status: statement transcribed
+    - source: Theorem 3.1
+      lean: Farey.theorem_3_1
+      status: statement transcribed
+    - source: Lemma 4.1
+      lean: Farey.lemma_4_1
+      status: statement transcribed
+    - source: Theorem 4.3
+      lean: Farey.theorem_4_3
+      status: statement transcribed
+    - source: Corollary 4.4
+      lean: Farey.corollary_4_4
+      status: statement transcribed
+    - source: Lemma 7.2
+      lean: Farey.lemma_7_2
+      status: statement transcribed
+    - source: Theorem 7.3
+      lean: Farey.theorem_7_3
+      status: statement transcribed
 
 acknowledgements: >-
   Lean and Mathlib contributors.

@@ -1,28 +1,27 @@
-import Farey.Parseval
+module
+
+public import Farey.Parseval
 import Mathlib.Analysis.PSeries
 
+@[expose] public section
+
+public import Farey.Parseval
+import Mathlib.Analysis.PSeries
 /-!
 # Weak Mertens and the dyadic Farey bound (Theorem 7.1)
-
 Work first with the finite norm squared D(g,Y) = ∑ (g(j)/j)².
 Grouping by the quotient handles both convolution and divisor sums.
 -/
-
 namespace Farey
 noncomputable section
 open Finset ArithmeticFunction
-
 def discreteMoment (g : ℕ → ℝ) (Y : ℕ) : ℝ :=
   ∑ j ∈ Icc 1 Y, (g j / j) ^ 2
-
 def mertensReal (n : ℕ) : ℝ := mertens n
-
 def LogMoment (g : ℕ → ℝ) : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧ ∀ Y : ℕ, 1 ≤ Y → discreteMoment g Y ≤ C * Real.log (2 * Y)
-
 private lemma moment_nonneg (g : ℕ → ℝ) (Y : ℕ) : 0 ≤ discreteMoment g Y :=
   sum_nonneg fun _ _ => sq_nonneg _
-
 /-- Möbius inversion for the scaled convolution defining F. -/
 theorem mertens_inverse (N : ℕ) :
     mertensReal N = ∑ a ∈ Icc 1 N, (moebius a : ℝ) * fareyF (N / a) / a := by
@@ -54,7 +53,6 @@ theorem mertens_inverse (N : ℕ) :
       cases N with
       | zero => simp [mertensReal, mertens]
       | succ N => simp
-
 private lemma fiber_size {a : ℕ} (ha : 0 < a) (Y j : ℕ) :
     ((Icc a Y).filter fun n => n / a = j).card ≤ a := by
   have h : ((Icc a Y).filter fun n => n / a = j) ⊆ Ico (j*a) (j*a+a) := by
@@ -63,13 +61,11 @@ private lemma fiber_size {a : ℕ} (ha : 0 < a) (Y j : ℕ) :
     rw [mem_Ico, ← Nat.succ_mul, ← Nat.le_div_iff_mul_le ha, ← Nat.div_lt_iff_lt_mul ha]
     omega
   exact (card_le_card h).trans (by simp)
-
 private lemma quotient_mem {a Y n : ℕ} (ha : 0 < a) (hn : n ∈ Icc a Y) :
     n / a ∈ Icc 1 Y := by
   obtain ⟨h1,h2⟩ := mem_Icc.mp hn
   exact mem_Icc.mpr ⟨(Nat.le_div_iff_mul_le ha).mpr (by simpa),
     (Nat.div_le_self n a).trans h2⟩
-
 /-- A dilation by a costs at most 1/a in the squared norm. -/
 theorem dilation_moment (g : ℕ → ℝ) (Y : ℕ) {a : ℕ} (ha : 0 < a) :
     (∑ n ∈ Icc a Y, (g (n / a) / n) ^ 2) ≤ discreteMoment g Y / a := by
@@ -89,20 +85,16 @@ theorem dilation_moment (g : ℕ → ℝ) (Y : ℕ) {a : ℕ} (ha : 0 < a) :
       rw [sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast fiber_size ha Y j) (sq_nonneg _)
     _ = _ := by field_simp
-
 private def coeff (a : ℕ) : ℝ := 1 / (a : ℝ) ^ (3 / 2 : ℝ)
-
 private lemma coeff_pos {a : ℕ} (ha : 0 < a) : 0 < coeff a := by
   unfold coeff
   positivity
-
 private lemma coeff_sq {a : ℕ} (ha : 0 < a) :
     coeff a * ((a : ℝ) * coeff a) = 1 / (a : ℝ)^2 := by
   have ha' : (0 : ℝ) < a := by exact_mod_cast ha
   rw [mul_left_comm, ← sq, coeff, div_pow, ← Real.rpow_mul_natCast (by positivity)]
   norm_num
   field_simp
-
 private lemma triangular (Y : ℕ) (f : ℕ → ℕ → ℝ) :
     (∑ n ∈ Icc 1 Y, ∑ a ∈ Icc 1 n, f n a) =
       ∑ a ∈ Icc 1 Y, ∑ n ∈ Icc a Y, f n a := by
@@ -118,7 +110,6 @@ private lemma triangular (Y : ℕ) (f : ℕ → ℕ → ℝ) :
       rw [← sum_filter]
       have := mem_Icc.mp ha
       exact sum_congr (by ext; simp; omega) (fun _ _ => rfl)
-
 /-- Transfer the logarithmic estimate through any convolution dominated by 1/a. -/
 theorem logMoment_transfer {f g : ℕ → ℝ} (b : ℕ → ℝ) (hb : ∀ a, |b a| ≤ 1)
     (h : ∀ n, f n = ∑ a ∈ Icc 1 n, b a * g (n/a) / a) (hg : LogMoment g) :
@@ -161,24 +152,18 @@ theorem logMoment_transfer {f g : ℕ → ℝ} (b : ℕ → ℝ) (hb : ∀ a, |b
       rw [← sum_mul]
       exact mul_le_mul_of_nonneg_left (mul_le_mul (hu Y) (hg Y hY) (moment_nonneg g Y) hZ) hZ
     _ = _ := by ring
-
 theorem logMoment_mertens_iff : LogMoment mertensReal ↔ LogMoment fareyF := by
   constructor
   · exact logMoment_transfer (fun _ => 1) (by simp) (fun n => by simp [fareyF, mertensReal])
   · exact logMoment_transfer (fun a => moebius a)
       (fun a => by exact_mod_cast (abs_moebius_le_one (n := a))) mertens_inverse
-
 /-! ### The two divisor estimates -/
-
 def divisorMoment (g : ℕ → ℝ) (n : ℕ) : ℝ :=
   ∑ d ∈ Icc 1 n, weight d * g (n/d)^2
-
 private lemma weight_pos (d : ℕ) : 0 < weight d :=
   lt_of_lt_of_le (by positivity) (inv_zeta_two_le_weight d)
-
 private lemma divisor_nonneg (g : ℕ → ℝ) (n : ℕ) : 0 ≤ divisorMoment g n :=
   sum_nonneg fun d _ => mul_nonneg (weight_pos d).le (sq_nonneg _)
-
 /-- Group first by d and then by the quotient j. Each fiber has at most d members. -/
 theorem divisor_average_upper (g : ℕ → ℝ) (Y : ℕ) :
     ∑ n ∈ Icc 1 Y, divisorMoment g n ≤ (Y : ℝ)^2 * discreteMoment g Y := by
@@ -225,7 +210,6 @@ theorem divisor_average_upper (g : ℕ → ℝ) (Y : ℕ) :
             (le_div_iff₀ hj').mpr (by exact_mod_cast Nat.div_mul_le_self Y j)
           gcongr
         _ = _ := by ring
-
 private lemma fiber_lower {n j : ℕ} (hj : 0 < j) (hn : 4*j^2 ≤ n) :
     (n : ℝ) ≤ 4 * (j : ℝ)^2 *
       (((Icc 1 n).filter fun d => n / d = j).card : ℝ) := by
@@ -251,7 +235,6 @@ private lemma fiber_lower {n j : ℕ} (hj : 0 < j) (hn : 4*j^2 ≤ n) :
   have h5 : n ≤ 4*j^2*((Icc 1 n).filter fun d => n / d = j).card := by
     nlinarith [Nat.mul_le_mul_left ((Icc 1 n).filter fun d => n / d = j).card h4]
   exact_mod_cast h5
-
 /-- Lower estimate with no rounding exception once n ≥ 4Y². -/
 theorem divisor_pointwise_lower (g : ℕ → ℝ) (Y n : ℕ) (hn : 4*Y^2 ≤ n) :
     6 / Real.pi ^ 2 * n * discreteMoment g Y ≤ 4 * divisorMoment g n := by
@@ -280,9 +263,7 @@ theorem divisor_pointwise_lower (g : ℕ → ℝ) (Y n : ℕ) (hn : 4*Y^2 ≤ n)
       refine mul_le_mul_of_nonneg_left (sum_le_sum fun d hd => ?_) (by norm_num)
       rw [(mem_filter.mp hd).2]
       exact mul_le_mul_of_nonneg_right (inv_zeta_two_le_weight d) (sq_nonneg _)
-
 /-! ### Node cardinality via denominator multiplicities -/
-
 private lemma grid_count {m n : ℕ} (hm : m ≤ n) :
     ∑ q ∈ positiveNodes n, m / q.den = ∑ d ∈ Icc 1 m, d := by
   calc
@@ -299,13 +280,11 @@ private lemma grid_count {m n : ℕ} (hm : m ≤ n) :
       simp only [sum_const, nsmul_eq_mul, mul_one, Nat.card_Icc, Nat.add_sub_cancel] at e
       simp only [sum_const, nsmul_eq_mul, Nat.cast_id, mul_one]
       exact_mod_cast e.symm
-
 private lemma grid_twice (n : ℕ) : (∑ d ∈ Icc 1 n, d) * 2 = n*(n+1) := by
   have he : range (n+1) = insert 0 (Icc 1 n) := by ext; simp; omega
   have h := sum_range_id_mul_two (n+1)
   rw [he, sum_insert (by simp), zero_add, Nat.add_sub_cancel, mul_comm (n+1)] at h
   exact h
-
 /-- Counting the grids up to n and up to n/4 yields a quadratic lower bound. -/
 theorem node_card_bounds (n : ℕ) :
     n^2 ≤ 12 * (positiveNodes n).card ∧ (positiveNodes n).card ≤ n^2 := by
@@ -336,21 +315,15 @@ theorem node_card_bounds (n : ℕ) :
   constructor
   · nlinarith [Nat.pow_le_pow_left h4 2]
   · nlinarith [Nat.le_mul_self n]
-
 /-! ### Passage to the dyadic sum of discrepancies -/
-
 def nodeEnergy (n : ℕ) : ℝ := energy (positiveNodes n).card (node n)
-
 def DyadicFareyBound : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 1 ≤ N →
     (∑ n ∈ Ioc N (2*N), nodeEnergy n) ≤ C * Real.log (2 * N)
-
 private lemma log2_lower {N : ℕ} (hN : 1 ≤ N) : Real.log 2 ≤ Real.log (2 * N) := by
   have h : (1 : ℝ) ≤ N := by exact_mod_cast hN
   exact Real.log_le_log (by norm_num) (by linarith)
-
 private lemma log2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
-
 private lemma dyadic_compare (N : ℕ) :
     (N : ℝ)^2 * (∑ n ∈ Ioc N (2*N), nodeEnergy n) ≤
       (∑ n ∈ Ioc N (2*N), divisorMoment fareyF n) ∧
@@ -378,7 +351,6 @@ private lemma dyadic_compare (N : ℕ) :
       exact_mod_cast (node_card_bounds n).2.trans (Nat.pow_le_pow_left (mem_Ioc.mp hn).2 2)
     exact add_le_add_left (mul_le_mul_of_nonneg_right (by linarith : 12 *
       ((positiveNodes n).card : ℝ) ≤ 48 * (N : ℝ)^2) (energy_nonneg _ _)) _
-
 theorem dyadic_of_logMoment (h : LogMoment fareyF) : DyadicFareyBound := by
   obtain ⟨C,hC,h⟩ := h
   refine ⟨8*C, by positivity, fun N hN => ?_⟩
@@ -401,7 +373,6 @@ theorem dyadic_of_logMoment (h : LogMoment fareyF) : DyadicFareyBound := by
       mul_le_mul_of_nonneg_left ((h _ (by omega)).trans (mul_le_mul_of_nonneg_left hlog hC))
         (sq_nonneg _)
     _ = _ := by push_cast; ring
-
 theorem logMoment_of_dyadic (h : DyadicFareyBound) : LogMoment fareyF := by
   obtain ⟨C,hC,h⟩ := h
   let w := 6 / Real.pi^2
@@ -445,21 +416,14 @@ theorem logMoment_of_dyadic (h : DyadicFareyBound) : LogMoment fareyF := by
       exact mul_le_mul_of_nonneg_left ((h N hN).trans
         (mul_le_mul_of_nonneg_left hlog hC)) (by positivity)
     _ = _ := by ring
-
 theorem logMoment_farey_iff_dyadic : LogMoment fareyF ↔ DyadicFareyBound :=
   ⟨dyadic_of_logMoment, logMoment_of_dyadic⟩
-
 /-! ### The step-function integrals in (7.1) and (7.2) -/
-
 open MeasureTheory
-
 def momentDensity (g : ℕ → ℝ) (t : ℝ) : ℝ := (g ⌊t⌋₊ / t)^2
-
 def squareIntegral (g : ℕ → ℝ) (X : ℝ) : ℝ := ∫ t in (1 : ℝ)..X, momentDensity g t
-
 def WeakMeanSquare (g : ℕ → ℝ) : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧ ∀ X : ℝ, 1 ≤ X → squareIntegral g X ≤ C * Real.log (2 * X)
-
 private lemma cell_int (g : ℕ → ℝ) {j : ℕ} (hj : 1 ≤ j) :
     IntervalIntegrable (momentDensity g) volume (j : ℝ) (↑(j+1 : ℕ) : ℝ) := by
   have h : (0 : ℝ) < j := by exact_mod_cast (show 0 < j from hj)
@@ -473,7 +437,6 @@ private lemma cell_int (g : ℕ → ℝ) {j : ℕ} (hj : 1 ≤ j) :
   have he : ⌊t⌋₊ = j := (Nat.floor_eq_iff' (by omega : j ≠ 0)).mpr
     ⟨ht.1.le, by simpa using ht.2⟩
   simp [momentDensity, he]
-
 private lemma cell_estimate (g : ℕ → ℝ) {j : ℕ} (hj : 1 ≤ j) :
     let A := ∫ t in (j : ℝ)..(↑(j+1 : ℕ) : ℝ), momentDensity g t
     (g j / j)^2 / 4 ≤ A ∧ A ≤ (g j / j)^2 := by
@@ -501,7 +464,6 @@ private lemma cell_estimate (g : ℕ → ℝ) {j : ℕ} (hj : 1 ≤ j) :
     have ht1 : (j : ℝ) < t := ht.1
     rw [he t ht, div_pow]
     exact div_le_div_of_nonneg_left (sq_nonneg _) (by nlinarith) (by nlinarith)
-
 /-- Compare the paper's integral with the finite sum at the end of a unit cell. -/
 theorem squareIntegral_bounds (g : ℕ → ℝ) (Y : ℕ) :
     discreteMoment g Y / 4 ≤ squareIntegral g (Y + 1 : ℝ) ∧
@@ -514,7 +476,6 @@ theorem squareIntegral_bounds (g : ℕ → ℝ) (Y : ℕ) :
   rw [squareIntegral, ← he, discreteMoment, sum_div]
   exact ⟨sum_le_sum fun j hj => (cell_estimate g (mem_Icc.mp hj).1).1,
     sum_le_sum fun j hj => (cell_estimate g (mem_Icc.mp hj).1).2⟩
-
 /-- Uniform bounds at all real cutoffs are equivalent to the discrete estimates. -/
 theorem weakMeanSquare_iff_logMoment (g : ℕ → ℝ) : WeakMeanSquare g ↔ LogMoment g := by
   constructor
@@ -541,20 +502,16 @@ theorem weakMeanSquare_iff_logMoment (g : ℕ → ℝ) : WeakMeanSquare g ↔ Lo
         (Filter.Eventually.of_forall fun t => sq_nonneg _) hi
     exact hm.trans ((squareIntegral_bounds g Y).2.trans ((h Y hY).trans
       (mul_le_mul_of_nonneg_left (Real.log_le_log (by positivity) (by linarith)) hC)))
-
 /-- Theorem 7.1, equations (7.1) and (7.2). -/
 theorem weak_mertens_iff_farey_integral :
     WeakMeanSquare mertensReal ↔ WeakMeanSquare fareyF :=
   (weakMeanSquare_iff_logMoment _).trans (logMoment_mertens_iff.trans
     (weakMeanSquare_iff_logMoment _).symm)
-
 /-- Theorem 7.1, equations (7.2) and (7.3). -/
 theorem weak_farey_integral_iff_dyadic : WeakMeanSquare fareyF ↔ DyadicFareyBound :=
   (weakMeanSquare_iff_logMoment _).trans logMoment_farey_iff_dyadic
-
 /-- The weak Mertens conjecture is equivalent to the logarithmic dyadic Farey bound. -/
 theorem weak_mertens_iff_dyadic : WeakMeanSquare mertensReal ↔ DyadicFareyBound :=
   weak_mertens_iff_farey_integral.trans weak_farey_integral_iff_dyadic
-
 end
 end Farey

@@ -1,4 +1,6 @@
-import Farey.InertPerron
+module
+
+public import Farey.InertPerron
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.Analysis.Analytic.Order
@@ -6,9 +8,17 @@ import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Topology.DiscreteSubset
 
+@[expose] public section
+
+public import Farey.InertPerron
+import Mathlib.NumberTheory.LSeries.Nonvanishing
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import Mathlib.Analysis.Analytic.Order
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Topology.DiscreteSubset
 /-!
 # E12 · Dirichlet GRH and the singularities of −L′/L
-
 Source: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero
 boundary*, arXiv:2612.25953v1 [math.NT], Section 6, proof of Theorem 6.1. After the character
 expansion (6.6) the paper notes: "Every twisted character is nonprincipal since its component
@@ -16,7 +26,6 @@ modulo D is nonprincipal. Thus the only pole at 1 is of residue 1/φ(q), and GRH
 pole in 0 < Re s < 1 on the critical line." This file proves that pole structure for every
 Dirichlet L-function, with Mathlib's `DirichletCharacter.LFunction`, as input for the contour
 shift of item E9.
-
 * `DirichletGRH` is the generalized Riemann hypothesis for Dirichlet L-functions as a named
   hypothesis: every zero s of `DirichletCharacter.LFunction χ`, for every modulus N ≥ 1 and every
   character χ modulo N, with 0 < Re s < 1 has Re s = 1/2. Mathlib has no such statement. For an
@@ -48,28 +57,21 @@ shift of item E9.
   holomorphically to ρ, so the residue of −L′/L at a zero of order m is −m.
 * `finite_zeros_LFunction`: a compact set contains only finitely many zeros s ≠ 1 of L(s, χ),
   so a rectangle of finite height meets only finitely many poles of −L′/L.
-
 Everything except the statements that take `DirichletGRH` as a hypothesis is unconditional.
-
 Not proved here: the growth of L(s, χ) in the strip (item E13), the local formula for L′/L and
 the count of zeros near the critical line (item E14), the residue theorem for rectangles (item
 E15) and the contour shift with the zero sum (6.8) (item E9). Nothing in the paper was contradicted
 or weakened; the paper's remark that the twists are nonprincipal uses D ∤ q for its even q, and
 for a general modulus q the prime D must also be odd.
 -/
-
 namespace Farey
-
 open Complex Filter Topology
-
 /-! ### Dirichlet GRH and nonprincipal twists -/
-
 /-- E12. Dirichlet GRH as a named hypothesis: every zero s of a Dirichlet L-function (Mathlib's
 `DirichletCharacter.LFunction`, every modulus N ≥ 1) with 0 < Re s < 1 has Re s = 1/2. -/
 def DirichletGRH : Prop :=
   ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),
     0 < s.re → s.re < 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2
-
 /-- E12. For an odd prime D ∤ q, every twist ψχ_D of a character ψ modulo q is nonprincipal. -/
 theorem inertTwist_ne_one {q D : ℕ} [NeZero q] [Fact D.Prime] (hD : D ≠ 2) (hDq : ¬ D ∣ q)
     (ψ : DirichletCharacter ℂ q) : inertTwist D ψ ≠ 1 := by
@@ -108,9 +110,7 @@ theorem inertTwist_ne_one {q D : ℕ} [NeZero q] [Fact D.Prime] (hD : D ≠ 2) (
   have h1 := inertTwist_apply D ψ k
   rw [h, MulChar.one_apply hunit, hkq, MulChar.map_one, one_mul, h2] at h1
   norm_num at h1
-
 /-! ### Holomorphy and non-vanishing -/
-
 /-- E12. L(s, χ) is holomorphic at every s, except at s = 1 for the principal character. -/
 theorem analyticAt_LFunction {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s : ℂ}
     (h : χ ≠ 1 ∨ s ≠ 1) : AnalyticAt ℂ (DirichletCharacter.LFunction χ) s := by
@@ -119,7 +119,6 @@ theorem analyticAt_LFunction {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N
   · refine DifferentiableOn.analyticAt (s := {z : ℂ | z ≠ 1}) (fun z hz => ?_)
       (isOpen_ne.mem_nhds h)
     exact (DirichletCharacter.differentiableAt_LFunction χ z (Or.inl hz)).differentiableWithinAt
-
 /-- E12. Under Dirichlet GRH, L(s, χ) ≠ 0 for Re s > 1/2, except at s = 1 for principal χ. -/
 theorem LFunction_ne_zero_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
     (χ : DirichletCharacter ℂ N) {s : ℂ} (hs : 1 / 2 < s.re) (hχs : χ ≠ 1 ∨ s ≠ 1) :
@@ -129,7 +128,6 @@ theorem LFunction_ne_zero_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
   · exact DirichletCharacter.LFunction_ne_zero_of_one_le_re χ hχs h1 h
   · have h2 : s.re = 1 / 2 := hGRH N χ s (by linarith) h1 h
     linarith
-
 /-- E12. Under Dirichlet GRH, every zero ρ of L(s, χ) with Re ρ > 0 (and ρ ≠ 1 for principal χ)
 lies on the critical line Re ρ = 1/2. -/
 theorem zero_re_eq_half_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
@@ -138,7 +136,6 @@ theorem zero_re_eq_half_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
   rcases le_or_gt 1 ρ.re with h1 | h1
   · exact absurd hz (DirichletCharacter.LFunction_ne_zero_of_one_le_re χ hχρ h1)
   · exact hGRH N χ ρ hρ h1 hz
-
 /-- E12. Under Dirichlet GRH, −L′/L(s, χ) is holomorphic at every s with Re s > 1/2, except at
 s = 1 for principal χ. -/
 theorem analyticAt_neg_logDeriv_LFunction_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
@@ -147,14 +144,11 @@ theorem analyticAt_neg_logDeriv_LFunction_of_grh (hGRH : DirichletGRH) {N : ℕ}
       DirichletCharacter.LFunction χ z)) s := by
   have hA := analyticAt_LFunction χ hχs
   exact (hA.deriv.fun_div hA (LFunction_ne_zero_of_grh hGRH χ hs hχs)).fun_neg
-
 /-! ### The pole at s = 1 -/
-
 private lemma trivChar₁_eq (N : ℕ) [NeZero N] {s : ℂ} (hs : s ≠ 1) :
     DirichletCharacter.LFunctionTrivChar₁ N s =
       (s - 1) * DirichletCharacter.LFunction (1 : DirichletCharacter ℂ N) s :=
   Function.update_of_ne hs _ _
-
 /-- E12. The pole at s = 1 for the principal character χ₀ modulo N: for s ≠ 1 with L(s, χ₀) ≠ 0,
 −L′/L(s, χ₀) = 1/(s − 1) − L₁′/L₁(s), where L₁(s) = (s − 1)L(s, χ₀) is Mathlib's entire function
 `DirichletCharacter.LFunctionTrivChar₁`. -/
@@ -172,7 +166,6 @@ theorem neg_logDeriv_LFunction_one_eq (N : ℕ) [NeZero N] {s : ℂ} (hs : s ≠
   rw [hd, trivChar₁_eq N hs]
   field_simp
   ring
-
 /-- E12. −L₁′/L₁ is holomorphic at s = 1 and at every s with L(s, χ₀) ≠ 0 (L₁(1) ≠ 0). -/
 theorem analyticAt_neg_logDeriv_LFunctionTrivChar₁ (N : ℕ) [NeZero N] {s : ℂ}
     (hs : s = 1 ∨ DirichletCharacter.LFunction (1 : DirichletCharacter ℂ N) s ≠ 0) :
@@ -187,7 +180,6 @@ theorem analyticAt_neg_logDeriv_LFunctionTrivChar₁ (N : ℕ) [NeZero N] {s : �
     · rw [trivChar₁_eq N h1]
       exact mul_ne_zero (sub_ne_zero.mpr h1) (hs.resolve_left h1)
   exact (hA.deriv.fun_div hA hne).fun_neg
-
 /-- E12. Under Dirichlet GRH, −L₁′/L₁ is holomorphic on Re s > 1/2, so −L′/L(s, χ₀) − 1/(s − 1)
 extends holomorphically to the whole half-plane. -/
 theorem analyticAt_neg_logDeriv_LFunctionTrivChar₁_of_grh (hGRH : DirichletGRH) (N : ℕ)
@@ -198,9 +190,7 @@ theorem analyticAt_neg_logDeriv_LFunctionTrivChar₁_of_grh (hGRH : DirichletGRH
   · exact analyticAt_neg_logDeriv_LFunctionTrivChar₁ N (Or.inl h)
   · exact analyticAt_neg_logDeriv_LFunctionTrivChar₁ N
       (Or.inr (LFunction_ne_zero_of_grh hGRH 1 hs (Or.inr h)))
-
 /-! ### The poles at the zeros -/
-
 private lemma logDeriv_pow_mul {h : ℂ → ℂ} {ρ s : ℂ} (m : ℕ) (hd : DifferentiableAt ℂ h s)
     (hs : h s ≠ 0) (hsρ : s ≠ ρ) :
     deriv (fun z => (z - ρ) ^ m * h z) s / ((s - ρ) ^ m * h s) =
@@ -215,7 +205,6 @@ private lemma logDeriv_pow_mul {h : ℂ → ℂ} {ρ s : ℂ} (m : ℕ) (hd : Di
   · rw [Nat.add_sub_cancel]
     field_simp
     ring
-
 /-- E12. Let f be holomorphic at ρ and not identically zero near ρ, with order of vanishing m at ρ.
 Then f′/f − m/(s − ρ) agrees, for s ≠ ρ near ρ, with a function holomorphic at ρ. -/
 theorem logDeriv_eq_order_div_add {f : ℂ → ℂ} {ρ : ℂ} (hf : AnalyticAt ℂ f ρ)
@@ -235,7 +224,6 @@ theorem logDeriv_eq_order_div_add {f : ℂ → ℂ} {ρ : ℂ} (hf : AnalyticAt 
   simp only [smul_eq_mul] at hs3
   rw [hs3.deriv_eq, hs3.self_of_nhds]
   exact logDeriv_pow_mul _ hs1.differentiableAt hs2 hsρ'
-
 /-- E12. The order of vanishing of L(s, χ) at every ρ (ρ ≠ 1 for principal χ) is finite: L(s, χ),
 respectively L₁(s) = (s − 1)L(s, χ₀), is entire and not identically zero. -/
 theorem analyticOrderAt_LFunction_ne_top {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
@@ -262,7 +250,6 @@ theorem analyticOrderAt_LFunction_ne_top {N : ℕ} [NeZero N] (χ : DirichletCha
     rw [Pi.zero_apply] at h2
     exact DirichletCharacter.LFunction_ne_zero_of_one_le_re χ (Or.inl hχ)
       (by norm_num) h2
-
 /-- E12. The residue of −L′/L at a zero: at every ρ (ρ ≠ 1 for principal χ), with m the order of
 vanishing of L(s, χ) at ρ, −L′/L(s, χ) = −m/(s − ρ) + g(s) for s ≠ ρ near ρ, with g holomorphic
 at ρ. -/
@@ -277,7 +264,6 @@ theorem neg_logDeriv_LFunction_eq_residue_add {N : ℕ} [NeZero N] (χ : Dirichl
   filter_upwards [hev] with s hs
   simp only [hs]
   ring
-
 /-- E12. A compact set K contains only finitely many zeros s ≠ 1 of L(s, χ). -/
 theorem finite_zeros_LFunction {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {K : Set ℂ}
     (hK : IsCompact K) :
@@ -301,5 +287,4 @@ theorem finite_zeros_LFunction {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ
   refine ((hK.inter_right hopen).finite (hdisc.mono Set.inter_subset_right)).subset ?_
   rintro s ⟨hsK, hs1, hsL⟩
   exact ⟨hsK, hsub s hs1 hsL⟩
-
 end Farey

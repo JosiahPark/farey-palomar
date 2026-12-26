@@ -1,10 +1,11 @@
-import Farey
+module
+
+
+@[expose] public section
 
 -- Re-export the selected paper results.
 -- Axiom audit: only propext, Classical.choice, Quot.sound are permitted.
-
 open Lean
-
 elab "#check_axioms_farey" : command => do
   let thms := [
     ``Farey.equation_1_1,
@@ -23,5 +24,4 @@ elab "#check_axioms_farey" : command => do
     for ax in axioms do
       unless permitted.contains ax do
         throwError "Forbidden axiom {ax} used in {thm}"
-
 #check_axioms_farey

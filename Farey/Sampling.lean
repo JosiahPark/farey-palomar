@@ -1,8 +1,13 @@
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic
 
-namespace Farey
+@[expose] public section
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Tactic
+namespace Farey
 /-- J n represents J_K(X_n). B n represents the nonnegative allowance. -/
 theorem one_sided_iff (J B : ℕ → ℝ) (hB : ∀ n, 0 ≤ B n) :
     (∀ n ≥ 1, -B n ≤ J n) ↔ (∀ n ≥ 1, max 0 (-J n) ≤ B n) := by
@@ -12,7 +17,6 @@ theorem one_sided_iff (J B : ℕ → ℝ) (hB : ∀ n, 0 ≤ B n) :
   · intro h n hn
     have ht : -J n ≤ B n := le_trans (le_max_right _ _) (h n hn)
     linarith
-
 /-- Absorb an arbitrary finite prefix into the constant of Corollary 4.4.
 Apply separately to each fixed ε with W n = X_n ^ ε. -/
 theorem absorb_prefix (J W : ℕ → ℝ) (hw : ∀ n, 0 < W n)
@@ -34,5 +38,4 @@ theorem absorb_prefix (J W : ℕ → ℝ) (hw : ∀ n, 0 < W n)
       linarith
     · exact le_trans (neg_le_neg (mul_le_mul_of_nonneg_right
         (le_max_left C _) (hw n).le)) (tail n (by omega))
-
 end Farey

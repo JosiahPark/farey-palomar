@@ -1,49 +1,46 @@
-import Farey.Divisor
+module
+
+public import Farey.Divisor
 import Mathlib.Algebra.Order.Floor.BigOperators
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
+@[expose] public section
+
+public import Farey.Divisor
+import Mathlib.Algebra.Order.Floor.BigOperators
+import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 # B2 · The Parseval step of Lemma 2.1
-
 Statements follow arXiv:2612.25953v1, Lemma 2.1 and its proof. With
 `D(x) = N(x) - m x + 1/2` we compute `∫₀¹ D²` twice:
-
 * by intervals between consecutive nodes, `∫₀¹ D² = m E(n) + 1/12`;
 * through the grid decomposition `D(x) = -∑_{d ≤ n} M(n/d) ψ(dx)`, with
   `ψ(t) = {t} - 1/2`, and Franel's integral
   `∫₀¹ ψ(ax) ψ(bx) dx = gcd(a,b)² / (12ab)`, so that `∫₀¹ D² = vᵀGv / 12`.
-
 The paper evaluates the second integral by Parseval. Franel's integral packages the same
 Fourier computation (`∑_{k ≥ 1} k⁻² = π²/6` against the coefficients of `ψ`) in elementary
 form: here it follows from Hermite's identity and periodicity.
 -/
-
 namespace Farey
 noncomputable section
 open Finset MeasureTheory
-
 /-! ### The sawtooth `ψ` -/
-
 /-- `ψ(t) = {t} - 1/2`. -/
 def saw (t : ℝ) : ℝ := Int.fract t - 1 / 2
-
 theorem saw_add_natCast (t : ℝ) (k : ℕ) : saw (t + k) = saw t := by
   rw [saw, saw, Int.fract_add_natCast]
-
 theorem abs_saw_le (t : ℝ) : |saw t| ≤ 1 / 2 := by
   have h0 := Int.fract_nonneg t
   have h1 := Int.fract_lt_one t
   rw [saw, abs_le]
   constructor <;> linarith
-
 theorem measurable_saw : Measurable saw := measurable_fract.sub_const _
-
 private lemma sum_range_cast (a : ℕ) : ∑ r ∈ range a, (r : ℝ) = (a : ℝ) * ((a : ℝ) - 1) / 2 := by
   induction a with
   | zero => simp
   | succ k ih => rw [sum_range_succ, ih]; push_cast; ring
-
 /-- Hermite's identity for the sawtooth: `∑_{r < a} ψ(t + r/a) = ψ(at)`. -/
 theorem sum_saw_add_div (t : ℝ) {a : ℕ} (ha : 0 < a) :
     ∑ r ∈ range a, saw (t + r / a) = saw (a * t) := by
@@ -58,9 +55,7 @@ theorem sum_saw_add_div (t : ℝ) {a : ℕ} (ha : 0 < a) :
   rw [hsplit, hfl, sum_range_cast, saw, ← Int.self_sub_floor]
   field_simp
   ring
-
 /-! ### Integrability -/
-
 theorem intervalIntegrable_saw_mul {φ ψ : ℝ → ℝ} (hφ : Measurable φ) (hψ : Measurable ψ)
     (u v : ℝ) : IntervalIntegrable (fun y => saw (φ y) * saw (ψ y)) volume u v := by
   rw [intervalIntegrable_iff]
@@ -73,7 +68,6 @@ theorem intervalIntegrable_saw_mul {φ ψ : ℝ → ℝ} (hφ : Measurable φ) (
     calc |saw (φ y)| * |saw (ψ y)| ≤ 1 / 2 * (1 / 2) :=
           mul_le_mul (abs_saw_le _) (abs_saw_le _) (abs_nonneg _) (by norm_num)
       _ = 1 / 4 := by norm_num
-
 /-- Splitting `[0, a]` into unit cells: `∫₀¹ H(ax) dx = a⁻¹ ∑_{k < a} ∫₀¹ H(y + k) dy`. -/
 theorem integral_comp_natCast_mul {H : ℝ → ℝ} {a : ℕ} (ha : 0 < a)
     (hH : ∀ u v : ℝ, IntervalIntegrable H volume u v) :
@@ -88,9 +82,7 @@ theorem integral_comp_natCast_mul {H : ℝ → ℝ} {a : ℕ} (ha : 0 < a)
   refine sum_congr rfl fun k _ => ?_
   rw [intervalIntegral.integral_comp_add_right H (k : ℝ), zero_add, Nat.cast_succ,
     add_comm (1 : ℝ)]
-
 /-! ### Franel's integral -/
-
 /-- For coprime `a, b`, the shifts `b k / a` run over all residues modulo `a`. -/
 theorem sum_saw_coprime (s : ℝ) {a b : ℕ} (ha : 0 < a) (hab : Nat.Coprime a b) :
     ∑ k ∈ range a, saw (s + ((b * k : ℕ) : ℝ) / a) = saw (a * s) := by
@@ -120,10 +112,8 @@ theorem sum_saw_coprime (s : ℝ) {a b : ℕ} (ha : 0 < a) (hab : Nat.Coprime a 
           field_simp
           ring
         rw [this, ← add_assoc, saw_add_natCast]
-
 /-- The integrand `ψ(y) ψ(b y / a)` used in one Franel reduction step. -/
 def franelH (a b : ℕ) (y : ℝ) : ℝ := saw y * saw (b * y / a)
-
 /-- One reduction step of Franel's integral for coprime `a, b`. -/
 theorem franel_step {a b : ℕ} (ha : 0 < a) (hab : Nat.Coprime a b) :
     ∫ x in (0 : ℝ)..1, saw (a * x) * saw (b * x) =
@@ -155,7 +145,6 @@ theorem franel_step {a b : ℕ} (ha : 0 < a) (hab : Nat.Coprime a b) :
   rw [sum_congr rfl hterm, ← mul_sum, sum_saw_coprime _ ha hab]
   congr 2
   field_simp
-
 private lemma integral_saw_sq : ∫ y in (0 : ℝ)..1, saw y * saw ((1 : ℕ) * y) = 1 / 12 := by
   have hcongr : ∫ y in (0 : ℝ)..1, saw y * saw ((1 : ℕ) * y) =
       ∫ y in (0 : ℝ)..1, (y - 1 / 2) ^ 2 := by
@@ -174,7 +163,6 @@ private lemma integral_saw_sq : ∫ y in (0 : ℝ)..1, saw y * saw ((1 : ℕ) * 
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
     ((by fun_prop : Continuous fun y : ℝ => (y - 1 / 2) ^ 2).intervalIntegrable 0 1)]
   norm_num
-
 /-- Franel's integral for coprime `a, b ≥ 1`. -/
 theorem franel_coprime {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : Nat.Coprime a b) :
     ∫ x in (0 : ℝ)..1, saw (a * x) * saw (b * x) = 1 / (12 * a * b) := by
@@ -189,10 +177,8 @@ theorem franel_coprime {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : Nat.Coprime 
     ring
   rw [h1, hswap, h2, integral_saw_sq]
   field_simp
-
 /-- The integrand `ψ(a' y) ψ(b' y)` after removing the common factor `gcd(a,b)`. -/
 def franelG (a b : ℕ) (y : ℝ) : ℝ := saw (a * y) * saw (b * y)
-
 /-- Franel's integral: `∫₀¹ ψ(ax) ψ(bx) dx = gcd(a,b)² / (12ab)` for `a, b ≥ 1`. -/
 theorem franel_integral {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     ∫ x in (0 : ℝ)..1, saw (a * x) * saw (b * x) = (Nat.gcd a b : ℝ) ^ 2 / (12 * a * b) := by
@@ -231,24 +217,19 @@ theorem franel_integral {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
   rw [h1, integral_comp_natCast_mul hg hHint, sum_congr rfl hper, sum_const, card_range,
     nsmul_eq_mul, franel_coprime ha1 hb1 hcop, hae', hbe']
   field_simp
-
 /-! ### The discrepancy function -/
-
 /-- `N(x) = #{1 ≤ k ≤ m : a_k ≤ x}`. -/
 def countBelow (n : ℕ) (x : ℝ) : ℕ :=
   ((Icc 1 (positiveNodes n).card).filter (fun k => node n k ≤ x)).card
-
 /-- The centered discrepancy `D(x) = N(x) - m x + 1/2`. -/
 def discrepancy (n : ℕ) (x : ℝ) : ℝ :=
   (countBelow n x : ℝ) - (positiveNodes n).card * x + 1 / 2
-
 /-- The grid decomposition of B1 for real test functions. -/
 theorem farey_grid_decomposition_real (n : ℕ) (f : ℚ → ℝ) :
     ∑ q ∈ positiveNodes n, f q =
       ∑ d ∈ Icc 1 n, (mertens (n / d) : ℝ) * ∑ j ∈ Icc 1 d, f ((j : ℚ) / d) := by
   have h := farey_grid_decomposition n (fun q => (f q : ℂ))
   exact_mod_cast h
-
 private lemma countBelow_eq_sum (n : ℕ) (x : ℝ) :
     (countBelow n x : ℝ) = ∑ q ∈ positiveNodes n, if (q : ℝ) ≤ x then (1 : ℝ) else 0 := by
   rw [countBelow, natCast_card_filter]
@@ -277,7 +258,6 @@ private lemma countBelow_eq_sum (n : ℕ) (x : ℝ) :
       have := mem_Icc.mp hk
       omega
     simp only [node, h, dite_true]
-
 /-- `N(x) = ∑_{d ≤ n} M(n/d) ⌊dx⌋` on `[0, 1]`. -/
 theorem countBelow_grid (n : ℕ) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     (countBelow n x : ℝ) = ∑ d ∈ Icc 1 n, (mertens (n / d) : ℝ) * (⌊(d : ℝ) * x⌋₊ : ℝ) := by
@@ -304,13 +284,11 @@ theorem countBelow_grid (n : ℕ) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     · rintro ⟨h1, h2⟩
       exact ⟨⟨h1, h2.trans hfloor⟩, h2⟩
   rw [hfilter, Nat.card_Icc, Nat.add_sub_cancel]
-
 private lemma card_grid (n : ℕ) :
     ((positiveNodes n).card : ℝ) = ∑ d ∈ Icc 1 n, (mertens (n / d) : ℝ) * d := by
   have h := farey_grid_decomposition_real n (fun _ => 1)
   simp only [sum_const, Nat.card_Icc, nsmul_eq_mul, mul_one, Nat.add_sub_cancel] at h
   exact h
-
 /-- `D(x) = -∑_{d ≤ n} M(n/d) ψ(dx)` on `[0, 1]`. -/
 theorem discrepancy_eq (n : ℕ) (hn : 0 < n) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     discrepancy n x = -∑ d ∈ Icc 1 n, (mertens (n / d) : ℝ) * saw (d * x) := by
@@ -328,9 +306,7 @@ theorem discrepancy_eq (n : ℕ) (hn : 0 < n) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x
   refine sum_congr rfl fun d _ => ?_
   simp only [saw]
   ring
-
 /-! ### `∫₀¹ D² = vᵀGv / 12` -/
-
 /-- `∫₀¹ D² = vᵀGv / 12`. -/
 theorem integral_discrepancy_sq_eq_gcdForm (n : ℕ) (hn : 0 < n) :
     ∫ x in (0 : ℝ)..1, discrepancy n x ^ 2 = gcdForm n / 12 := by
@@ -352,12 +328,9 @@ theorem integral_discrepancy_sq_eq_gcdForm (n : ℕ) (hn : 0 < n) :
   obtain ⟨ha, hb⟩ := mem_product.mp hp
   rw [intervalIntegral.integral_const_mul, franel_integral (mem_Icc.mp ha).1 (mem_Icc.mp hb).1]
   ring
-
 /-! ### `∫₀¹ D² = m E(n) + 1/12` by intervals -/
-
 /-- Breakpoints `0 = p₀ < p₁ < ⋯ < p_m = 1`. -/
 def breakpoint (n k : ℕ) : ℝ := if k = 0 then 0 else node n k
-
 lemma node_strictMono (n : ℕ) : StrictMonoOn (node n) (Icc 1 (positiveNodes n).card) := by
   intro i hi j hj hij
   change i ∈ Icc 1 (positiveNodes n).card at hi
@@ -369,12 +342,10 @@ lemma node_strictMono (n : ℕ) : StrictMonoOn (node n) (Icc 1 (positiveNodes n)
   simp only [node, h₁, h₂, dite_true]
   exact Rat.cast_lt.mpr ((orderedNodes n).strictMono (show
     (⟨i - 1, h₁⟩ : Fin (positiveNodes n).card) < ⟨j - 1, h₂⟩ from (show i - 1 < j - 1 by omega)))
-
 lemma node_pos (n k : ℕ) (hk : k ∈ Icc 1 (positiveNodes n).card) : 0 < node n k := by
   have h : k - 1 < (positiveNodes n).card := by have := mem_Icc.mp hk; omega
   simp only [node, h, dite_true]
   exact_mod_cast ((mem_positiveNodes n _).mp (orderedNodes_mem n ⟨k - 1, h⟩)).1
-
 /-- The last node is `1`. -/
 theorem node_card (n : ℕ) (hn : 0 < n) : node n (positiveNodes n).card = 1 := by
   have hm := positiveNodes_card_pos n hn
@@ -385,7 +356,6 @@ theorem node_card (n : ℕ) (hn : 0 < n) : node n (positiveNodes n).card = 1 := 
     le_antisymm (max'_le _ _ _ fun q hq => ((mem_positiveNodes n q).mp hq).2.1) (le_max' _ _ h1)
   simp only [node, hlt, dite_true, orderedNodes]
   rw [orderEmbOfFin_last rfl hm, hmax, Rat.cast_one]
-
 lemma breakpoint_lt (n : ℕ) (_hn : 0 < n) {k : ℕ} (hk : k < (positiveNodes n).card) :
     breakpoint n k < breakpoint n (k + 1) := by
   have hk1 : k + 1 ∈ Icc 1 (positiveNodes n).card := mem_Icc.mpr ⟨by omega, by omega⟩
@@ -395,7 +365,6 @@ lemma breakpoint_lt (n : ℕ) (_hn : 0 < n) {k : ℕ} (hk : k < (positiveNodes n
     exact node_pos n 1 hk1
   · simp only [breakpoint, hpos.ne', Nat.add_one_ne_zero, ↓reduceIte]
     exact node_strictMono n (mem_Icc.mpr ⟨hpos, hk.le⟩) hk1 (Nat.lt_succ_self k)
-
 lemma count_on_piece (n : ℕ) {k : ℕ} (hk : k < (positiveNodes n).card) {x : ℝ}
     (hx1 : breakpoint n k ≤ x) (hx2 : x < breakpoint n (k + 1)) : countBelow n x = k := by
   unfold countBelow
@@ -422,7 +391,6 @@ lemma count_on_piece (n : ℕ) {k : ℕ} (hk : k < (positiveNodes n).card) {x : 
           (mem_Icc.mpr ⟨by omega, hk.le⟩) hjk
       linarith
   rw [hfilter, Nat.card_Icc, Nat.add_sub_cancel]
-
 private lemma piece_ae (n : ℕ) (hn : 0 < n) {k : ℕ} (hk : k < (positiveNodes n).card) :
     ∀ᵐ x ∂volume, x ∈ Set.uIoc (breakpoint n k) (breakpoint n (k + 1)) →
       discrepancy n x ^ 2 =
@@ -431,7 +399,6 @@ private lemma piece_ae (n : ℕ) (hn : 0 < n) {k : ℕ} (hk : k < (positiveNodes
   rw [Set.uIoc_of_le (breakpoint_lt n hn hk).le] at hxI
   rw [discrepancy, count_on_piece n hk hxI.1.le (lt_of_le_of_ne hxI.2 hx)]
   ring
-
 private lemma piece_integral (n : ℕ) (hn : 0 < n) {k : ℕ} (hk : k < (positiveNodes n).card) :
     ∫ x in breakpoint n k..breakpoint n (k + 1), discrepancy n x ^ 2 =
       (((k : ℝ) + 1 / 2 - (positiveNodes n).card * breakpoint n k) ^ 3 -
@@ -453,7 +420,6 @@ private lemma piece_integral (n : ℕ) (hn : 0 < n) {k : ℕ} (hk : k < (positiv
     ((by fun_prop : Continuous fun x : ℝ =>
       ((k : ℝ) + 1 / 2 - (positiveNodes n).card * x) ^ 2).intervalIntegrable _ _)]
   ring
-
 private lemma piece_integrable (n : ℕ) (hn : 0 < n) {k : ℕ} (hk : k < (positiveNodes n).card) :
     IntervalIntegrable (fun x => discrepancy n x ^ 2) volume
       (breakpoint n k) (breakpoint n (k + 1)) := by
@@ -462,13 +428,11 @@ private lemma piece_integrable (n : ℕ) (hn : 0 < n) {k : ℕ} (hk : k < (posit
   have h := (ae_restrict_iff' measurableSet_uIoc).mpr (piece_ae n hn hk)
   filter_upwards [h] with x hx
   exact hx.symm
-
 lemma sum_Icc_one_eq_sum_range (f : ℕ → ℝ) :
     ∀ m : ℕ, ∑ k ∈ Icc 1 m, f k = ∑ k ∈ range m, f (k + 1)
   | 0 => by simp
   | m + 1 => by
     rw [sum_range_succ, ← sum_Icc_one_eq_sum_range f m, sum_Icc_succ_top (by omega)]
-
 /-- `∫₀¹ D² = m E(n) + 1/12`, computed between consecutive nodes. -/
 theorem integral_discrepancy_sq (n : ℕ) (hn : 0 < n) :
     ∫ x in (0 : ℝ)..1, discrepancy n x ^ 2 =
@@ -526,9 +490,7 @@ theorem integral_discrepancy_sq (n : ℕ) (hn : 0 < n) :
   rw [hsum, hE]
   field_simp
   ring
-
 /-! ### Lemma 2.1 -/
-
 /-- B2. `12 m E(n) + 1 = vᵀGv`, the first equality of Lemma 2.1. -/
 theorem parseval_step (n : ℕ) (hn : 0 < n) :
     12 * (positiveNodes n).card * energy (positiveNodes n).card (node n) + 1 = gcdForm n := by
@@ -536,12 +498,10 @@ theorem parseval_step (n : ℕ) (hn : 0 < n) :
   have h2 := integral_discrepancy_sq_eq_gcdForm n hn
   rw [h1] at h2
   linarith
-
 /-- Lemma 2.1: `12 m E(n) + 1 = vᵀGv = ∑_{d ≤ n} w(d) F(n/d)²`. -/
 theorem lemma_2_1 (n : ℕ) (hn : 0 < n) :
     12 * (positiveNodes n).card * energy (positiveNodes n).card (node n) + 1 = gcdForm n ∧
       gcdForm n = ∑ d ∈ Icc 1 n, weight d * fareyF (n / d) ^ 2 :=
   ⟨parseval_step n hn, gcdForm_eq_weighted n⟩
-
 end
 end Farey

@@ -1,13 +1,16 @@
-import Farey.ZetaGrowth
+module
+
+public import Farey.ZetaGrowth
 import Mathlib.Algebra.Order.Chebyshev
 
+@[expose] public section
+
+public import Farey.ZetaGrowth
+import Mathlib.Algebra.Order.Chebyshev
 /-!
 # H4, H5 · Exponential sums: van der Corput's inequality and the second derivative test
-
 Items H4 and H5 of the roadmap, toward the power saving H6–H8 used for Theorem 3.1.
-
 ## Proved here (H4)
-
 * `van_der_corput`: for z : ℕ → ℂ and naturals N, H,
     H² |∑_{n<N} z(n)|² ≤ (N + H)(H ∑_{n<N} |z(n)|² + 2 ∑_{h=1}^{H−1} (H − h) |∑_{n<N−h} z(n + h) conj z(n)|).
   The roadmap states it for 1 ≤ H ≤ N; the proof needs neither bound. Extend z by zero, write
@@ -15,17 +18,13 @@ Items H4 and H5 of the roadmap, toward the power saving H6–H8 used for Theorem
   Cauchy–Schwarz, and expand ∑_m |w(m)|² as ∑_{j,j'<H} D(j, j') with D(j, j) = ∑ |z(n)|² and
   |D(j, j')| = |∑_{n<N−h} z(n + h) conj z(n)| for h = |j − j'|; there are H − h ordered pairs
   with j' − j = h.
-
 ## Proved here (H5)
-
 With e(x) = exp(2πix):
-
 * `second_derivative_test`: if the second differences f(n + 2) − 2f(n + 1) + f(n) lie in [λ, αλ]
   for all n < N, with 0 < λ ≤ 1, then |∑_{n<N} e(f(n))| ≤ 10(αNλ + 1)(λ^(−1/2) + 1).
 * `second_derivative_test_neg`: the same when −f has such second differences.
 * `exists_second_derivative_test`: the roadmap statement, with an absolute constant A (A = 10)
   and the hypotheses α ≥ 1, 0 < λ ≤ 1.
-
 The first differences dₙ = f(n + 1) − f(n) grow by at least λ per step and by at most αλ, so they
 increase by at most αNλ over the sum. With θ = √λ/2 ≤ 1/2, group the indices by k = ⌊dₙ + θ⌋:
 there are at most αNλ + 2 groups. In each group the indices with dₙ ∈ [k + θ, k + 1 − θ) form a
@@ -33,29 +32,21 @@ block of consecutive integers, where Kusmin–Landau (C38) bounds the sum by 2/�
 the indices with dₙ within θ of k number at most 2θ/λ + 1 = λ^(−1/2) + 1, because dₙ grows by λ
 per step. Hence the sum is at most (αNλ + 2)(5λ^(−1/2) + 1) ≤ 10(αNλ + 1)(λ^(−1/2) + 1).
 -/
-
 namespace Farey
 noncomputable section
-
 open Finset Real
-
 /-- z extended by zero from [0, N). -/
 private def zext (z : ℕ → ℂ) (N k : ℕ) : ℂ := if k < N then z k else 0
-
 /-- The j-th shifted copy, zero below j. -/
 private def win (z : ℕ → ℂ) (N j m : ℕ) : ℂ := if j ≤ m then zext z N (m - j) else 0
-
 /-- The window w(m) = ∑_{j<H} (shift j)(m). -/
 private def window (z : ℕ → ℂ) (N H m : ℕ) : ℂ := ∑ j ∈ range H, win z N j m
-
 /-- D(j, j') = ∑_{m<M} (shift j)(m) conj (shift j')(m). -/
 private def corr (z : ℕ → ℂ) (N M j j' : ℕ) : ℂ :=
   ∑ m ∈ range M, win z N j m * (starRingEnd ℂ) (win z N j' m)
-
 /-- The correlation ∑_{n<N−h} z(n + h) conj z(n). -/
 private def corrSum (z : ℕ → ℂ) (N h : ℕ) : ℂ :=
   ∑ n ∈ range (N - h), z (n + h) * (starRingEnd ℂ) (z n)
-
 private lemma sum_range_shift (M j : ℕ) (G : ℕ → ℂ) :
     ∑ m ∈ range M, (if j ≤ m then G (m - j) else 0) = ∑ k ∈ range (M - j), G k := by
   rw [← Finset.sum_filter]
@@ -66,14 +57,12 @@ private lemma sum_range_shift (M j : ℕ) (G : ℕ → ℂ) :
   rw [hf, Finset.sum_Ico_eq_sum_range]
   refine Finset.sum_congr rfl fun k _ => ?_
   simp only [Nat.add_sub_cancel_left]
-
 private lemma sum_zext_eq (z : ℕ → ℂ) {N K : ℕ} (hK : N ≤ K) :
     ∑ k ∈ range K, zext z N k = ∑ k ∈ range N, z k := by
   rw [← Finset.sum_subset (f := zext z N) (Finset.range_mono hK) (fun k _ hk => by
     rw [Finset.mem_range] at hk
     simp [zext, hk])]
   exact Finset.sum_congr rfl fun k hk => by simp [zext, Finset.mem_range.mp hk]
-
 /-- D(j, j') for j ≤ j' < H is the correlation at h = j' − j. -/
 private lemma corr_eq (z : ℕ → ℂ) {N H j j' : ℕ} (hjj : j ≤ j') (hj' : j' < H) :
     corr z N (N + H - 1) j j' = corrSum z N (j' - j) := by
@@ -102,10 +91,8 @@ private lemma corr_eq (z : ℕ → ℂ) {N H j j' : ℕ} (hjj : j ≤ j') (hj' :
   have h1 : k + (j' - j) < N := by omega
   have h2 : k < N := by omega
   simp [zext, h1, h2]
-
 private lemma ofReal_norm_sq' (w : ℂ) : (((‖w‖ ^ 2 : ℝ)) : ℂ) = w * (starRingEnd ℂ) w := by
   rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-
 /-- ∑_{j,j'<H} f(|j − j'|) = 2 ∑_{h<H} (H − h) f(h) − H f(0). -/
 private lemma sum_dist_eq (f : ℕ → ℝ) (H : ℕ) :
     ∑ j ∈ range H, ∑ j' ∈ range H, f (if j ≤ j' then j' - j else j - j') =
@@ -144,7 +131,6 @@ private lemma sum_dist_eq (f : ℕ → ℝ) (H : ℕ) :
     simp only [le_refl, ↓reduceIte, Nat.sub_self]
     push_cast
     ring
-
 /-- H4. van der Corput's inequality: for z : ℕ → ℂ and naturals N, H,
 H² |∑_{n<N} z(n)|² ≤ (N + H)(H ∑_{n<N} |z(n)|² + 2 ∑_{h=1}^{H−1} (H − h) |∑_{n<N−h} z(n + h) conj z(n)|). -/
 theorem van_der_corput (z : ℕ → ℂ) (N H : ℕ) :
@@ -264,9 +250,7 @@ theorem van_der_corput (z : ℕ → ℂ) (N H : ℕ) :
     _ ≤ (N + H) * (H * ∑ n ∈ range N, ‖z n‖ ^ 2 +
           2 * ∑ h ∈ Ico 1 H, ((H : ℝ) - h) * ‖corrSum z N h‖) :=
         mul_le_mul_of_nonneg_left hre (by positivity)
-
 /-! ## H5 · The second derivative test -/
-
 /-- Kusmin–Landau (C38) on an order-convex set of indices. -/
 private lemma kusmin_landau_convex {f : ℕ → ℝ} {S : Finset ℕ} {θ : ℝ} (k : ℤ) (hθ : 0 < θ)
     (hθ2 : θ ≤ 1 / 2) (hconv : ∀ a ∈ S, ∀ b ∈ S, ∀ c, a ≤ c → c ≤ b → c ∈ S)
@@ -305,7 +289,6 @@ private lemma kusmin_landau_convex {f : ℕ → ℝ} {S : Finset ℕ} {θ : ℝ}
         exact h)
   · rw [Finset.not_nonempty_iff_eq_empty.mp hS, Finset.sum_empty, norm_zero]
     exact div_nonneg (by norm_num) hθ.le
-
 /-- H5. The second derivative test: if the second differences
 f(n + 2) − 2f(n + 1) + f(n) lie in [λ, αλ] for all n < N, with 0 < λ ≤ 1, then
 |∑_{n<N} e(f(n))| ≤ 10(αNλ + 1)(λ^(−1/2) + 1), where e(x) = exp(2πix). -/
@@ -478,7 +461,6 @@ theorem second_derivative_test {f : ℕ → ℝ} {N : ℕ} {l α : ℝ} (hl : 0 
         mul_le_mul_of_nonneg_right hKcard (by linarith)
     _ ≤ 10 * (α * N * l + 1) * (1 / s + 1) := by
         nlinarith [mul_nonneg hu hv.le]
-
 /-- H5. The second derivative test for −f: if the second differences of f lie in [−αλ, −λ],
 the same bound holds (the sum is conjugated). -/
 theorem second_derivative_test_neg {f : ℕ → ℝ} {N : ℕ} {l α : ℝ} (hl : 0 < l) (hl1 : l ≤ 1)
@@ -496,7 +478,6 @@ theorem second_derivative_test_neg {f : ℕ → ℝ} {N : ℕ} {l α : ℝ} (hl 
     ring
   simp only [hconj, ← map_sum, Complex.norm_conj] at h
   exact h
-
 /-- H5. The second derivative test as stated: there is an absolute constant A such that if f or
 −f has second differences in [λ, αλ] for all n < N, with α ≥ 1 and 0 < λ ≤ 1, then
 |∑_{n<N} e(f(n))| ≤ A(αNλ + 1)(λ^(−1/2) + 1). One can take A = 10. -/
@@ -511,6 +492,5 @@ theorem exists_second_derivative_test : ∃ A : ℝ, ∀ (f : ℕ → ℝ) (N : 
   rcases h with h | h
   · exact second_derivative_test hl hl1 h
   · exact second_derivative_test_neg hl hl1 h
-
 end
 end Farey

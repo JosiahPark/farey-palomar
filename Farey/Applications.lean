@@ -1,11 +1,15 @@
-import Farey.Density
+module
+
+public import Farey.Density
 import Farey.Sobolev
 
+@[expose] public section
+
+public import Farey.Density
+import Farey.Sobolev
 /-!
 # F4 · Corollary 7.4 and the applications of Section 1
-
 Statements follow arXiv:2612.25953v1, Section 7.4 and Section 1.
-
 * `corollary_7_4_F`, `corollary_7_4_E`: (7.20), |F(n)| ≪ √n (1 + log n)^{3/2} and
   E(n) ≪ (1 + log n)⁴/n, from the pointwise half of Ng's (7.7), `MertensPointwise`
   (|M(n)| ≪ √n (1 + log n)^{3/2}); Lemma 7.2 and Theorem 7.3 use only its mean-square half
@@ -17,49 +21,37 @@ Statements follow arXiv:2612.25953v1, Section 7.4 and Section 1.
   (1.3) (`fareyW2_density`); the rank error √(mE(n)) with its pointwise bound
   (`rank_error_pointwise`) and asymptotic (`rank_error_density`); and the interval count (1.4)
   (`interval_count_sq_le`).
-
 The proof of (7.21) follows the paper: retain the terms with ⌊n/d⌋ = j ≤ ℓ in Lemma 2.1, count
 the weights by (7.17), ∑_{d≤x} w(d) = x/ζ(3) + O(1), and compare with I_F(ℓ + 1) by (7.12). The
 paper takes ℓ = ⌊n^α⌋ and lets α ↑ 1/2; here ℓ = ⌊√n/(1 + log n)⌋, which gives α = 1/2 at once,
 and the error ∑_{j≤ℓ} F(j)² is bounded by Theorem 7.1 instead of (7.20).
 -/
-
 namespace Farey
 noncomputable section
-
 open Finset Filter Topology MeasureTheory ArithmeticFunction
-
 local macro "fsr" : tactic => `(tactic| first | ring1 | (field_simp; ring1) | field_simp)
-
 /-! ### The pointwise bounds (7.20) -/
-
 /-- The pointwise half of Ng's (7.7): |M(n)| ≤ C √n (1 + log n)^{3/2}. Since M(x) = M(⌊x⌋),
 this is the paper's bound for real x ≥ 1. -/
 def MertensPointwise : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧
     ∀ n : ℕ, |mertensReal n| ≤ C * Real.sqrt n * (1 + Real.log n) ^ ((3 : ℝ) / 2)
-
 theorem summable_rpow_three_halves : Summable fun a : ℕ => 1 / (a : ℝ) ^ ((3 : ℝ) / 2) :=
   Real.summable_one_div_nat_rpow.mpr (by norm_num)
-
 theorem one_le_one_add_log (n : ℕ) : 1 ≤ 1 + Real.log n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   · have : (1 : ℝ) ≤ n := by exact_mod_cast hn
     linarith [Real.log_nonneg this]
-
 theorem one_add_log_nonneg (n : ℕ) : 0 ≤ 1 + Real.log n :=
   zero_le_one.trans (one_le_one_add_log n)
-
 theorem mul_sqrt_eq_rpow {a : ℝ} (ha : 0 < a) : a * Real.sqrt a = a ^ ((3 : ℝ) / 2) := by
   rw [Real.sqrt_eq_rpow, show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add ha,
     Real.rpow_one]
-
 theorem rpow_three_halves_sq {y : ℝ} (hy : 0 ≤ y) : (y ^ ((3 : ℝ) / 2)) ^ 2 = y ^ 3 := by
   rw [← Real.rpow_mul_natCast hy, ← Real.rpow_natCast]
   congr 1
   norm_num
-
 /-- |F(n)| ≤ C ζ(3/2) √n (1 + log n)^{3/2} from the pointwise bound for M, by
 F(n) = ∑_{a≤n} M(n/a)/a. -/
 theorem abs_fareyF_le {C : ℝ} (hC0 : 0 ≤ C)
@@ -112,14 +104,12 @@ theorem abs_fareyF_le {C : ℝ} (hC0 : 0 ≤ C)
           (mul_nonneg (mul_nonneg hC0 (Real.sqrt_nonneg _)) hP0)
         exact summable_rpow_three_halves.sum_le_tsum _ (fun a _ => by positivity)
     _ = C * zetaThreeHalves * Real.sqrt n * (1 + Real.log n) ^ ((3 : ℝ) / 2) := by ring
-
 /-- (7.20), first half: |F(n)| ≪ √n (1 + log n)^{3/2}. -/
 theorem corollary_7_4_F (h : MertensPointwise) :
     ∃ K : ℝ, 0 ≤ K ∧
       ∀ n : ℕ, |fareyF n| ≤ K * Real.sqrt n * (1 + Real.log n) ^ ((3 : ℝ) / 2) := by
   obtain ⟨C, hC0, hC⟩ := h
   exact ⟨C * zetaThreeHalves, mul_nonneg hC0 zetaThreeHalves_nonneg, abs_fareyF_le hC0 hC⟩
-
 theorem fareyF_sq_le {C : ℝ} (hC0 : 0 ≤ C)
     (hC : ∀ n : ℕ, |mertensReal n| ≤ C * Real.sqrt n * (1 + Real.log n) ^ ((3 : ℝ) / 2))
     (n : ℕ) : fareyF n ^ 2 ≤ (C * zetaThreeHalves) ^ 2 * n * (1 + Real.log n) ^ 3 := by
@@ -131,7 +121,6 @@ theorem fareyF_sq_le {C : ℝ} (hC0 : 0 ≤ C)
           ((1 + Real.log n) ^ ((3 : ℝ) / 2)) ^ 2 := by ring
     _ = _ := by
         rw [Real.sq_sqrt (Nat.cast_nonneg n), rpow_three_halves_sq (one_add_log_nonneg n)]
-
 /-- Q(n) ≤ K n (1 + log n)⁴ when F(k)² ≤ K k (1 + log k)³. -/
 theorem divisorMoment_le_of_sq {K : ℝ} (hK : 0 ≤ K)
     (hF : ∀ k : ℕ, fareyF k ^ 2 ≤ K * k * (1 + Real.log k) ^ 3) (n : ℕ) :
@@ -167,7 +156,6 @@ theorem divisorMoment_le_of_sq {K : ℝ} (hK : 0 ≤ K)
     _ ≤ K * n * (1 + Real.log n) ^ 3 * (1 + Real.log n) :=
         mul_le_mul_of_nonneg_left (harmonicR_le n) hK3
     _ = K * n * (1 + Real.log n) ^ 4 := by ring
-
 /-- E(n) ≤ Q(n)/n², from 12 m E(n) + 1 = Q(n) and n² ≤ 12 m. -/
 theorem nodeEnergy_le_divisorMoment {n : ℕ} (hn : 1 ≤ n) :
     nodeEnergy n ≤ divisorMoment fareyF n / (n : ℝ) ^ 2 := by
@@ -181,7 +169,6 @@ theorem nodeEnergy_le_divisorMoment {n : ℕ} (hn : 1 ≤ n) :
   have hE0 : 0 ≤ nodeEnergy n := energy_nonneg _ _
   rw [le_div_iff₀ hn0, hQ]
   nlinarith [mul_le_mul_of_nonneg_right hb hE0]
-
 /-- (7.20), second half: E(n) ≪ (1 + log n)⁴/n. -/
 theorem corollary_7_4_E (h : MertensPointwise) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ n : ℕ, 1 ≤ n → nodeEnergy n ≤ K * (1 + Real.log n) ^ 4 / n := by
@@ -195,19 +182,15 @@ theorem corollary_7_4_E (h : MertensPointwise) :
     _ ≤ (C * zetaThreeHalves) ^ 2 * n * (1 + Real.log n) ^ 4 / (n : ℝ) ^ 2 :=
         div_le_div_of_nonneg_right h1 (by positivity)
     _ = (C * zetaThreeHalves) ^ 2 * (1 + Real.log n) ^ 4 / n := by fsr
-
 /-! ### Weight counts (7.17): ∑_{d≤k} w(d) = k/ζ(3) + O(1) -/
-
 /-- W(k) = ∑_{d ≤ k} w(d). -/
 def weightSum (k : ℕ) : ℝ := ∑ d ∈ Icc 1 k, weight d
-
 theorem weightSum_eq (k : ℕ) :
     weightSum k = ∑ a ∈ Icc 1 k, (moebius a : ℝ) / (a : ℝ) ^ 2 * ((k / a : ℕ) : ℝ) := by
   rw [weightSum]
   have h := sum_weight_mul_real k (fun _ => (1 : ℝ))
   simp only [mul_one, sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul] at h
   exact h
-
 theorem abs_moebiusSum_sub_le (k : ℕ) :
     |moebiusSum 3 - ∑ a ∈ Icc 1 k, (moebius a : ℝ) / (a : ℝ) ^ 3| ≤ 2 / ((k : ℝ) + 1) := by
   have ht := tendsto_sum_moebius_div_pow (show 2 ≤ 3 by norm_num)
@@ -245,7 +228,6 @@ theorem abs_moebiusSum_sub_le (k : ℕ) :
                 (fun _ _ _ => by positivity)
           _ ≤ 2 := sum_Icc_inv_sq_le_two M
     _ = 2 / ((k : ℝ) + 1) := by ring
-
 /-- (7.17) in the form |W(k) − k/ζ(3)| ≤ 4. -/
 theorem abs_weightSum_sub_le (k : ℕ) : |weightSum k - k * moebiusSum 3| ≤ 4 := by
   rw [weightSum_eq]
@@ -287,13 +269,11 @@ theorem abs_weightSum_sub_le (k : ℕ) : |weightSum k - k * moebiusSum 3| ≤ 4 
   obtain ⟨b1, b2⟩ := abs_le.mp h2
   rw [abs_le]
   constructor <;> linarith
-
 theorem sum_Ioc_weight {a b : ℕ} (hab : a ≤ b) :
     ∑ d ∈ Ioc a b, weight d = weightSum b - weightSum a := by
   rw [weightSum, weightSum, icc_one_eq_ioc_zero, icc_one_eq_ioc_zero,
     ← sum_Ioc_consecutive _ (Nat.zero_le a) hab]
   ring
-
 /-- ∑_{n/(j+1) < d ≤ n/j} w(d) ≥ n/(ζ(3) j(j+1)) − 1/ζ(3) − 8. -/
 theorem weightSum_diff_ge {n j : ℕ} (hj : 1 ≤ j) :
     moebiusSum 3 * ((n : ℝ) / ((j : ℝ) * ((j : ℝ) + 1))) - (moebiusSum 3 + 8) ≤
@@ -318,9 +298,7 @@ theorem weightSum_diff_ge {n j : ℕ} (hj : 1 ≤ j) :
     fsr
   rw [key]
   nlinarith [mul_le_mul_of_nonneg_left hq1 hA, mul_le_mul_of_nonneg_left hq2 hA]
-
 /-! ### Retaining the terms with ⌊n/d⌋ ≤ ℓ -/
-
 theorem mem_fiber_iff {n d j : ℕ} (hj : 1 ≤ j) :
     (d ∈ Icc 1 n ∧ n / d = j) ↔ d ∈ Ioc (n / (j + 1)) (n / j) := by
   rw [mem_Icc, mem_Ioc]
@@ -351,7 +329,6 @@ theorem mem_fiber_iff {n d j : ℕ} (hj : 1 ≤ j) :
       rw [Nat.le_div_iff_mul_le (by omega)] at h2
       calc j * d = d * j := Nat.mul_comm _ _
         _ ≤ n := h2
-
 /-- Q(n) ≥ ∑_{j≤ℓ} F(j)² ∑_{n/(j+1) < d ≤ n/j} w(d). -/
 theorem divisorMoment_ge (n ℓ : ℕ) :
     ∑ j ∈ Icc 1 ℓ, fareyF j ^ 2 * (weightSum (n / j) - weightSum (n / (j + 1))) ≤
@@ -387,9 +364,7 @@ theorem divisorMoment_ge (n ℓ : ℕ) :
   have hq : n / d = j := ((mem_fiber_iff hj1).mpr hd).2
   rw [hq]
   ring
-
 /-! ### The integral I_F as a sum over unit cells -/
-
 private lemma cell_integrable (g : ℕ → ℝ) {j : ℕ} (hj : 1 ≤ j) :
     IntervalIntegrable (momentDensity g) volume (j : ℝ) (↑(j + 1 : ℕ) : ℝ) := by
   have h : (0 : ℝ) < j := by exact_mod_cast (show 0 < j from hj)
@@ -403,7 +378,6 @@ private lemma cell_integrable (g : ℕ → ℝ) {j : ℕ} (hj : 1 ≤ j) :
   have he : ⌊t⌋₊ = j := (Nat.floor_eq_iff' (by omega : j ≠ 0)).mpr
     ⟨ht.1.le, by simpa using ht.2⟩
   simp [momentDensity, he]
-
 /-- ∫_j^{j+1} (g(⌊t⌋)/t)² dt = g(j)²/(j(j + 1)). -/
 theorem integral_cell (g : ℕ → ℝ) {j : ℕ} (hj : 1 ≤ j) :
     ∫ t in (j : ℝ)..(↑(j + 1 : ℕ) : ℝ), momentDensity g t = g j ^ 2 / ((j : ℝ) * ((j : ℝ) + 1)) := by
@@ -436,7 +410,6 @@ theorem integral_cell (g : ℕ → ℝ) {j : ℕ} (hj : 1 ≤ j) :
   have hj1 : (j : ℝ) + 1 ≠ 0 := by positivity
   push_cast
   fsr
-
 /-- I_F(Y + 1) = ∑_{j≤Y} g(j)²/(j(j + 1)). -/
 theorem squareIntegral_eq_sum (g : ℕ → ℝ) (Y : ℕ) :
     squareIntegral g ((Y : ℝ) + 1) = ∑ j ∈ Icc 1 Y, g j ^ 2 / ((j : ℝ) * ((j : ℝ) + 1)) := by
@@ -447,9 +420,7 @@ theorem squareIntegral_eq_sum (g : ℕ → ℝ) (Y : ℕ) :
   rw [hset, Nat.cast_one, Nat.cast_add, Nat.cast_one] at he
   rw [squareIntegral, ← he]
   exact sum_congr rfl fun j hj => integral_cell g (mem_Icc.mp hj).1
-
 /-! ### The lower bound (7.21) -/
-
 /-- The lower bound for nE(n)/log n obtained by retaining ⌊n/d⌋ ≤ ℓ. -/
 theorem nE_div_log_ge {CF : ℝ} (hCF0 : 0 ≤ CF)
     (hCF : ∀ Y : ℕ, 1 ≤ Y → discreteMoment fareyF Y ≤ CF * Real.log (2 * Y))
@@ -520,19 +491,14 @@ theorem nE_div_log_ge {CF : ℝ} (hCF0 : 0 ≤ CF)
     fsr
   rw [e1, div_sub_div_same, div_le_div_iff_of_pos_right hnL]
   linarith
-
 /-- ℓ(n) = ⌊√n/(1 + log n)⌋. -/
 def ellF (n : ℕ) : ℕ := ⌊Real.sqrt n / (1 + Real.log n)⌋₊
-
 theorem ellF_le_div (n : ℕ) : (ellF n : ℝ) ≤ Real.sqrt n / (1 + Real.log n) :=
   Nat.floor_le (div_nonneg (Real.sqrt_nonneg _) (one_add_log_nonneg n))
-
 theorem lt_ellF_add_one (n : ℕ) : Real.sqrt n / (1 + Real.log n) < (ellF n : ℝ) + 1 :=
   Nat.lt_floor_add_one _
-
 theorem ellF_le_sqrt (n : ℕ) : (ellF n : ℝ) ≤ Real.sqrt n :=
   (ellF_le_div n).trans (div_le_self (Real.sqrt_nonneg _) (one_le_one_add_log n))
-
 theorem ellF_le (n : ℕ) : ellF n ≤ n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [ellF]
@@ -545,11 +511,9 @@ theorem ellF_le (n : ℕ) : ellF n ≤ n := by
             le_mul_of_one_le_right (Real.sqrt_nonneg _) hs
         _ = n := Real.mul_self_sqrt (Nat.cast_nonneg n)
     exact_mod_cast (ellF_le_sqrt n).trans h1
-
 theorem ellF_sq_le (n : ℕ) : (ellF n : ℝ) ^ 2 ≤ n / (1 + Real.log n) ^ 2 := by
   have h := pow_le_pow_left₀ (Nat.cast_nonneg _) (ellF_le_div n) 2
   rwa [div_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at h
-
 theorem tendsto_log_one_add_log_div_log :
     Tendsto (fun n : ℕ => Real.log (1 + Real.log n) / Real.log n) atTop (𝓝 0) := by
   have h1 : Tendsto (fun n : ℕ => 1 + Real.log n) atTop atTop :=
@@ -570,7 +534,6 @@ theorem tendsto_log_one_add_log_div_log :
   have h0 : 1 + Real.log n ≠ 0 := (by linarith : (0 : ℝ) < 1 + Real.log n).ne'
   have := hn.ne'
   fsr
-
 theorem tendsto_log_ellF_div_log :
     Tendsto (fun n : ℕ => Real.log ((ellF n : ℝ) + 1) / Real.log n) atTop (𝓝 (1 / 2)) := by
   have hlow : Tendsto (fun n : ℕ => 1 / 2 - Real.log (1 + Real.log n) / Real.log n) atTop
@@ -616,7 +579,6 @@ theorem tendsto_log_ellF_div_log :
       fsr
     rw [e]
     linarith
-
 theorem tendsto_ellF_add_one : Tendsto (fun n : ℕ => (ellF n : ℝ) + 1) atTop atTop := by
   have h1 : Tendsto (fun n : ℕ => Real.log ((ellF n : ℝ) + 1) / Real.log n * Real.log n) atTop
       atTop := tendsto_log_ellF_div_log.pos_mul_atTop (by norm_num) tendsto_log_nat
@@ -627,7 +589,6 @@ theorem tendsto_ellF_add_one : Tendsto (fun n : ℕ => (ellF n : ℝ) + 1) atTop
   refine tendsto_atTop_mono (fun n => ?_) h2
   have hpos : 0 < (ellF n : ℝ) + 1 := by positivity
   linarith [Real.log_le_sub_one_of_pos hpos]
-
 theorem tendsto_err_7_21 (A CF : ℝ) (hA : 0 ≤ A) (hCF : 0 ≤ CF) :
     Tendsto (fun n : ℕ => ((A + 8) * ((ellF n : ℝ) ^ 2 * (CF * Real.log (2 * n))) + 1) /
       (n * Real.log n)) atTop (𝓝 0) := by
@@ -674,7 +635,6 @@ theorem tendsto_err_7_21 (A CF : ℝ) (hA : 0 ≤ A) (hCF : 0 ≤ CF) :
           have := hL.ne'
           have : (n : ℝ) ≠ 0 := (by linarith : (0 : ℝ) < n).ne'
           fsr
-
 /-- (7.21): liminf nE(n)/log n ≥ C_F/2, under (7.6) and Ng's (7.7), (7.8). -/
 theorem corollary_7_4_liminf {C : ℝ} (hC : NegativeMoment C)
     (h77 : WeakMeanSquare mertensReal) (h78 : SpectralApprox uMertens ngPoly) :
@@ -701,7 +661,6 @@ theorem corollary_7_4_liminf {C : ℝ} (hC : NegativeMoment C)
   filter_upwards [hL.eventually (lt_mem_nhds (by linarith : fareyConst / 2 - ε < fareyConst / 2)),
     eventually_ge_atTop 2] with n h1 h2
   exact lt_of_lt_of_le h1 (nE_div_log_ge hCF0 hCF h2 (ellF_le n))
-
 /-- Corollary 7.4: (7.20) under the pointwise half of (7.7), and (7.21). -/
 theorem corollary_7_4 {C : ℝ} (hC : NegativeMoment C)
     (h77 : WeakMeanSquare mertensReal) (h77' : MertensPointwise)
@@ -711,21 +670,16 @@ theorem corollary_7_4 {C : ℝ} (hC : NegativeMoment C)
     (∃ K : ℝ, 0 ≤ K ∧ ∀ n : ℕ, 1 ≤ n → nodeEnergy n ≤ K * (1 + Real.log n) ^ 4 / n) ∧
     (∀ ε > 0, ∀ᶠ n : ℕ in atTop, fareyConst / 2 - ε < n * nodeEnergy n / Real.log n) :=
   ⟨corollary_7_4_F h77', corollary_7_4_E h77', corollary_7_4_liminf hC h77 h78⟩
-
 /-! ### Transport, quadrature and rank -/
-
 /-- W₂(νₙ, λ) = (E(n)/m + 1/(3m²))^{1/2}, the least transport cost of (1.1). -/
 def fareyW2 (n : ℕ) : ℝ :=
   Real.sqrt (nodeEnergy n / (positiveNodes n).card +
     1 / (3 * ((positiveNodes n).card : ℝ) ^ 2))
-
 theorem fareyW2_nonneg (n : ℕ) : 0 ≤ fareyW2 n := Real.sqrt_nonneg _
-
 /-- (1.2): W₂(νₙ, λ) is the worst-case equal-weight quadrature error on the Sobolev ball. -/
 theorem fareyW2_isGreatest {n : ℕ} (hn : 0 < n) :
     IsGreatest {e : ℝ | ∃ f, SobolevBall f ∧ e = |quadError n f|} (fareyW2 n) :=
   sobolev_worst_case n hn
-
 /-- (n³/(3m²)) ≤ 48. -/
 theorem cube_div_card_sq_le {n : ℕ} (hn : 1 ≤ n) :
     (n : ℝ) ^ 3 / (3 * ((positiveNodes n).card : ℝ) ^ 2) ≤ 48 := by
@@ -741,7 +695,6 @@ theorem cube_div_card_sq_le {n : ℕ} (hn : 1 ≤ n) :
     exact this
   rw [div_le_iff₀ (mul_pos (by norm_num) (pow_pos hm 2))]
   linarith
-
 /-- W₂² n³ ≤ (12K + 48)(1 + log n)⁴ when E(n) ≤ K (1 + log n)⁴/n. -/
 theorem fareyW2_sq_mul_cube_le {K : ℝ} (hK : 0 ≤ K) {n : ℕ} (hn : 1 ≤ n)
     (hE : nodeEnergy n ≤ K * (1 + Real.log n) ^ 4 / n) :
@@ -771,7 +724,6 @@ theorem fareyW2_sq_mul_cube_le {K : ℝ} (hK : 0 ≤ K) {n : ℕ} (hn : 1 ≤ n)
     exact this
   rw [add_mul]
   nlinarith [h1, h2, hP]
-
 /-- W₂(νₙ, λ) ≪ n^{-3/2} (1 + log n)², from (7.20). -/
 theorem fareyW2_pointwise (h : MertensPointwise) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ n : ℕ, 1 ≤ n →
@@ -797,7 +749,6 @@ theorem fareyW2_pointwise (h : MertensPointwise) :
     _ ≤ Real.sqrt ((12 * K + 48) * (1 + Real.log n) ^ 4) := Real.sqrt_le_sqrt hb
     _ = Real.sqrt (12 * K + 48) * (1 + Real.log n) ^ 2 := by
         rw [Real.sqrt_mul (by linarith), hfour]
-
 /-- (∑_k |m aₖ − k|²/m)^{1/2} = √(m E(n)) (A2). -/
 theorem rank_error_eq {n : ℕ} (hn : 0 < n) :
     Real.sqrt ((∑ k ∈ Icc 1 (positiveNodes n).card,
@@ -805,7 +756,6 @@ theorem rank_error_eq {n : ℕ} (hn : 0 < n) :
       Real.sqrt ((positiveNodes n).card * nodeEnergy n) := by
   rw [rank_error _ (positiveNodes_card_pos n hn)]
   try rfl
-
 /-- √(m E(n)) ≪ √n (1 + log n)², from (7.20). -/
 theorem rank_error_pointwise (h : MertensPointwise) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ n : ℕ, 1 ≤ n →
@@ -833,7 +783,6 @@ theorem rank_error_pointwise (h : MertensPointwise) :
       ≤ Real.sqrt (K * n * (1 + Real.log n) ^ 4) := Real.sqrt_le_sqrt hb
     _ = Real.sqrt K * Real.sqrt n * (1 + Real.log n) ^ 2 := by
         rw [Real.sqrt_mul (mul_nonneg hK0 hnpos.le), Real.sqrt_mul hK0, hfour]
-
 /-- (1.3) and the rank asymptotic: outside one set of density zero,
 W₂(νₙ, λ) n^{3/2}/√(log n) → π √(C_F/3) and √(m E(n))/√(n log n) → √(3 C_F/π²). -/
 theorem fareyW2_density {C : ℝ} (hC : NegativeMoment C)
@@ -910,9 +859,7 @@ theorem fareyW2_density {C : ℝ} (hC : NegativeMoment C)
       fsr
     simp only [Function.comp_apply]
     rw [e, Real.sqrt_div' _ hnL.le]
-
 /-! ### Distribution in shrinking intervals (1.4) -/
-
 theorem intervalIntegrable_of_bdd_on {f : ℝ → ℝ} (hf : Measurable f) {a b C : ℝ} (hab : a ≤ b)
     (hC : ∀ x ∈ Set.Icc a b, |f x| ≤ C) : IntervalIntegrable f volume a b := by
   rw [intervalIntegrable_iff, Set.uIoc_of_le hab]
@@ -922,11 +869,9 @@ theorem intervalIntegrable_of_bdd_on {f : ℝ → ℝ} (hf : Measurable f) {a b 
   · refine (ae_restrict_iff' measurableSet_Ioc).mpr (Filter.Eventually.of_forall fun x hx => ?_)
     rw [Real.norm_eq_abs]
     exact hC x ⟨hx.1.le, hx.2⟩
-
 theorem measurable_discrepancy (n : ℕ) : Measurable (discrepancy n) := by
   unfold discrepancy
   exact ((measurable_countBelow n).sub (measurable_id.const_mul _)).add_const _
-
 theorem abs_discrepancy_le (n : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     |discrepancy n x| ≤ (positiveNodes n).card + 1 := by
   have h1 := countBelow_le n x
@@ -940,7 +885,6 @@ theorem abs_discrepancy_le (n : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) 
   unfold discrepancy
   rw [abs_le]
   constructor <;> linarith
-
 /-- (1.4): ∫₀^{1−h} |Nₙ(x + h) − Nₙ(x) − m h|² dx ≤ 4 m E(n) + 1/3 for 0 ≤ h ≤ 1. -/
 theorem interval_count_sq_le {n : ℕ} (hn : 0 < n) {h : ℝ} (h0 : 0 ≤ h) (h1 : h ≤ 1) :
     ∫ x in (0 : ℝ)..(1 - h),
@@ -1012,6 +956,5 @@ theorem interval_count_sq_le {n : ℕ} (hn : 0 < n) {h : ℝ} (h0 : 0 ≤ h) (h1
             (positiveNodes n).card * nodeEnergy n + 1 / 12 := hint
         rw [hint']
         ring
-
 end
 end Farey

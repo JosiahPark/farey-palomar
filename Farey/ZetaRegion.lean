@@ -1,11 +1,18 @@
-import Farey.ZeroFree
+module
+
+public import Farey.ZeroFree
 import Farey.Mertens
 import Farey.ZetaLogDeriv
 import Mathlib.Analysis.Calculus.MeanValue
 
+@[expose] public section
+
+public import Farey.ZeroFree
+import Farey.Mertens
+import Farey.ZetaLogDeriv
+import Mathlib.Analysis.Calculus.MeanValue
 /-!
 # Local estimates toward the Vinogradov–Korobov region
-
 Use the C32 exclusion theorem from ZeroFree at nearby heights.
 C33 controls the logarithmic derivative and reciprocal on a smaller disc.
 The growth bound on each closed disc is an explicit hypothesis.
@@ -14,16 +21,12 @@ C41 gives nonvanishing and a bounded reciprocal at bounded heights, unconditiona
 C42 gives the region and the reciprocal bound at large heights under the C29 growth hypothesis.
 C28 combines C41 and C42 into `VinogradovKorobovRegion` under the C29 growth hypothesis.
 -/
-
 namespace Farey
 noncomputable section
-
 open Complex Metric
-
 /-- Relative growth on a closed disc with centre c and radius r. -/
 def ZetaDiscBound (c : ℂ) (r M : ℝ) : Prop :=
   ∀ s ∈ closedBall c r, ‖riemannZeta s‖ ≤ Real.exp M * ‖riemannZeta c‖
-
 private lemma zeta_disc_diff {c : ℂ} {r : ℝ} (ht : r < |c.im|) :
     DifferentiableOn ℂ riemannZeta (closedBall c r) := by
   intro s hs
@@ -34,10 +37,7 @@ private lemma zeta_disc_diff {c : ℂ} {r : ℝ} (ht : r < |c.im|) :
   have h := Complex.abs_im_le_norm (1 - c)
   rw [Complex.sub_im, Complex.one_im, zero_sub, abs_neg] at h
   exact ht.not_ge (h.trans hs)
-
-
 /-! ## C33. Comparing logarithmic derivatives in a smaller disc -/
-
 /-- Movement by at most 3η/2 changes the pole term by at most three times
 its real part at the centre, provided the horizontal gap is at least 2η. -/
 theorem norm_sub_pole_le_three_re {c s w : ℂ} {η : ℝ} (hη : 0 < η)
@@ -61,7 +61,6 @@ theorem norm_sub_pole_le_three_re {c s w : ℂ} {η : ℝ} (hη : 0 < η)
       _ ≤ _ := by gcongr
   rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity)]
   nlinarith [mul_le_mul_of_nonneg_right hratio hc.le]
-
 private lemma bound_logDeriv_by_poles {a b : ℂ} {n : ℕ} {u v : Fin n → ℂ}
     {D : ℝ} (ha : ‖a - ∑ i, u i‖ ≤ D) (hb : ‖b - ∑ i, v i‖ ≤ 12 * D)
     (hv : ∀ i, ‖v i - u i‖ ≤ 3 * (u i).re) :
@@ -80,7 +79,6 @@ private lemma bound_logDeriv_by_poles {a b : ℂ} {n : ℕ} {u v : Fin n → ℂ
   have h1 := htri (∑ i, u i) a
   rw [norm_sub_rev] at h1
   linarith [htri b (∑ i, v i), htri (∑ i, v i) (∑ i, u i)]
-
 /-- C33. The bound holds on the entire closed disc of radius 3η/2. -/
 theorem norm_logDeriv_zeta_near {η r t M : ℝ} (hη : 0 < η) (hr : 6 * η ≤ r)
     (ht : r < |t|) (hM : ZetaDiscBound (↑(1 + η : ℝ) + t * I) r M)
@@ -121,7 +119,6 @@ theorem norm_logDeriv_zeta_near {η r t M : ℝ} (hη : 0 < η) (hr : 6 * η ≤
   rw [show 64 * M / r = 16 * (4 * M / r) by ring]
   exact (bound_logDeriv_by_poles ha hb hcmp).trans
     (add_le_add (mul_le_mul_of_nonneg_left hu (by norm_num)) le_rfl)
-
 /-- Integrate the logarithmic derivative along a segment inside a zero-free disc. -/
 theorem norm_inv_le_of_logDeriv_disc {f : ℂ → ℂ} {c s : ℂ} {R d K : ℝ}
     (hd : 0 ≤ d) (hdR : d < R) (hf : DifferentiableOn ℂ f (ball c R))
@@ -143,7 +140,6 @@ theorem norm_inv_le_of_logDeriv_disc {f : ℂ → ℂ} {c s : ℂ} {R d K : ℝ}
       (h.trans (mul_le_mul_of_nonneg_left (mem_closedBall.mp hs) hK)))
   rw [he s (hsub hs), norm_inv, norm_mul, Complex.norm_exp, mul_inv, norm_inv, ← Real.exp_neg]
   exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hm) (by positivity)
-
 /-- C33. The same relative growth hypothesis and local zero exclusion control
 the reciprocal along the horizontal segment from 1+η+it to 1−η/2+it. -/
 theorem zeta_reciprocal_near {η r t M σ : ℝ} (hη : 0 < η) (hr : 6 * η ≤ r)
@@ -179,7 +175,6 @@ theorem zeta_reciprocal_near {η r t M σ : ℝ} (hη : 0 < η) (hr : 6 * η ≤
   exact ⟨h.1, h.2, norm_inv_le_of_logDeriv_disc (by positivity) (by linarith)
     (hd.mono (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith)))) hne
     (fun _ hw => (norm_logDeriv_zeta_near hη hr ht hM hz hw).2) hs⟩
-
 /-- A local input for C28. Apply C32 at each candidate zero's own height.
 The larger real shift 4η creates a strict margin in the 3–4–1 inequality.
 No zero-free hypothesis is required in this step. -/
@@ -216,7 +211,6 @@ theorem zeta_gap_of_nearby_discs {η r t M A : ℝ} (hη : 0 < η)
   rw [mul_add, mul_add, show η * (4 / (5 * η)) = 4 / 5 by field_simp,
     show η * (3 / (4 * η)) = 3 / 4 by field_simp] at he
   linarith
-
 private lemma right_reciprocal_bound {η σ t : ℝ} (hη : 0 < η) (hu : η ≤ 1)
     (hσ : 1 + η ≤ σ) :
     ‖(riemannZeta (↑σ + t * I))⁻¹‖ ≤ 2 / η := by
@@ -229,7 +223,6 @@ private lemma right_reciprocal_bound {η σ t : ℝ} (hη : 0 < η) (hu : η ≤
   refine h.trans (hb.trans ?_)
   rw [div_le_div_iff₀ (by linarith) hη]
   nlinarith [mul_le_mul_of_nonneg_right hσ (by linarith : 0 ≤ 2 - η)]
-
 /-- C28, local part. The constant A is uniform in the height. Relative growth
 on the indicated discs alone gives nonvanishing and a reciprocal bound on the
 entire horizontal ray. Choosing the parameters from the growth theorem is separate. -/
@@ -276,38 +269,31 @@ theorem zeta_local_region_of_growth :
     exact ⟨riemannZeta_ne_zero_of_one_lt_re hσ,
       (right_reciprocal_bound hη (by linarith) hs).trans
         (le_mul_of_one_le_right (by positivity) (Real.one_le_exp (by norm_num)))⟩
-
 /-! ## C40. Disc bounds from the growth hypothesis
-
 Part of the Landau step C28 toward the zero-free region C22 used for Theorem 3.1 of
 arXiv:2612.25953v1. `VinogradovKorobovGrowth A B` is the statement of C29 with named constants:
 |ζ(σ + it)| ≤ A |t|^(B·max(0, 1 − σ)^(3/2)) (log |t|)^(2/3) for σ ≥ 1/2 and |t| ≥ 3.
 C29 is not proved, so this is used only as an explicit hypothesis.
-
 * `zetaDiscBound_mono`: a disc bound persists for a smaller radius and a larger M.
 * `norm_zeta_ge_of_one_lt_re`: (σ − 1)/σ ≤ |ζ(s)| for σ = Re s > 1, from |1/ζ(s)| ≤ ζ(σ).
 * `zetaDiscBound_of_growth`: under the growth hypothesis with A > 0 and B ≥ 0, for σ₀ > 1,
   0 < ρ ≤ σ₀ − 1/2 and |τ| ≥ 3 + ρ, the closed disc of radius ρ about σ₀ + iτ satisfies
   `ZetaDiscBound` with M = log A + Bρ^(3/2) log(|τ| + ρ) + (2/3) log log(|τ| + ρ) + log(σ₀/(σ₀ − 1)).
-
 Not proved here: bounded heights (C41), the choice of r, M and η at the Vinogradov–Korobov
 scale (C42), and the region itself (C28), so C22 remains open.
 -/
-
 /-- C29 with named constants, used only as a hypothesis:
 |ζ(σ + it)| ≤ A |t|^(B·max(0, 1 − σ)^(3/2)) (log |t|)^(2/3) for σ ≥ 1/2 and |t| ≥ 3. -/
 def VinogradovKorobovGrowth (A B : ℝ) : Prop :=
   ∀ σ t : ℝ, 1 / 2 ≤ σ → 3 ≤ |t| →
     ‖riemannZeta (↑σ + ↑t * I)‖ ≤
       A * |t| ^ (B * max 0 (1 - σ) ^ (3 / 2 : ℝ)) * Real.log |t| ^ (2 / 3 : ℝ)
-
 /-- C40. A disc bound persists for a smaller radius and a larger exponent. -/
 theorem zetaDiscBound_mono {c : ℂ} {r r' M M' : ℝ} (hr : r' ≤ r) (hM : M ≤ M')
     (h : ZetaDiscBound c r M) : ZetaDiscBound c r' M' := by
   intro s hs
   exact (h s (closedBall_subset_closedBall hr hs)).trans
     (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr hM) (norm_nonneg _))
-
 /-- C40. To the right of Re s = 1, |ζ(s)| ≥ 1/ζ(σ) ≥ (σ − 1)/σ with σ = Re s. -/
 theorem norm_zeta_ge_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
     (s.re - 1) / s.re ≤ ‖riemannZeta s‖ := by
@@ -320,7 +306,6 @@ theorem norm_zeta_ge_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
   rw [mul_inv_cancel₀ hz.ne', mul_div_assoc', le_div_iff₀ (by linarith)] at h3
   rw [div_le_iff₀ (by linarith)]
   linarith
-
 /-- C40. Under the C29 growth hypothesis, the closed disc of radius ρ ≤ σ₀ − 1/2 about σ₀ + iτ,
 with σ₀ > 1 and |τ| ≥ 3 + ρ, carries the relative bound with the explicit exponent
 log A + Bρ^(3/2) log(|τ| + ρ) + (2/3) log log(|τ| + ρ) + log(σ₀/(σ₀ − 1)). -/
@@ -384,12 +369,9 @@ theorem zetaDiscBound_of_growth {A B σ₀ τ ρ : ℝ} (hA : 0 < A) (hB : 0 ≤
           Real.exp_log (div_pos hσ0 hσ1), ← he1, ← he2, mul_assoc _ (σ₀ / (σ₀ - 1)), hq,
           mul_one]
     _ ≤ _ := mul_le_mul_of_nonneg_left hc (Real.exp_pos _).le
-
 /-! ## C41. Bounded heights
-
 Part of the Landau step C28 toward the zero-free region C22 used for Theorem 3.1 of
 arXiv:2612.25953v1. This part is unconditional.
-
 * `regularZeta_ne_zero_of_one_le_re`: the entire function (s − 1)ζ(s) of B4 has no zeros on
   Re s ≥ 1 (Mathlib's nonvanishing of ζ there, and the value 1 at s = 1 from the residue).
 * `zeta_bounded_heights`: for every real T there are δ > 0 and A₁ such that ζ(σ + it) ≠ 0 and
@@ -397,18 +379,15 @@ arXiv:2612.25953v1. This part is unconditional.
   [1, 2] × [−T, T] is compact and avoids the zeros of (s − 1)ζ(s), so some closed
   δ-neighbourhood of it does too, and 1/((s − 1)ζ(s)) is bounded on that compact
   neighbourhood; |s − 1| ≤ 1 + |T| on the part with σ ≤ 2, and |1/ζ(s)| ≤ 2 for σ ≥ 2 (C23).
-
 The constants δ and A₁ come from compactness and are not explicit. Not proved here: the large
 heights (C42) and the region itself (C28), so C22 remains open.
 -/
-
 /-- C41. The entire function (s − 1)ζ(s) of B4 has no zeros on Re s ≥ 1. -/
 theorem regularZeta_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) : regularZeta s ≠ 0 := by
   rcases eq_or_ne s 1 with rfl | h
   · simp [regularZeta]
   · rw [regularZeta, Function.update_of_ne h]
     exact mul_ne_zero (sub_ne_zero.mpr h) (riemannZeta_ne_zero_of_one_le_re hs)
-
 /-- C41. Bounded heights, unconditionally: for every T there are δ > 0 and A₁ such that
 ζ(σ + it) ≠ 0 and |1/ζ(σ + it)| ≤ A₁ whenever |t| ≤ T, σ ≥ 1 − δ and σ + it ≠ 1. -/
 theorem zeta_bounded_heights (T : ℝ) :
@@ -473,18 +452,14 @@ theorem zeta_bounded_heights (T : ℝ) :
         mul_le_mul hn (hb.trans (le_max_left _ _)) (norm_nonneg _) (by positivity)
     _ = max C 0 * (1 + |T|) := mul_comm _ _
     _ ≤ max C 0 * (1 + |T|) + 2 := le_add_of_nonneg_right (by norm_num)
-
 /-! ## C42. Large heights
-
 Part of the Landau step C28 toward the zero-free region C22 used for Theorem 3.1 of
 arXiv:2612.25953v1. The C29 growth bound enters only through the explicit hypothesis
 `VinogradovKorobovGrowth A B`; C29 itself is not proved.
-
 * `zeta_large_heights`: under `VinogradovKorobovGrowth A B` with A > 0 and B ≥ 0 there are T₀,
   c₀ > 0 and A₀ > 0 such that ζ(σ + it) ≠ 0 and |1/ζ(σ + it)| ≤ A₀ λ^(2/3) (log λ)^(1/3)
   whenever |t| ≥ T₀ and σ ≥ 1 − c₀ λ^(−2/3) (log λ)^(−1/3), with λ = log(|t| + 3).
   The proof gives c₀ = 1/(3200K) and A₀ = 3200 e⁷ K with K = B + 4.
-
 Proof: put ℓ = log λ and apply `zeta_local_region_of_growth` with r = (ℓ/λ)^(2/3), M = Kℓ and
 η = r/(1600M), so that η/2 = λ^(−2/3) ℓ^(−1/3)/(3200K) and 2/η = 3200K λ^(2/3) ℓ^(1/3).
 C40 (`zetaDiscBound_of_growth`) gives the disc bounds of radius r about 1 + η + it and of
@@ -493,17 +468,14 @@ log ℓ ≤ ℓ/2 and log(2/η) ≤ log(3200K) + ℓ, each exponent is at most
 (B + 5/3)ℓ + |log A| + B + 1 + log(3200K), which is at most Kℓ once
 ℓ ≥ |log A| + B + 1 + log(3200K). The height T₀ = exp(exp ℓ₀) + 4 is not explicit, because
 ℓ₀ also involves the constant of C31 that `zeta_local_region_of_growth` uses.
-
 The combination of C41 and C42 into `VinogradovKorobovRegion` is C28, below. Not proved here:
 the growth bound itself (C29), so C22 remains open.
 -/
-
 private lemma log_le_half_self {x : ℝ} (hx : 0 < x) : Real.log x ≤ x / 2 := by
   have h := Real.log_le_sub_one_of_pos (show 0 < x / 2 by positivity)
   rw [Real.log_div hx.ne' two_ne_zero] at h
   have h2 : Real.log 2 < 1 := Real.log_two_lt_d9.trans (by norm_num)
   linarith
-
 /-- C40 with the exponent bounded by M = Bℓ + 4ℓ, given the three estimates for its terms. -/
 private lemma vk_disc_of_growth {A B K ℓ M σ₀ τ ρ : ℝ} (hA : 0 < A) (hB : 0 ≤ B)
     (hG : VinogradovKorobovGrowth A B) (hσ₀ : 1 < σ₀) (hρ : 0 < ρ) (hρσ : ρ ≤ σ₀ - 1 / 2)
@@ -515,7 +487,6 @@ private lemma vk_disc_of_growth {A B K ℓ M σ₀ τ ρ : ℝ} (hA : 0 < A) (hB
   zetaDiscBound_mono le_rfl
     (by linarith [mul_le_mul_of_nonneg_left h1 hB, le_abs_self (Real.log A)])
     (zetaDiscBound_of_growth hA hB hG hσ₀ hρ hρσ hτ)
-
 /-- The parameters of C42: r = (ℓ/λ)^(2/3) written as exp((2/3)(p − ℓ)) with p = log ℓ and
 λ = e^ℓ, M = Kℓ and η = r/(1600M). -/
 private lemma vk_params {a B K L ℓ p r M η : ℝ} (hK : K = B + 4) (hB : 0 ≤ B)
@@ -561,7 +532,6 @@ private lemma vk_params {a B K L ℓ p r M η : ℝ} (hK : K = B + 4) (hB : 0 �
     rw [show η * (3 * a + 40 * M / r) = 3 * a * η + η * (40 * M / r) by ring, e]
     linarith
   exact ⟨hr0, hr_half, hrpow, hM0, hMB, hη0, hη20, by linarith, h2η, hsmall⟩
-
 /-- C42, the disc of radius r about 1 + η + it. -/
 private lemma vk_main_disc {A B K L ℓ η r M t : ℝ} (hA : 0 < A) (hB : 0 ≤ B)
     (hG : VinogradovKorobovGrowth A B) (ht4 : 4 ≤ |t|) (hL : L = Real.log (|t| + 3))
@@ -586,7 +556,6 @@ private lemma vk_main_disc {A B K L ℓ η r M t : ℝ} (hA : 0 < A) (hB : 0 ≤
   · rw [add_sub_cancel_left]
     exact (Real.log_le_log (div_pos (by linarith) hη0)
       (div_le_div_of_nonneg_right (by linarith) hη0.le)).trans hlog2η
-
 /-- C42, the discs of radius r/2 about 1 + 4η + iτ for the heights τ that C28 needs. -/
 private lemma vk_side_disc {A B K L ℓ η r M t τ : ℝ} (hA : 0 < A) (hB : 0 ≤ B)
     (hG : VinogradovKorobovGrowth A B) (hL : L = Real.log (|t| + 3))
@@ -620,7 +589,6 @@ private lemma vk_side_disc {A B K L ℓ η r M t τ : ℝ} (hA : 0 < A) (hB : 0 
     refine (Real.log_le_log (div_pos (by linarith) (by linarith)) ?_).trans hlog2η
     rw [div_le_div_iff₀ (by linarith) hη0]
     linarith [mul_le_mul_of_nonneg_left hη4 hη0.le]
-
 /-- C42. Large heights under the C29 growth hypothesis: with λ = log(|t| + 3), ζ(σ + it) ≠ 0 and
 |1/ζ(σ + it)| ≤ A₀ λ^(2/3) (log λ)^(1/3) for |t| ≥ T₀ and σ ≥ 1 − c₀ λ^(−2/3) (log λ)^(−1/3). -/
 theorem zeta_large_heights {A B : ℝ} (hA : 0 < A) (hB : 0 ≤ B)
@@ -702,27 +670,21 @@ theorem zeta_large_heights {A B : ℝ} (hA : 0 < A) (hB : 0 ≤ B)
   rw [h2η, Real.rpow_def_of_pos hL0, Real.rpow_def_of_pos hℓpos, ← hℓdef, ← hpdef,
     show p / 3 + 2 / 3 * ℓ = ℓ * (2 / 3) + p * (1 / 3) by ring, Real.exp_add]
   ring
-
 /-! ## C28. The region from the growth bound
-
 Landau's step C28 toward the zero-free region C22 used for Theorem 3.1 of arXiv:2612.25953v1.
 The C29 growth bound enters only through the explicit hypothesis `VinogradovKorobovGrowth A B`;
 C29 itself is not proved.
-
 * `vinogradovKorobovRegion_of_growth`: if `VinogradovKorobovGrowth A B` holds with A > 0 and
   B ≥ 0, then `VinogradovKorobovRegion` (the statement of C22, from Mertens.lean) holds.
-
 Proof: take T₀, c₀ and A₀ from C42 (`zeta_large_heights`) and δ, A₁ from C41
 (`zeta_bounded_heights`) with T = T₀. With λ = log(|t| + 3) ≥ log 3 > 1 and
 m = log log 3 > 0 one has λ^(−2/3)(log λ)^(−1/3) ≤ m^(−1/3) and λ^(2/3)(log λ)^(1/3) ≥ m^(1/3)
 at every height, so c = min(c₀, δ m^(1/3)) and A = max(A₀, max(A₁, 0) m^(−1/3)) work for
 |t| < T₀ as well as for |t| ≥ T₀.
-
 The constants are not explicit, because δ and A₁ come from compactness. Not proved here: the
 growth bound C29, so C22, and everything in Mertens.lean and Gaussian.lean that takes
 `VinogradovKorobovRegion` as a hypothesis, stay conditional on `VinogradovKorobovGrowth A B`.
 -/
-
 /-- C28. Landau's method under the C29 growth hypothesis: if
 |ζ(σ + it)| ≤ A |t|^(B·max(0, 1 − σ)^(3/2)) (log |t|)^(2/3) for σ ≥ 1/2 and |t| ≥ 3, with A > 0
 and B ≥ 0, then there are c₀ > 0 and A₀ such that, with λ = log(|t| + 3), ζ(σ + it) ≠ 0 and
@@ -788,6 +750,5 @@ theorem vinogradovKorobovRegion_of_growth {A B : ℝ} (hA : 0 < A) (hB : 0 ≤ B
       _ ≤ max A₀ (max A₁ 0 / μ) * (L ^ (2 / 3 : ℝ) * Real.log L ^ (1 / 3 : ℝ)) :=
           mul_le_mul (le_max_right _ _) hprod hμ0.le (le_max_of_le_left hA₀.le)
       _ = max A₀ (max A₁ 0 / μ) * L ^ (2 / 3 : ℝ) * Real.log L ^ (1 / 3 : ℝ) := by ring
-
 end
 end Farey

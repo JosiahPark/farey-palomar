@@ -1,4 +1,6 @@
-import Farey.Gaussian
+module
+
+public import Farey.Gaussian
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
@@ -15,19 +17,33 @@ import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 
+@[expose] public section
+
+public import Farey.Gaussian
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 /-!
 # D7 · Entire Gaussian convolution (first step of Lemma 4.1)
-
 Source: arXiv:2612.25953v1, Section 4, Lemma 4.1 (holomorphic quadrature) and the first two
 sentences of its proof. For measurable g : ℝ → ℂ with |g(v)| ≤ C eᵛ the paper writes
 A(z) = (2π)^(−1/2) ∫ g(v) e^(−(v−z)²/2) dv and states that Gaussian domination makes A entire,
 with |A(x + iy)| ≤ C exp(x + 1/2 + y²/2). In the proof of Theorem 4.3 the lemma is applied to
 g(v) = V(eᵛ), whose convolution is A(u) = V*(eᵘ).
-
 Notation: `gaussConv g z` is A(z) = (2π)^(−1/2) ∫ g(v) e^(−(v−z)²/2) dv for complex z.
-
 Proved here:
-
 * `norm_gaussConv_le`: if ‖g(v)‖ ≤ C eᵛ for every v, then
   ‖A(x + iy)‖ ≤ C exp(x + 1/2 + y²/2). No measurability is needed for this bound.
 * `integrable_gaussIntegrand`: for a.e.-strongly measurable g with that bound, the integrand
@@ -41,55 +57,45 @@ Proved here:
 * `norm_signedV_exp_le`, `measurable_signedV_exp` and `gaussConv_signedV`: g(v) = V(eᵛ)
   (V is `signedV`) satisfies the hypotheses with C = 1, and its convolution at real u is
   V*(eᵘ) (`smoothV (exp u)`).
-
 Not proved here: Lemma 4.1 itself (item D3), that is, the holomorphic continuation of the
 sampled quadrature error ∑ wₙ A(uₙ) e^(−s uₙ) − ∫₀^∞ A(u) e^(−su) du to
 Re s > 1 − 9π²/(2a³). That needs the cotangent cell identity (D8, with its parts D11 and D12;
 all three are proved below), the estimates for p(z) = a z^(2/3) on the staircase region (D9) and
 the telescoped continuation (D10).
 -/
-
 namespace Farey
 noncomputable section
 open MeasureTheory ProbabilityTheory Set
 open scoped NNReal
-
 /-- The Gaussian convolution A(z) = (2π)^(−1/2) ∫ g(v) e^(−(v − z)²/2) dv of Lemma 4.1,
 for complex z. -/
 def gaussConv (g : ℝ → ℂ) (z : ℂ) : ℂ :=
   (((Real.sqrt (2 * Real.pi))⁻¹ : ℝ) : ℂ) *
     ∫ v : ℝ, g v * Complex.exp (-((v : ℂ) - z) ^ 2 / 2)
-
 private lemma re_gaussExponent (v : ℝ) (z : ℂ) :
     (-((v : ℂ) - z) ^ 2 / 2).re = -((v - z.re) ^ 2 - z.im ^ 2) / 2 := by
   rw [Complex.div_ofNat_re, Complex.neg_re, pow_two, Complex.mul_re, Complex.sub_re,
     Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im]
   ring
-
 private lemma continuous_gaussKernel (z : ℂ) :
     Continuous (fun v : ℝ => Complex.exp (-((v : ℂ) - z) ^ 2 / 2)) := by
   fun_prop
-
 private lemma continuous_gaussDerivKernel (z : ℂ) :
     Continuous (fun v : ℝ => ((v : ℂ) - z) * Complex.exp (-((v : ℂ) - z) ^ 2 / 2)) := by
   fun_prop
-
 private lemma nonneg_of_bound {g : ℝ → ℂ} {C : ℝ} (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) :
     0 ≤ C := by
   have h := (norm_nonneg (g 0)).trans (hC 0)
   rwa [Real.exp_zero, mul_one] at h
-
 private lemma integrable_exp_shift {b : ℝ} (hb : 0 < b) (m : ℝ) :
     Integrable (fun x : ℝ => Real.exp (-b * (x - m) ^ 2)) :=
   (integrable_exp_neg_mul_sq hb).comp_sub_right m
-
 private lemma integral_exp_half_shift (m : ℝ) :
     ∫ x : ℝ, Real.exp (-(1 / 2) * (x - m) ^ 2) = Real.sqrt (2 * Real.pi) := by
   rw [integral_sub_right_eq_self (fun x : ℝ => Real.exp (-(1 / 2) * x ^ 2)) m,
     integral_gaussian]
   congr 1
   ring
-
 /-- The pointwise Gaussian majorant of the integrand of A(z). -/
 private lemma norm_gaussIntegrand_le {g : ℝ → ℂ} {C : ℝ} (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v)
     (z : ℂ) (v : ℝ) :
@@ -105,7 +111,6 @@ private lemma norm_gaussIntegrand_le {g : ℝ → ℂ} {C : ℝ} (hC : ∀ v, �
         rw [mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
         congr 2
         ring
-
 /-- Gaussian domination: ‖A(x + iy)‖ ≤ C exp(x + 1/2 + y²/2). -/
 theorem norm_gaussConv_le {g : ℝ → ℂ} {C : ℝ} (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) (z : ℂ) :
     ‖gaussConv g z‖ ≤ C * Real.exp (z.re + 1 / 2 + z.im ^ 2 / 2) := by
@@ -120,7 +125,6 @@ theorem norm_gaussConv_le {g : ℝ → ℂ} {C : ℝ} (hC : ∀ v, ‖g v‖ ≤
     (inv_pos.2 hs).le).trans (le_of_eq ?_)
   rw [integral_const_mul, integral_exp_half_shift]
   field_simp
-
 /-- The integrand of A(z) is integrable for every complex z. -/
 theorem integrable_gaussIntegrand {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMeasurable g)
     (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) (z : ℂ) :
@@ -129,7 +133,6 @@ theorem integrable_gaussIntegrand {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMe
     (C * Real.exp (z.re + 1 / 2 + z.im ^ 2 / 2))).mono'
     (hg.fun_mul (continuous_gaussKernel z).aestronglyMeasurable)
     (ae_of_all _ (norm_gaussIntegrand_le hC z))
-
 private lemma hasDerivAt_gaussKernel (v : ℝ) (z : ℂ) :
     HasDerivAt (fun w : ℂ => Complex.exp (-((v : ℂ) - w) ^ 2 / 2))
       (((v : ℂ) - z) * Complex.exp (-((v : ℂ) - z) ^ 2 / 2)) z := by
@@ -139,7 +142,6 @@ private lemma hasDerivAt_gaussKernel (v : ℝ) (z : ℂ) :
     norm_num
   convert h.cexp using 1
   ring
-
 /-- On the ball of radius 1 about z₀ the derivative of the integrand is dominated by a fixed
 Gaussian in v. -/
 private lemma norm_gaussDeriv_le {g : ℝ → ℂ} {C : ℝ} (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v)
@@ -205,7 +207,6 @@ private lemma norm_gaussDeriv_le {g : ℝ → ℂ} {C : ℝ} (hC : ∀ v, ‖g v
           Real.exp (-(1 / 16) * (v - z₀.re) ^ 2) := by
         simp only [Real.exp_add]
         ring
-
 /-- Lemma 4.1, first step: the Gaussian convolution of g with ‖g(v)‖ ≤ C eᵛ is entire. -/
 theorem differentiable_gaussConv {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMeasurable g)
     (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) : Differentiable ℂ (gaussConv g) := by
@@ -227,7 +228,6 @@ theorem differentiable_gaussConv {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMea
     ((integrable_exp_shift (b := 1 / 16) (by norm_num) z₀.re).const_mul _)
     (ae_of_all _ fun v z _ => (hasDerivAt_gaussKernel v z).const_mul (g v))
   exact (key.2.const_mul (((Real.sqrt (2 * Real.pi))⁻¹ : ℝ) : ℂ)).differentiableAt
-
 /-- On the real line A is the Gaussian average: A(u) = ∫ g(u + z) dγ(z). -/
 theorem gaussConv_ofReal (g : ℝ → ℂ) (u : ℝ) :
     gaussConv g u = ∫ v, g (u + v) ∂(gaussianReal 0 1) := by
@@ -240,39 +240,31 @@ theorem gaussConv_ofReal (g : ℝ → ℂ) (u : ℝ) :
   simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero]
   push_cast
   ring_nf
-
 /-- g(v) = V(eᵛ) satisfies the growth hypothesis of Lemma 4.1 with C = 1. -/
 theorem norm_signedV_exp_le (v : ℝ) :
     ‖((signedV (Real.exp v) : ℝ) : ℂ)‖ ≤ 1 * Real.exp v := by
   rw [Complex.norm_real, Real.norm_eq_abs, one_mul]
   exact abs_signedV_le (Real.exp_pos v).le
-
 /-- g(v) = V(eᵛ) is measurable. -/
 theorem measurable_signedV_exp :
     Measurable (fun v : ℝ => ((signedV (Real.exp v) : ℝ) : ℂ)) :=
   Complex.measurable_ofReal.comp (measurable_signedV.comp Real.measurable_exp)
-
 /-- For g(v) = V(eᵛ) the convolution at real u is V*(eᵘ), as in the proof of Theorem 4.3. -/
 theorem gaussConv_signedV (u : ℝ) :
     gaussConv (fun v : ℝ => ((signedV (Real.exp v) : ℝ) : ℂ)) u = (smoothV (Real.exp u) : ℂ) := by
   rw [gaussConv_ofReal, smoothV, ← integral_complex_ofReal]
   simp only [Real.exp_add]
-
 /-!
 # D11 · The residual cotangent kernel (Lemma 4.1, contour step)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. The paper integrates π cot(πz) F_s(z)
 around the region between the curves x ± icx^(2/3), subtracts the constants −iπ and iπ from the
 cotangent kernel on the upper and lower boundary halves, and uses that the residual kernels have
 size at most 2π/(e^(2π|y|) − 1), and on half-integer vertical lines at most 2π/(e^(2π|y|) + 1).
-
 Notation: `cotKernel z` is ρ(z) = π cot(πz) + iπ sgn(Im z), with Mathlib's `Complex.cot` and
 `Real.sign` (so ρ = π cot(πz) on the real axis). `rectBoundary f a b c d` is the counterclockwise
 boundary integral of f over the rectangle [a, b] × [c, d], written exactly as in Mathlib's
 `Complex.integral_boundary_rect_eq_zero_of_differentiableOn` with corners a + ci and b + di.
-
 Proved here (unconditional):
-
 * `cotKernel_add_one`: ρ(z + 1) = ρ(z).
 * `cotKernel_of_im_pos`: for Im z > 0, ρ(z) = −2πi q/(1 − q) with q = e^(2πiz).
 * `cotKernel_of_im_neg`: for Im z < 0, ρ(z) = 2πi q̄/(1 − q̄) with q̄ = e^(−2πiz).
@@ -284,18 +276,15 @@ Proved here (unconditional):
   primitives of ρ on the upper and lower half-planes (their arguments lie in the disc |w − 1| < 1).
 * `rectBoundary_cotKernel`: the boundary integral of ρ over [a, a + 1] × [−h, h] vanishes for
   h > 0; the vertical sides cancel by periodicity.
-
 Not proved in this section: Cauchy's theorem on the cell [n − 1/2, n + 1/2] × [−h, h] for
 π cot(πz)(F(z) − F(n)) and for sgn(Im z) F(z) (item D12, in the next section), the cell identity
 ∮ ρF = 2πi (F(n) − ∫ F) (item D8, in the section after it), the staircase estimates (D9) and the
 continuation of Lemma 4.1 itself (D10, D3).
 -/
-
 /-- The residual cotangent kernel ρ(z) = π cot(πz) + iπ sgn(Im z) of the proof of Lemma 4.1. -/
 def cotKernel (z : ℂ) : ℂ :=
   (Real.pi : ℂ) * Complex.cot ((Real.pi : ℂ) * z) +
     Complex.I * (Real.pi : ℂ) * ((Real.sign z.im : ℝ) : ℂ)
-
 /-- The counterclockwise boundary integral of f over the rectangle [a, b] × [c, d], in the form
 of `Complex.integral_boundary_rect_eq_zero_of_differentiableOn` with corners a + ci and b + di. -/
 def rectBoundary (f : ℂ → ℂ) (a b c d : ℝ) : ℂ :=
@@ -303,21 +292,17 @@ def rectBoundary (f : ℂ → ℂ) (a b c d : ℝ) : ℂ :=
       (∫ x : ℝ in a..b, f ((x : ℂ) + (d : ℂ) * Complex.I)) +
     Complex.I • (∫ y : ℝ in c..d, f ((b : ℂ) + (y : ℂ) * Complex.I)) -
     Complex.I • (∫ y : ℝ in c..d, f ((a : ℂ) + (y : ℂ) * Complex.I))
-
 private lemma re_two_pi_I_mul (z : ℂ) :
     (2 * (Real.pi : ℂ) * Complex.I * z).re = -(2 * Real.pi * z.im) := by
   rw [show 2 * (Real.pi : ℂ) * Complex.I * z = ((2 * Real.pi : ℝ) : ℂ) * (Complex.I * z) by
     push_cast; ring, Complex.re_ofReal_mul, Complex.I_mul_re]
   ring
-
 private lemma norm_exp_two_pi_I (z : ℂ) :
     ‖Complex.exp (2 * Real.pi * Complex.I * z)‖ = Real.exp (-(2 * Real.pi * z.im)) := by
   rw [Complex.norm_exp, re_two_pi_I_mul]
-
 private lemma norm_exp_neg_two_pi_I (z : ℂ) :
     ‖Complex.exp (-(2 * Real.pi * Complex.I * z))‖ = Real.exp (2 * Real.pi * z.im) := by
   rw [Complex.norm_exp, Complex.neg_re, re_two_pi_I_mul, neg_neg]
-
 private lemma one_sub_exp_ne_zero {z : ℂ} (hz : z.im ≠ 0) :
     1 - Complex.exp (2 * Real.pi * Complex.I * z) ≠ 0 := by
   intro h
@@ -327,26 +312,22 @@ private lemma one_sub_exp_ne_zero {z : ℂ} (hz : z.im ≠ 0) :
   have h2 : -(2 * Real.pi * z.im) = 0 := Real.exp_injective (h1.trans Real.exp_zero.symm)
   have h3 : 2 * Real.pi * z.im = 0 := by linarith
   exact hz ((mul_eq_zero.mp h3).resolve_left (by positivity))
-
 private lemma one_sub_exp_neg_ne_zero {z : ℂ} (hz : z.im ≠ 0) :
     1 - Complex.exp (-(2 * Real.pi * Complex.I * z)) ≠ 0 := by
   have h := one_sub_exp_ne_zero (z := -z) (by rw [Complex.neg_im]; exact neg_ne_zero.2 hz)
   rwa [mul_neg] at h
-
 private lemma cot_mul_eq {z : ℂ} (hq : 1 - Complex.exp (2 * Real.pi * Complex.I * z) ≠ 0) :
     Complex.cot ((Real.pi : ℂ) * z) *
         (Complex.I * (1 - Complex.exp (2 * Real.pi * Complex.I * z))) =
       Complex.exp (2 * Real.pi * Complex.I * z) + 1 := by
   rw [Complex.cot_pi_eq_exp_ratio]
   exact div_mul_cancel₀ _ (mul_ne_zero Complex.I_ne_zero hq)
-
 /-- D11. The kernel is 1-periodic: ρ(z + 1) = ρ(z). -/
 theorem cotKernel_add_one (z : ℂ) : cotKernel (z + 1) = cotKernel z := by
   have h : Complex.exp (2 * Real.pi * Complex.I * (z + 1)) =
       Complex.exp (2 * Real.pi * Complex.I * z) := by
     rw [mul_add, mul_one, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
   simp only [cotKernel, Complex.cot_pi_eq_exp_ratio, h, Complex.add_im, Complex.one_im, add_zero]
-
 /-- D11. On the upper half-plane, ρ(z) = −2πi q/(1 − q) with q = e^(2πiz). -/
 theorem cotKernel_of_im_pos {z : ℂ} (hz : 0 < z.im) :
     cotKernel z = -(2 * Real.pi * Complex.I * Complex.exp (2 * Real.pi * Complex.I * z)) /
@@ -357,7 +338,6 @@ theorem cotKernel_of_im_pos {z : ℂ} (hz : 0 < z.im) :
   linear_combination (-(Real.pi : ℂ) * Complex.I) * hc +
     ((Real.pi : ℂ) * Complex.cot ((Real.pi : ℂ) * z) *
       (1 - Complex.exp (2 * Real.pi * Complex.I * z))) * Complex.I_mul_I
-
 /-- D11. On the lower half-plane, ρ(z) = 2πi q̄/(1 − q̄) with q̄ = e^(−2πiz). -/
 theorem cotKernel_of_im_neg {z : ℂ} (hz : z.im < 0) :
     cotKernel z = 2 * Real.pi * Complex.I * Complex.exp (-(2 * Real.pi * Complex.I * z)) /
@@ -374,24 +354,20 @@ theorem cotKernel_of_im_neg {z : ℂ} (hz : z.im < 0) :
       (1 - Complex.exp (-(2 * Real.pi * Complex.I * z)))) * Complex.I_mul_I +
     ((Real.pi : ℂ) * Complex.I * Complex.I * Complex.cot ((Real.pi : ℂ) * z) +
       (Real.pi : ℂ) * Complex.I) * hqq
-
 private lemma norm_two_pi_I : ‖2 * (Real.pi : ℂ) * Complex.I‖ = 2 * Real.pi := by
   rw [show 2 * (Real.pi : ℂ) * Complex.I = ((2 * Real.pi : ℝ) : ℂ) * Complex.I by push_cast; ring,
     norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-
 private lemma norm_ratio_le {w : ℂ} (hw : ‖w‖ < 1) : ‖w / (1 - w)‖ ≤ ‖w‖ / (1 - ‖w‖) := by
   have h1 : 1 - ‖w‖ ≤ ‖1 - w‖ := by
     have h := norm_sub_norm_le (1 : ℂ) w
     rwa [norm_one] at h
   rw [norm_div]
   exact div_le_div_of_nonneg_left (norm_nonneg w) (by linarith) h1
-
 private lemma ratio_exp_add {s t : ℝ} (hst : s + t = 0) :
     Real.exp s / (1 + Real.exp s) = 1 / (Real.exp t + 1) := by
   have h : Real.exp s * Real.exp t = 1 := by rw [← Real.exp_add, hst, Real.exp_zero]
   rw [div_eq_div_iff (by positivity) (by positivity)]
   linear_combination h
-
 private lemma ratio_exp_sub {s t : ℝ} (hst : s + t = 0) (ht : 0 < t) :
     Real.exp s / (1 - Real.exp s) = 1 / (Real.exp t - 1) := by
   have h : Real.exp s * Real.exp t = 1 := by rw [← Real.exp_add, hst, Real.exp_zero]
@@ -399,7 +375,6 @@ private lemma ratio_exp_sub {s t : ℝ} (hst : s + t = 0) (ht : 0 < t) :
   have ht' : 1 < Real.exp t := Real.one_lt_exp_iff.2 ht
   rw [div_eq_div_iff (sub_pos.2 hs).ne' (sub_pos.2 ht').ne']
   linear_combination h
-
 /-- D11. The residual kernel bound |ρ(z)| ≤ 2π/(e^(2π|Im z|) − 1) off the real axis. -/
 theorem norm_cotKernel_le {z : ℂ} (hz : z.im ≠ 0) :
     ‖cotKernel z‖ ≤ 2 * Real.pi / (Real.exp (2 * Real.pi * |z.im|) - 1) := by
@@ -427,7 +402,6 @@ theorem norm_cotKernel_le {z : ℂ} (hz : z.im ≠ 0) :
         mul_le_mul_of_nonneg_left (norm_ratio_le hw1) (by positivity)
     _ = 2 * Real.pi / (Real.exp (2 * Real.pi * |z.im|) - 1) := by
         rw [hw, ratio_exp_sub (s := -(2 * Real.pi * |z.im|)) (by ring) ht, mul_one_div]
-
 private lemma exp_half_line (n : ℤ) (y : ℝ) :
     Complex.exp (2 * Real.pi * Complex.I * ((n : ℂ) + 1 / 2 + y * Complex.I)) =
       -((Real.exp (-(2 * Real.pi * y)) : ℝ) : ℂ) := by
@@ -439,7 +413,6 @@ private lemma exp_half_line (n : ℤ) (y : ℝ) :
   rw [h, Complex.exp_add, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I,
     Complex.exp_pi_mul_I, ← Complex.ofReal_exp]
   ring
-
 private lemma exp_neg_half_line (n : ℤ) (y : ℝ) :
     Complex.exp (-(2 * Real.pi * Complex.I * ((n : ℂ) + 1 / 2 + y * Complex.I))) =
       -((Real.exp (2 * Real.pi * y) : ℝ) : ℂ) := by
@@ -451,14 +424,12 @@ private lemma exp_neg_half_line (n : ℤ) (y : ℝ) :
   rw [h, Complex.exp_add, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I,
     Complex.exp_neg_pi_mul_I, ← Complex.ofReal_exp]
   ring
-
 private lemma norm_mul_neg_ratio {c : ℂ} (hc : ‖c‖ = 2 * Real.pi) {r : ℝ} (hr : 0 ≤ r) :
     ‖c * -(r : ℂ) / (1 - -(r : ℂ))‖ = 2 * Real.pi * (r / (1 + r)) := by
   rw [mul_div_assoc, norm_mul, hc, norm_div, norm_neg, Complex.norm_real,
     Real.norm_of_nonneg hr,
     show (1 : ℂ) - -(r : ℂ) = ((1 + r : ℝ) : ℂ) by push_cast; ring,
     Complex.norm_real, Real.norm_of_nonneg (by linarith : (0 : ℝ) ≤ 1 + r)]
-
 /-- D11. On the half-integer vertical lines, |ρ(n + 1/2 + iy)| ≤ 2π/(e^(2π|y|) + 1). -/
 theorem norm_cotKernel_half_le (n : ℤ) (y : ℝ) :
     ‖cotKernel ((n : ℂ) + 1 / 2 + y * Complex.I)‖ ≤
@@ -482,11 +453,9 @@ theorem norm_cotKernel_half_le (n : ℤ) (y : ℝ) :
         (by rw [norm_neg, norm_two_pi_I]) (Real.exp_pos _).le,
       ratio_exp_add (s := -(2 * Real.pi * y)) (t := 2 * Real.pi * |y|)
         (by rw [abs_of_pos h]; ring), mul_one_div]
-
 private lemma slit_of_norm_lt_one {w : ℂ} (hw : ‖w‖ < 1) : 1 - w ∈ Complex.slitPlane := by
   have h := Complex.mem_slitPlane_of_norm_lt_one (z := -w) (by rwa [norm_neg])
   rwa [← sub_eq_add_neg] at h
-
 /-- log(1 − e^(2πiz)) is a primitive of ρ along each horizontal line in the upper half-plane. -/
 private lemma hasDerivAt_upperPrimitive {y : ℝ} (hy : 0 < y) (x : ℝ) :
     HasDerivAt (fun t : ℝ => Complex.log
@@ -502,7 +471,6 @@ private lemma hasDerivAt_upperPrimitive {y : ℝ} (hy : 0 < y) (x : ℝ) :
   refine h.comp_ofReal.congr_deriv ?_
   rw [cotKernel_of_im_pos (by rw [him]; exact hy)]
   ring
-
 /-- log(1 − e^(−2πiz)) is a primitive of ρ along each horizontal line in the lower half-plane. -/
 private lemma hasDerivAt_lowerPrimitive {y : ℝ} (hy : y < 0) (x : ℝ) :
     HasDerivAt (fun t : ℝ => Complex.log
@@ -517,7 +485,6 @@ private lemma hasDerivAt_lowerPrimitive {y : ℝ} (hy : y < 0) (x : ℝ) :
   refine h.comp_ofReal.congr_deriv ?_
   rw [cotKernel_of_im_neg (by rw [him]; exact hy)]
   ring
-
 /-- D11. Above the real axis ρ integrates to zero over a period: ∫ from a to a + 1 of ρ(x + iy)
 dx = 0 for y > 0. -/
 theorem integral_cotKernel_upper {y : ℝ} (hy : 0 < y) (a : ℝ) :
@@ -540,7 +507,6 @@ theorem integral_cotKernel_upper {y : ℝ} (hy : 0 < y) (a : ℝ) :
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun x _ => hasDerivAt_upperPrimitive hy x) (hcont.intervalIntegrable a (a + 1))]
   simp only [hp, sub_self]
-
 /-- D11. Below the real axis ρ integrates to zero over a period: ∫ from a to a + 1 of ρ(x + iy)
 dx = 0 for y < 0. -/
 theorem integral_cotKernel_lower {y : ℝ} (hy : y < 0) (a : ℝ) :
@@ -563,7 +529,6 @@ theorem integral_cotKernel_lower {y : ℝ} (hy : y < 0) (a : ℝ) :
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun x _ => hasDerivAt_lowerPrimitive hy x) (hcont.intervalIntegrable a (a + 1))]
   simp only [hp, sub_self]
-
 /-- D11. ∮ ρ = 0 over the rectangle [a, a + 1] × [−h, h] for h > 0: the horizontal sides vanish
 by `integral_cotKernel_upper` and `integral_cotKernel_lower`, the vertical sides cancel by
 periodicity. -/
@@ -580,18 +545,14 @@ theorem rectBoundary_cotKernel {a b h : ℝ} (hab : b = a + 1) (hh : 0 < h) :
   rw [rectBoundary, hv, integral_cotKernel_lower (by linarith : -h < 0) a,
     integral_cotKernel_upper hh a]
   simp
-
 /-!
 # D12 · Cauchy's theorem on the cotangent cell (Lemma 4.1, contour step)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. Around each cell
 [n − 1/2, n + 1/2] × [−h, h] the paper integrates π cot(πz) F(z) and splits off the constants ∓iπ
 on the two half-cells; the residue at n and Cauchy's theorem on the halves give the cell identity.
 This section proves the two Cauchy statements that identity needs, for F complex differentiable
 on the closed cell (in Lean: `DifferentiableOn ℂ F` on `[[n − 1/2, n + 1/2]] ×ℂ [[−h, h]]`).
-
 Proved here (unconditional):
-
 * `rectBoundary_cot_sub`: for an integer n and h > 0, the boundary integral of
   π cot(πz)(F(z) − F(n)) over the cell vanishes. The singularity at n is removable: the function
   agrees off n with π cos(πz) · (dslope F n z)/(dslope sin(π·) n z), which is continuous on the
@@ -606,13 +567,11 @@ Proved here (unconditional):
   (y ↦ sgn(y) g(y) is interval integrable whenever g is) and `integral_sign_mul`
   (∫ from −h to h of sgn(y) g(y) dy = ∫ from 0 to h of g − ∫ from −h to 0 of g); and
   `rectBoundary_congr` (boundary integrals of functions that agree on the four sides are equal).
-
 Not proved here: the assembled cell identity 2πi (F(n) − ∫ F) = ∮ ρF with
 ρ(z) = π cot(πz) + iπ sgn(Im z) (item D8, proved in the next section by combining this section
 with D11 through linearity of the boundary integral), the staircase estimates (D9), the
 telescoped continuation (D10) and Lemma 4.1 itself (D3).
 -/
-
 /-- D12. Boundary integrals of functions that agree on the four sides of the rectangle are
 equal. -/
 theorem rectBoundary_congr {f g : ℂ → ℂ} {a b c d : ℝ}
@@ -622,7 +581,6 @@ theorem rectBoundary_congr {f g : ℂ → ℂ} {a b c d : ℝ}
     (ha : ∀ y : ℝ, f ((a : ℂ) + (y : ℂ) * Complex.I) = g ((a : ℂ) + (y : ℂ) * Complex.I)) :
     rectBoundary f a b c d = rectBoundary g a b c d := by
   simp only [rectBoundary, hc, hd, ha, hb]
-
 private lemma measurable_realSign : Measurable Real.sign := by
   have h : Real.sign = fun r : ℝ => if r < 0 then (-1 : ℝ) else if 0 < r then 1 else 0 := by
     funext r
@@ -630,10 +588,8 @@ private lemma measurable_realSign : Measurable Real.sign := by
   rw [h]
   exact Measurable.ite measurableSet_Iio measurable_const
     (Measurable.ite measurableSet_Ioi measurable_const measurable_const)
-
 private lemma abs_realSign_le_one (y : ℝ) : |Real.sign y| ≤ 1 := by
   rcases Real.sign_apply_eq y with h | h | h <;> rw [h] <;> norm_num
-
 /-- D12. sgn(y) g(y) is interval integrable whenever g is. -/
 theorem intervalIntegrable_sign_mul {g : ℝ → ℂ} {a b : ℝ}
     (hg : IntervalIntegrable g volume a b) :
@@ -645,7 +601,6 @@ theorem intervalIntegrable_sign_mul {g : ℝ → ℂ} {a b : ℝ}
   calc |Real.sign y| * ‖g y‖ ≤ 1 * ‖g y‖ :=
         mul_le_mul_of_nonneg_right (abs_realSign_le_one y) (norm_nonneg _)
     _ = ‖g y‖ := one_mul _
-
 /-- D12. Splitting a vertical side at the real axis:
 ∫ from −h to h of sgn(y) g(y) dy = ∫ from 0 to h of g − ∫ from −h to 0 of g. -/
 theorem integral_sign_mul {g : ℝ → ℂ} {h : ℝ} (hh : 0 < h)
@@ -668,7 +623,6 @@ theorem integral_sign_mul {g : ℝ → ℂ} {h : ℝ} (hh : 0 < h)
       neg_one_mul]
   rw [hpos, hneg, intervalIntegral.integral_neg]
   ring
-
 /-- D12. The boundary integral of sgn(Im z) F(z) over [[a, b]] × [−h, h] is −2 ∫ from a to b of F,
 for F complex differentiable on the closed rectangle (Cauchy's theorem on the two halves). -/
 theorem rectBoundary_sign_mul {a b h : ℝ} (hh : 0 < h) {F : ℂ → ℂ}
@@ -709,7 +663,6 @@ theorem rectBoundary_sign_mul {a b h : ℝ} (hh : 0 < h) {F : ℂ → ℂ}
   rw [integral_sign_mul hh (hvert b Set.right_mem_uIcc),
     integral_sign_mul hh (hvert a Set.left_mem_uIcc)]
   linear_combination hU - hL
-
 /-- An interior point of a closed rectangle has the rectangle as a neighbourhood. -/
 private lemma rect_mem_nhds {a b c d : ℝ} {z : ℂ}
     (hz : z ∈ Set.Ioo (min a b) (max a b) ×ℂ Set.Ioo (min c d) (max c d)) :
@@ -717,11 +670,9 @@ private lemma rect_mem_nhds {a b c d : ℝ} {z : ℂ}
   Filter.mem_of_superset ((isOpen_Ioo.reProdIm isOpen_Ioo).mem_nhds hz)
     (Set.inter_subset_inter (Set.preimage_mono Set.Ioo_subset_Icc_self)
       (Set.preimage_mono Set.Ioo_subset_Icc_self))
-
 private lemma sin_pi_intCast (n : ℤ) : Complex.sin ((Real.pi : ℂ) * n) = 0 := by
   rw [mul_comm]
   exact Complex.sin_int_mul_pi n
-
 /-- On the cell, sin(πz) vanishes only at its centre n. -/
 private lemma sin_pi_ne_zero_of_re_mem {n : ℤ} {z : ℂ}
     (hre : z.re ∈ Set.uIcc ((n : ℝ) - 1 / 2) ((n : ℝ) + 1 / 2)) (hz : z ≠ n) :
@@ -738,13 +689,11 @@ private lemma sin_pi_ne_zero_of_re_mem {n : ℤ} {z : ℂ}
   have h4 := Int.cast_lt.mp h2
   have hkn : k = n := by omega
   exact hz (by rw [hzk, hkn])
-
 /-- π cos(πz) times the quotient of the difference quotients at c of F and of sin(π·); off an
 integer c this is π cot(πz)(F(z) − F(c)), and it removes the singularity at c. -/
 private def cotQuot (F : ℂ → ℂ) (c : ℂ) (z : ℂ) : ℂ :=
   (Real.pi : ℂ) * Complex.cos ((Real.pi : ℂ) * z) * dslope F c z /
     dslope (fun w : ℂ => Complex.sin ((Real.pi : ℂ) * w)) c z
-
 private lemma cotQuot_eq {F : ℂ → ℂ} {n : ℤ} {z : ℂ} (hz : z ≠ n) :
     cotQuot F n z = (Real.pi : ℂ) * Complex.cot ((Real.pi : ℂ) * z) * (F z - F n) := by
   have hzn : z - n ≠ 0 := sub_ne_zero.2 hz
@@ -762,7 +711,6 @@ private lemma cotQuot_eq {F : ℂ → ℂ} {n : ℤ} {z : ℂ} (hz : z ≠ n) :
       (z - n) * ((Real.pi : ℂ) * Complex.cos ((Real.pi : ℂ) * z) * D1) / ((z - n) * D2) := by
     ring
   rw [e, mul_div_mul_left _ _ hzn]
-
 /-- D12. For an integer n, h > 0 and F complex differentiable on the closed cell
 [n − 1/2, n + 1/2] × [−h, h], the boundary integral of π cot(πz)(F(z) − F(n)) over the cell
 vanishes: the singularity at n is removable. -/
@@ -843,17 +791,13 @@ theorem rectBoundary_cot_sub (n : ℤ) {h : ℝ} (hh : 0 < h) {F : ℂ → ℂ}
     exact (cotQuot_eq (hne_re _ y (by intro e; linarith))).symm
   · intro y
     exact (cotQuot_eq (hne_re _ y (by intro e; linarith))).symm
-
 /-!
 # D8 · The cotangent cell identity (Lemma 4.1, contour step)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. For each integer n the paper integrates
 ρF, with ρ(z) = π cot(πz) + iπ sgn(Im z), around the cell [n − 1/2, n + 1/2] × [−h, h] and reads
 off 2πi (F(n) − ∫ from n − 1/2 to n + 1/2 of F): the residue of π cot(πz) F at n is F(n), the
 constants ∓iπ contribute −2πi ∫ F by Cauchy's theorem on the two half-cells, and ∮ ρ = 0.
-
 Proved here (unconditional):
-
 * `rectBoundary_cotKernel_mul`: for an integer n, h > 0 and F complex differentiable on the closed
   cell R = [n − 1/2, n + 1/2] × [−h, h], the counterclockwise boundary integral of ρF over R is
   2πi (F(n) − ∫ from n − 1/2 to n + 1/2 of F). The proof writes
@@ -864,17 +808,14 @@ Proved here (unconditional):
   `rectBoundary_sign_mul` (with F − F(n)) and `rectBoundary_cotKernel` (D11, D12).
 * `cotKernel_cell_quadrature`: the same identity solved for the node value,
   F(n) = ∫ from n − 1/2 to n + 1/2 of F + (2πi)⁻¹ ∮ ρF.
-
 The paper assumes F holomorphic on a neighbourhood of R; the Lean hypothesis (complex
 differentiability on the closed rectangle) is weaker, so the Lean statement is at least as strong.
 The two kernel bounds stated with the identity, |ρ(x + iy)| ≤ 2π/(e^(2π|y|) − 1) for y ≠ 0 and
 |ρ| ≤ 2π/(e^(2π|y|) + 1) on the half-integer lines, are `norm_cotKernel_le` and
 `norm_cotKernel_half_le` (D11).
-
 Not proved here: the staircase estimates for F_s(z) = p′(z) A(p(z)) e^(−s p(z)) with
 p(z) = a z^(2/3) (item D9), the telescoped continuation (D10) and Lemma 4.1 itself (D3).
 -/
-
 /-- Interval integrability of f along the four sides of the rectangle [a, b] × [c, d], in the
 parametrisations used by `rectBoundary`. -/
 private def SideIntegrable (f : ℂ → ℂ) (a b c d : ℝ) : Prop :=
@@ -882,7 +823,6 @@ private def SideIntegrable (f : ℂ → ℂ) (a b c d : ℝ) : Prop :=
     IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + (d : ℂ) * Complex.I)) volume a b ∧
     IntervalIntegrable (fun y : ℝ => f ((b : ℂ) + (y : ℂ) * Complex.I)) volume c d ∧
     IntervalIntegrable (fun y : ℝ => f ((a : ℂ) + (y : ℂ) * Complex.I)) volume c d
-
 private lemma integral_lin {f g k : ℝ → ℂ} {a b : ℝ} (α β : ℂ)
     (hf : IntervalIntegrable f volume a b) (hg : IntervalIntegrable g volume a b)
     (hk : IntervalIntegrable k volume a b) :
@@ -891,7 +831,6 @@ private lemma integral_lin {f g k : ℝ → ℂ} {a b : ℝ} (α β : ℂ)
   rw [intervalIntegral.integral_add (hf.add (hg.const_mul α)) (hk.const_mul β),
     intervalIntegral.integral_add hf (hg.const_mul α)]
   simp only [intervalIntegral.integral_const_mul]
-
 /-- Linearity of the boundary integral for functions integrable along the four sides. -/
 private lemma rectBoundary_lin {f g k : ℂ → ℂ} {a b c d : ℝ} (α β : ℂ)
     (hf : SideIntegrable f a b c d) (hg : SideIntegrable g a b c d)
@@ -906,7 +845,6 @@ private lemma rectBoundary_lin {f g k : ℂ → ℂ} {a b c d : ℝ} (α β : �
     integral_lin α β hf4 hg4 hk4]
   simp only [smul_eq_mul]
   ring
-
 /-- Along a path in the closed cell about n that avoids n, π cot(πz) is continuous. -/
 private lemma continuousOn_cot_path {n : ℤ} {γ : ℝ → ℂ} (hγ : Continuous γ) {S : Set ℝ}
     (hre : ∀ u ∈ S, (γ u).re ∈ Set.uIcc ((n : ℝ) - 1 / 2) ((n : ℝ) + 1 / 2))
@@ -923,7 +861,6 @@ private lemma continuousOn_cot_path {n : ℤ} {γ : ℝ → ℂ} (hγ : Continuo
     continuousOn_const.fun_mul (h1.div₀ h2 hs)
   refine h3.congr fun u _ => ?_
   simp only [Complex.cot_eq_cos_div_sin]
-
 /-- π cot(πz)(F(z) − F(n)) is interval integrable along a path in the cell that avoids n. -/
 private lemma intervalIntegrable_cot_sub_path {n : ℤ} {R : Set ℂ} {F : ℂ → ℂ}
     (hF : ContinuousOn F R) {γ : ℝ → ℂ} (hγ : Continuous γ) {s t : ℝ}
@@ -937,7 +874,6 @@ private lemma intervalIntegrable_cot_sub_path {n : ℤ} {R : Set ℂ} {F : ℂ �
   have h2 : ContinuousOn (fun u => F (γ u) - F n) (Set.uIcc s t) :=
     (hF.comp hγ.continuousOn hmaps).fun_sub continuousOn_const
   exact (h1.fun_mul h2).intervalIntegrable
-
 /-- ρ is interval integrable along a path in the cell that avoids n, provided the sign of the
 imaginary part is. -/
 private lemma intervalIntegrable_cotKernel_path {n : ℤ} {γ : ℝ → ℂ} (hγ : Continuous γ)
@@ -950,14 +886,12 @@ private lemma intervalIntegrable_cotKernel_path {n : ℤ} {γ : ℝ → ℂ} (h�
     (hsign.const_mul (Complex.I * (Real.pi : ℂ)))
   simp only [cotKernel]
   exact h
-
 private lemma intervalIntegrable_sign_horizontal (c s t : ℝ) :
     IntervalIntegrable (fun x : ℝ => ((Real.sign ((x : ℂ) + (c : ℂ) * Complex.I).im : ℝ) : ℂ))
       volume s t := by
   have him : ∀ x : ℝ, ((x : ℂ) + (c : ℂ) * Complex.I).im = c := fun x => by simp
   simp only [him]
   exact intervalIntegrable_const
-
 private lemma intervalIntegrable_sign_vertical (x s t : ℝ) :
     IntervalIntegrable (fun y : ℝ => ((Real.sign ((x : ℂ) + (y : ℂ) * Complex.I).im : ℝ) : ℂ))
       volume s t := by
@@ -966,7 +900,6 @@ private lemma intervalIntegrable_sign_vertical (x s t : ℝ) :
   simpa only [mul_one] using
     intervalIntegrable_sign_mul (g := fun _ : ℝ => (1 : ℂ)) (a := s) (b := t)
       intervalIntegrable_const
-
 private lemma intervalIntegrable_sign_sub_horizontal {R : Set ℂ} {F : ℂ → ℂ}
     (hF : ContinuousOn F R) {c s t : ℝ}
     (hmaps : Set.MapsTo (fun x : ℝ => (x : ℂ) + (c : ℂ) * Complex.I) (Set.uIcc s t) R) (w : ℂ) :
@@ -978,7 +911,6 @@ private lemma intervalIntegrable_sign_sub_horizontal {R : Set ℂ} {F : ℂ → 
       hmaps).fun_sub continuousOn_const
   simp only [him]
   exact h2.intervalIntegrable.const_mul _
-
 private lemma intervalIntegrable_sign_sub_vertical {R : Set ℂ} {F : ℂ → ℂ}
     (hF : ContinuousOn F R) {x s t : ℝ}
     (hmaps : Set.MapsTo (fun y : ℝ => (x : ℂ) + (y : ℂ) * Complex.I) (Set.uIcc s t) R) (w : ℂ) :
@@ -990,7 +922,6 @@ private lemma intervalIntegrable_sign_sub_vertical {R : Set ℂ} {F : ℂ → �
       hmaps).fun_sub continuousOn_const
   simp only [him]
   exact intervalIntegrable_sign_mul h2.intervalIntegrable
-
 /-- D8. The cotangent cell identity: for an integer n, h > 0 and F complex differentiable on the
 closed cell [n − 1/2, n + 1/2] × [−h, h], the counterclockwise boundary integral of ρF over the
 cell, with ρ(z) = π cot(πz) + iπ sgn(Im z), equals 2πi (F(n) − ∫ from n − 1/2 to n + 1/2 of F). -/
@@ -1082,7 +1013,6 @@ theorem rectBoundary_cotKernel_mul (n : ℤ) {h : ℝ} (hh : 0 < h) {F : ℂ →
   have e4 := rectBoundary_cotKernel (a := (n : ℝ) - 1 / 2) (b := (n : ℝ) + 1 / 2) (by ring) hh
   rw [hdecomp, e1, e2, e3, e4, hint]
   ring
-
 /-- D8. The cell identity solved for the node value:
 F(n) = ∫ from n − 1/2 to n + 1/2 of F + (2πi)⁻¹ ∮ ρF over [n − 1/2, n + 1/2] × [−h, h]. -/
 theorem cotKernel_cell_quadrature (n : ℤ) {h : ℝ} (hh : 0 < h) {F : ℂ → ℂ}
@@ -1096,21 +1026,15 @@ theorem cotKernel_cell_quadrature (n : ℤ) {h : ℝ} (hh : 0 < h) {F : ℂ → 
       Complex.I_ne_zero
   rw [rectBoundary_cotKernel_mul n hh hF, inv_mul_cancel_left₀ hne]
   ring
-
-
 /-!
 # D13 · Phase estimates (Lemma 4.1, estimates)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. With p(z) = a z^(2/3) on Re z > 0
 (principal branch), uₙ = a n^(2/3) and wₙ = (2a/3) n^(−1/3), the paper states that for x ≥ 1 and
 |y| ≤ c x^(2/3) vertical integration and Taylor's theorem give |Im p(x + iy)| ≤ (2a/3) x^(−1/3)|y|,
 Re p(x + iy) = a x^(2/3) + O_{a,c}(1) and |p′(x + iy)| ≤ (2a/3) x^(−1/3).
-
 Notation: `samplePhase a z` is p(z) = a z^(2/3) and `samplePhaseDeriv a z` is
 p′(z) = (2a/3) z^(−1/3), both with Mathlib's principal-branch `Complex.cpow`.
-
 Proved here (unconditional; a ≥ 0, x > 0 and y real where they occur):
-
 * `hasDerivAt_samplePhase`: p has complex derivative p′(z) at every z of the slit plane, in
   particular on Re z > 0.
 * `samplePhase_ofReal`, `samplePhaseDeriv_ofReal`: p(x) = a x^(2/3) and p′(x) = (2a/3) x^(−1/3)
@@ -1125,26 +1049,20 @@ Proved here (unconditional; a ≥ 0, x > 0 and y real where they occur):
   |Re p(x + iy) − a x^(2/3)| ≤ 2ac²/9, the paper's O_{a,c}(1).
 * `sq_im_samplePhase_le_of_stair`: if |y| ≤ c x^(2/3), then (Im p(x + iy))²/2 ≤ (2a²c/9)|y|;
   for c = 9π/(2a²) the right side is π|y|.
-
 Lean proves these for every x > 0, which covers the paper's x ≥ 1 and the staircase from x = 1/2.
 The Taylor constant 2a/9 is twice the sharp one; only the O(1) changes. Nothing in the paper was
 contradicted.
-
 Not proved here: the bounds for ρF_s on the stair edges (D14, in the next section), their
 summable majorants (D15),
 the right edge (D16), the packaging on compact sets (D9), the telescoped continuation (D10) and
 Lemma 4.1 itself (D3).
 -/
-
 /-- The sampling phase p(z) = a z^(2/3) of Lemma 4.1 (principal branch). -/
 def samplePhase (a : ℝ) (z : ℂ) : ℂ := (a : ℂ) * z ^ (2 / 3 : ℂ)
-
 /-- The derivative p′(z) = (2a/3) z^(−1/3) of the sampling phase. -/
 def samplePhaseDeriv (a : ℝ) (z : ℂ) : ℂ := 2 * (a : ℂ) / 3 * z ^ (-(1 / 3) : ℂ)
-
 private lemma mem_slitPlane_of_re_pos {z : ℂ} (hz : 0 < z.re) : z ∈ Complex.slitPlane :=
   Complex.mem_slitPlane_iff.2 (Or.inl hz)
-
 /-- D13. p′ is the complex derivative of p on the slit plane. -/
 theorem hasDerivAt_samplePhase (a : ℝ) {z : ℂ} (hz : z ∈ Complex.slitPlane) :
     HasDerivAt (samplePhase a) (samplePhaseDeriv a z) z := by
@@ -1156,7 +1074,6 @@ theorem hasDerivAt_samplePhase (a : ℝ) {z : ℂ} (hz : z ∈ Complex.slitPlane
     (2 * (a : ℂ) / 3 * z ^ (-(1 / 3) : ℂ)) z
   convert h using 1
   ring
-
 private lemma hasDerivAt_samplePhaseDeriv (a : ℝ) {z : ℂ} (hz : z ∈ Complex.slitPlane) :
     HasDerivAt (samplePhaseDeriv a) (-(2 * (a : ℂ) / 9) * z ^ (-(4 / 3) : ℂ)) z := by
   have h := ((Complex.hasStrictDerivAt_cpow_const (c := (-(1 / 3) : ℂ)) hz).hasDerivAt).const_mul
@@ -1167,29 +1084,24 @@ private lemma hasDerivAt_samplePhaseDeriv (a : ℝ) {z : ℂ} (hz : z ∈ Comple
     (-(2 * (a : ℂ) / 9) * z ^ (-(4 / 3) : ℂ)) z
   convert h using 1
   ring
-
 /-- D13. On the real axis p(x) = a x^(2/3); in particular p(n) = uₙ. -/
 theorem samplePhase_ofReal (a : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     samplePhase a x = ((a * x ^ (2 / 3 : ℝ) : ℝ) : ℂ) := by
   rw [samplePhase, Complex.ofReal_mul, Complex.ofReal_cpow hx]
   norm_num
-
 /-- D13. On the real axis p′(x) = (2a/3) x^(−1/3); in particular p′(n) = wₙ. -/
 theorem samplePhaseDeriv_ofReal (a : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     samplePhaseDeriv a x = ((2 * a / 3 * x ^ (-(1 / 3) : ℝ) : ℝ) : ℂ) := by
   rw [samplePhaseDeriv, Complex.ofReal_mul, Complex.ofReal_cpow hx]
   norm_num
-
 private lemma norm_two_mul_div {a k : ℝ} (ha : 0 ≤ a) (hk : 0 < k) :
     ‖2 * (a : ℂ) / (k : ℂ)‖ = 2 * a / k := by
   rw [← Complex.ofReal_ofNat 2, ← Complex.ofReal_mul, ← Complex.ofReal_div, Complex.norm_real,
     Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-
 private lemma norm_cpow_le_re_rpow {z : ℂ} (hz : 0 < z.re) {r : ℝ} (hr : r ≤ 0) :
     ‖z ^ (r : ℂ)‖ ≤ z.re ^ r := by
   rw [Complex.norm_cpow_real]
   exact Real.rpow_le_rpow_of_nonpos hz (Complex.re_le_norm z) hr
-
 /-- D13. ‖p′(z)‖ ≤ (2a/3) (Re z)^(−1/3) on Re z > 0. -/
 theorem norm_samplePhaseDeriv_le {a : ℝ} (ha : 0 ≤ a) {z : ℂ} (hz : 0 < z.re) :
     ‖samplePhaseDeriv a z‖ ≤ 2 * a / 3 * z.re ^ (-(1 / 3) : ℝ) := by
@@ -1199,7 +1111,6 @@ theorem norm_samplePhaseDeriv_le {a : ℝ} (ha : 0 ≤ a) {z : ℂ} (hz : 0 < z.
     exact_mod_cast h
   rw [samplePhaseDeriv, norm_mul, e, h3]
   exact mul_le_mul_of_nonneg_left (norm_cpow_le_re_rpow hz (by norm_num)) (by positivity)
-
 private lemma norm_second_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0 < x) {w : ℂ} (hw : x ≤ w.re) :
     ‖-(2 * (a : ℂ) / 9) * w ^ (-(4 / 3) : ℂ)‖ ≤ 2 * a / 9 * x ^ (-(4 / 3) : ℝ) := by
   have e : (-(4 / 3) : ℂ) = ((-(4 / 3) : ℝ) : ℂ) := by norm_num
@@ -1210,15 +1121,12 @@ private lemma norm_second_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0 < x) {w 
   exact mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow_of_nonpos hx (hw.trans (Complex.re_le_norm w)) (by norm_num))
     (by positivity)
-
 private lemma mem_re_ge_vertical (x y : ℝ) :
     (x : ℂ) + (y : ℂ) * Complex.I ∈ {w : ℂ | x ≤ w.re} := by
   simp
-
 private lemma norm_vertical (x y : ℝ) : ‖(x : ℂ) + (y : ℂ) * Complex.I - x‖ = |y| := by
   rw [add_sub_cancel_left, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
     Real.norm_eq_abs]
-
 private lemma norm_samplePhase_sub_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0 < x) (y : ℝ) :
     ‖samplePhase a ((x : ℂ) + (y : ℂ) * Complex.I) - samplePhase a x‖ ≤
       2 * a / 3 * x ^ (-(1 / 3) : ℝ) * |y| := by
@@ -1233,7 +1141,6 @@ private lemma norm_samplePhase_sub_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0
         (by positivity)))
     (x := (x : ℂ)) (y := (x : ℂ) + (y : ℂ) * Complex.I) (by simp) (mem_re_ge_vertical x y)
   rwa [norm_vertical] at h
-
 /-- D13. |Im p(x + iy)| ≤ (2a/3) x^(−1/3)|y| for x > 0. -/
 theorem abs_im_samplePhase_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0 < x) (y : ℝ) :
     |(samplePhase a ((x : ℂ) + (y : ℂ) * Complex.I)).im| ≤
@@ -1243,7 +1150,6 @@ theorem abs_im_samplePhase_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0 < x) (y
     rw [Complex.sub_im, samplePhase_ofReal a hx.le, Complex.ofReal_im, sub_zero]
   rw [← him]
   exact (Complex.abs_im_le_norm _).trans (norm_samplePhase_sub_le ha hx y)
-
 private lemma norm_samplePhaseDeriv_sub_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0 < x) {w : ℂ}
     (hw : x ≤ w.re) :
     ‖samplePhaseDeriv a w - samplePhaseDeriv a x‖ ≤
@@ -1255,7 +1161,6 @@ private lemma norm_samplePhaseDeriv_sub_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (h
     (fun v hv =>
       (hasDerivAt_samplePhaseDeriv a (mem_slitPlane_of_re_pos (hpos v hv))).hasDerivWithinAt)
     (fun v hv => norm_second_le ha hx hv) (x := (x : ℂ)) (y := w) (by simp) hw
-
 /-- D13. |Re p(x + iy) − a x^(2/3)| ≤ (2a/9) x^(−4/3) y² for x > 0. -/
 theorem abs_re_samplePhase_sub_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0 < x) (y : ℝ) :
     |(samplePhase a ((x : ℂ) + (y : ℂ) * Complex.I)).re - a * x ^ (2 / 3 : ℝ)| ≤
@@ -1299,13 +1204,11 @@ theorem abs_re_samplePhase_sub_le {a : ℝ} (ha : 0 ≤ a) {x : ℝ} (hx : 0 < x
   refine (Complex.abs_re_le_norm _).trans (h.trans (le_of_eq ?_))
   rw [← sq_abs y]
   ring
-
 private lemma rpow_cancel {x : ℝ} (hx : 0 < x) {r t : ℝ} (h : r + t * 2 = 0) :
     x ^ r * (x ^ t) ^ 2 = 1 := by
   rw [← Real.rpow_natCast, ← Real.rpow_mul hx.le, ← Real.rpow_add hx,
     show r + t * ((2 : ℕ) : ℝ) = 0 by push_cast; linarith]
   exact Real.rpow_zero x
-
 /-- D13. On the stair region |y| ≤ c x^(2/3): |Re p(x + iy) − a x^(2/3)| ≤ 2ac²/9. -/
 theorem abs_re_samplePhase_sub_le_of_stair {a c : ℝ} (ha : 0 ≤ a) {x y : ℝ} (hx : 0 < x)
     (hy : |y| ≤ c * x ^ (2 / 3 : ℝ)) :
@@ -1321,7 +1224,6 @@ theorem abs_re_samplePhase_sub_le_of_stair {a c : ℝ} (ha : 0 ≤ a) {x y : ℝ
         mul_le_mul_of_nonneg_left hy2 (by positivity)
     _ = 2 * a * c ^ 2 / 9 * (x ^ (-(4 / 3) : ℝ) * (x ^ (2 / 3 : ℝ)) ^ 2) := by ring
     _ = 2 * a * c ^ 2 / 9 := by rw [hxx, mul_one]
-
 /-- D13. On the stair region |y| ≤ c x^(2/3): (Im p(x + iy))²/2 ≤ (2a²c/9)|y|, which is π|y|
 for c = 9π/(2a²). -/
 theorem sq_im_samplePhase_le_of_stair {a c : ℝ} (ha : 0 ≤ a) {x y : ℝ} (hx : 0 < x)
@@ -1344,24 +1246,19 @@ theorem sq_im_samplePhase_le_of_stair {a c : ℝ} (ha : 0 ≤ a) {x y : ℝ} (hx
     _ ≤ 2 * a ^ 2 / 9 * c * |y| :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hc (by positivity)) (abs_nonneg y)
     _ = 2 * a ^ 2 * c / 9 * |y| := by ring
-
 /-!
 # D14 · Stair integrand bound (Lemma 4.1, estimates)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. The paper sets
 F_s(z) = p′(z) A(p(z)) e^(−s p(z)) with p(z) = a z^(2/3) and A the Gaussian convolution of g,
 integrates π cot(πz) F_s(z) around the region between the curves x ± i c x^(2/3), and bounds the
 residual integrand on a curved edge by a constant times
 x^(−1/3) exp{[a(1 − σ) + 2a²c²/9 − 2πc] x^(2/3) + (2ac/3)|τ| x^(1/3)}, with c = 9π/(2a²).
-
 Notation: `stairConst a` is c = 9π/(2a²). `stairIntegrand a g s z` is F_s(z), with
 A = `gaussConv g`, p = `samplePhase a` and p′ = `samplePhaseDeriv a`. For s = σ + iτ,
 `stairMajorant a C s x` is
 (2a/3) x^(−1/3) C exp((1 − σ) a x^(2/3) + |1 − σ| 2ac²/9 + 1/2 + (2ac/3)|τ| x^(1/3)).
-
 Proved here (unconditional; a > 0, ‖g(v)‖ ≤ C eᵛ for every real v, x > 0 and |y| ≤ c x^(2/3)
 where they occur):
-
 * `stairConst_pos`, `stairConst_eq_pi`: c > 0 and 2a²c/9 = π.
 * `differentiableAt_stairIntegrand`, `differentiableOn_stairIntegrand`: for a.e.-strongly
   measurable g (and any real a), F_s is complex differentiable at every point of the slit plane,
@@ -1376,42 +1273,34 @@ where they occur):
 * `norm_cotKernel_mul_stairIntegrand_half_le`: on a half-integer line x = n + 1/2,
   ‖ρ(z) F_s(z)‖ ≤ 2π · `stairMajorant a C s x` · e^(−π|y|), since
   |ρ(n + 1/2 + iy)| ≤ 2π/(e^(2π|y|) + 1) ≤ 2π e^(−2π|y|) (D11).
-
 The paper works with x ≥ 1 and the roadmap item with x ≥ 1/2; Lean proves the bounds for every
 x > 0. Nothing in the paper was contradicted.
-
 Not proved here: the summable majorants of the edge integrals for s in boxes (D15), the right
 edge (D16), the passage to compact sets (D9), the telescoped continuation (D10) and Lemma 4.1
 itself (D3).
 -/
-
 /-- The staircase constant c = 9π/(2a²) of the proof of Lemma 4.1. -/
 def stairConst (a : ℝ) : ℝ := 9 * Real.pi / (2 * a ^ 2)
-
 /-- The contour integrand F_s(z) = p′(z) A(p(z)) e^(−s p(z)) of Lemma 4.1, with A the Gaussian
 convolution of g and p(z) = a z^(2/3). -/
 def stairIntegrand (a : ℝ) (g : ℝ → ℂ) (s z : ℂ) : ℂ :=
   samplePhaseDeriv a z * gaussConv g (samplePhase a z) * Complex.exp (-(s * samplePhase a z))
-
 /-- The x-dependent factor of the D14 bound: for s = σ + iτ and c = `stairConst a`,
 (2a/3) x^(−1/3) C exp((1 − σ) a x^(2/3) + |1 − σ| 2ac²/9 + 1/2 + (2ac/3)|τ| x^(1/3)). -/
 def stairMajorant (a C : ℝ) (s : ℂ) (x : ℝ) : ℝ :=
   2 * a / 3 * x ^ (-(1 / 3) : ℝ) * C *
     Real.exp ((1 - s.re) * (a * x ^ (2 / 3 : ℝ)) + |1 - s.re| * (2 * a * stairConst a ^ 2 / 9) +
       1 / 2 + 2 * a * stairConst a / 3 * |s.im| * x ^ (1 / 3 : ℝ))
-
 /-- D14. The staircase constant is positive. -/
 theorem stairConst_pos {a : ℝ} (ha : 0 < a) : 0 < stairConst a := by
   rw [stairConst]
   positivity
-
 /-- D14. With c = 9π/(2a²), the Gaussian factor (Im p)²/2 ≤ (2a²c/9)|y| of D13 is π|y|. -/
 theorem stairConst_eq_pi {a : ℝ} (ha : a ≠ 0) : 2 * a ^ 2 * stairConst a / 9 = Real.pi := by
   have h : stairConst a * (2 * a ^ 2) = 9 * Real.pi := by
     rw [stairConst]
     exact div_mul_cancel₀ _ (mul_ne_zero two_ne_zero (pow_ne_zero 2 ha))
   linear_combination h / 9
-
 /-- D14. F_s is complex differentiable on the slit plane. -/
 theorem differentiableAt_stairIntegrand (a : ℝ) {g : ℝ → ℂ} {C : ℝ}
     (hg : AEStronglyMeasurable g) (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) (s : ℂ) {z : ℂ}
@@ -1429,14 +1318,12 @@ theorem differentiableAt_stairIntegrand (a : ℝ) {g : ℝ → ℂ} {C : ℝ}
   have h6 : DifferentiableAt ℂ (fun w => samplePhaseDeriv a w * gaussConv g (samplePhase a w) *
       Complex.exp (-(s * samplePhase a w))) z := h5.mul h4
   exact h6
-
 /-- D14. F_s is complex differentiable on the half-plane Re z > 0. -/
 theorem differentiableOn_stairIntegrand (a : ℝ) {g : ℝ → ℂ} {C : ℝ}
     (hg : AEStronglyMeasurable g) (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) (s : ℂ) :
     DifferentiableOn ℂ (stairIntegrand a g s) {z : ℂ | 0 < z.re} := fun _ hz =>
   (differentiableAt_stairIntegrand a hg hC s
     (mem_slitPlane_of_re_pos hz)).differentiableWithinAt
-
 /-- The exponent of the D14 bound, for an arbitrary point w obeying the phase estimates. -/
 private lemma stair_exponent_le {a c x y K : ℝ} (s w : ℂ) (hx : 0 < x) (ha : 0 ≤ a)
     (hre : |w.re - a * x ^ (2 / 3 : ℝ)| ≤ K)
@@ -1471,7 +1358,6 @@ private lemma stair_exponent_le {a c x y K : ℝ} (s w : ℂ) (hx : 0 < x) (ha :
     ring
   rw [e]
   linarith
-
 /-- The product bound ‖d A(w) e^(−sw)‖ ≤ B C e^E from ‖d‖ ≤ B, D7 and a bound E for the
 exponent Re w + 1/2 + (Im w)²/2 + Re(−sw). -/
 private lemma norm_stairProduct_le {g : ℝ → ℂ} {C B E : ℝ} (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v)
@@ -1489,7 +1375,6 @@ private lemma norm_stairProduct_le {g : ℝ → ℂ} {C B E : ℝ} (hC : ∀ v, 
         ring
     _ ≤ B * C * Real.exp E :=
         mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hE) (mul_nonneg hB hC0)
-
 /-- The D14 bound for an arbitrary stair constant c: the Gaussian factor is (2a²c/9)|y|. -/
 private lemma norm_stairIntegrand_le_aux {a c C : ℝ} (ha : 0 ≤ a) {g : ℝ → ℂ}
     (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) (s : ℂ) {x y : ℝ} (hx : 0 < x)
@@ -1508,7 +1393,6 @@ private lemma norm_stairIntegrand_le_aux {a c C : ℝ} (ha : 0 ≤ a) {g : ℝ �
   exact norm_stairProduct_le hC h1 (by positivity)
     (stair_exponent_le s _ hx ha (abs_re_samplePhase_sub_le_of_stair ha hx hy)
       (abs_im_samplePhase_le ha hx y) hy (sq_im_samplePhase_le_of_stair ha hx hy))
-
 /-- D14. On the stair region |y| ≤ c x^(2/3), c = 9π/(2a²):
 ‖F_s(x + iy)‖ ≤ (2a/3) x^(−1/3) C exp((1 − σ) a x^(2/3) + |1 − σ| 2ac²/9 + 1/2 +
 (2ac/3)|τ| x^(1/3)) · e^(π|y|). -/
@@ -1522,7 +1406,6 @@ theorem norm_stairIntegrand_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
   refine h.trans (le_of_eq ?_)
   rw [stairMajorant]
   ring
-
 /-- The residual kernel off the strip |Im z| < h: |ρ(z)| ≤ 2π/(1 − e^(−2πh)) · e^(−2π|Im z|). -/
 private lemma norm_cotKernel_le_exp {z : ℂ} {h : ℝ} (hh : 0 < h) (hz : h ≤ |z.im|) :
     ‖cotKernel z‖ ≤ 2 * Real.pi / (1 - Real.exp (-(2 * Real.pi * h))) *
@@ -1550,7 +1433,6 @@ private lemma norm_cotKernel_le_exp {z : ℂ} {h : ℝ} (hh : 0 < h) (hz : h ≤
     _ = 2 * Real.pi / (1 - Real.exp (-(2 * Real.pi * h))) * Real.exp (-(2 * Real.pi * |z.im|)) *
           (Real.exp (2 * Real.pi * |z.im|) - 1) := by
         linear_combination (-(2 * Real.pi / (1 - Real.exp (-(2 * Real.pi * h))))) * hprod
-
 /-- The residual kernel on a half-integer line: |ρ(n + 1/2 + iy)| ≤ 2π e^(−2π|y|). -/
 private lemma norm_cotKernel_half_le_exp (n : ℤ) (y : ℝ) :
     ‖cotKernel ((n : ℂ) + 1 / 2 + y * Complex.I)‖ ≤
@@ -1564,7 +1446,6 @@ private lemma norm_cotKernel_half_le_exp (n : ℤ) (y : ℝ) :
     linear_combination (2 * Real.pi) * hprod
   rw [e]
   exact le_add_of_nonneg_right (by positivity)
-
 /-- D14. On the stair region, away from the axis (0 < h ≤ |y|):
 ‖ρ(z) F_s(z)‖ ≤ 2π/(1 − e^(−2πh)) · `stairMajorant a C s x` · e^(−π|y|) at z = x + iy. -/
 theorem norm_cotKernel_mul_stairIntegrand_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -1592,7 +1473,6 @@ theorem norm_cotKernel_mul_stairIntegrand_le {a C : ℝ} (ha : 0 < a) {g : ℝ �
     _ = 2 * Real.pi / (1 - Real.exp (-(2 * Real.pi * h))) * stairMajorant a C s x *
           Real.exp (-(Real.pi * |y|)) := by
         rw [← Real.exp_add, show -(2 * Real.pi * |y|) + Real.pi * |y| = -(Real.pi * |y|) by ring]
-
 /-- D14. On a half-integer line x = n + 1/2 of the stair region:
 ‖ρ(z) F_s(z)‖ ≤ 2π · `stairMajorant a C s x` · e^(−π|y|) at z = x + iy. -/
 theorem norm_cotKernel_mul_stairIntegrand_half_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -1620,21 +1500,16 @@ theorem norm_cotKernel_mul_stairIntegrand_half_le {a C : ℝ} (ha : 0 < a) {g : 
           (Real.exp (-(2 * Real.pi * |y|)) * Real.exp (Real.pi * |y|)) := by ring
     _ = 2 * Real.pi * stairMajorant a C s x * Real.exp (-(Real.pi * |y|)) := by
         rw [← Real.exp_add, show -(2 * Real.pi * |y|) + Real.pi * |y| = -(Real.pi * |y|) by ring]
-
 /-!
 # D15 · Summable stair majorants (Lemma 4.1, estimates)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. The contour of the proof is a
 staircase: the cell [n − 1/2, n + 1/2] carries the rectangle of height h_n = c(n − 1/2)^(2/3),
 c = 9π/(2a²), so that after summing the cell identities (D8) the remaining pieces are the
 horizontal edges [n − 1/2, n + 1/2] × {±h_n} and the vertical pieces {n + 1/2} × ±[h_n, h_(n+1)].
 The paper bounds ρF_s on these pieces by a constant times
 exp([a(1 − σ) − 9π²/(2a²)] x^(2/3) + β x^(1/3)) and sums over n.
-
 Notation: `stairHeight a n` is h_n = c(n − 1/2)^(2/3) with c = `stairConst a`.
-
 Proved here (unconditional; a > 0 and ‖g(v)‖ ≤ C eᵛ for every real v):
-
 * `stairHeight_pos`, `stairHeight_mono`, `stairHeight_succ`, `stairHeight_le_rpow` and
   `stairHeight_succ_sub_le`: for n ≥ 1, h_n > 0, h_m ≤ h_n for 1 ≤ m ≤ n,
   h_(n+1) = c(n + 1/2)^(2/3), h_n ≤ c x^(2/3) for x ≥ n − 1/2, and |h_(n+1) − h_n| ≤ c
@@ -1656,24 +1531,19 @@ Proved here (unconditional; a > 0 and ‖g(v)‖ ≤ C eᵛ for every real v):
   {n + 1/2} × [h_n, h_(n+1)] and {n + 1/2} × [−h_(n+1), −h_n] have norm at most M_n. The
   integrals are written as in `rectBoundary` (interval integrals in x, respectively y, of
   ρ(x + iy) F_s(x + iy)). Summability comes from exp(−μ t^(2/3)) ≤ 6/(μ³ t²).
-
 The roadmap item asks for σ₂ ≥ σ₁ and T ≥ 0; Lean needs neither (otherwise the box is empty).
 Nothing in the paper was contradicted or weakened.
-
 Not proved here: the right edge (D16), the passage from boxes to compact sets (D9), the
 telescoped continuation (D10) and Lemma 4.1 itself (D3).
 -/
-
 /-- The stair heights h_n = c(n − 1/2)^(2/3), c = 9π/(2a²), of the contour in the proof of
 Lemma 4.1. -/
 def stairHeight (a : ℝ) (n : ℕ) : ℝ := stairConst a * ((n : ℝ) - 1 / 2) ^ (2 / 3 : ℝ)
-
 /-- D15. The stair heights are positive for n ≥ 1. -/
 theorem stairHeight_pos {a : ℝ} (ha : 0 < a) {n : ℕ} (hn : 1 ≤ n) : 0 < stairHeight a n := by
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
   rw [stairHeight]
   exact mul_pos (stairConst_pos ha) (Real.rpow_pos_of_pos (by linarith) _)
-
 /-- D15. The stair heights increase from n = 1 on. -/
 theorem stairHeight_mono {a : ℝ} (ha : 0 < a) {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
     stairHeight a m ≤ stairHeight a n := by
@@ -1682,13 +1552,11 @@ theorem stairHeight_mono {a : ℝ} (ha : 0 < a) {m n : ℕ} (hm : 1 ≤ m) (hmn 
   simp only [stairHeight]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith) (by linarith) (by norm_num))
     (stairConst_pos ha).le
-
 /-- D15. h_(n+1) = c(n + 1/2)^(2/3). -/
 theorem stairHeight_succ (a : ℝ) (n : ℕ) :
     stairHeight a (n + 1) = stairConst a * ((n : ℝ) + 1 / 2) ^ (2 / 3 : ℝ) := by
   rw [stairHeight, Nat.cast_add, Nat.cast_one,
     show (n : ℝ) + 1 - 1 / 2 = (n : ℝ) + 1 / 2 by ring]
-
 /-- D15. The height h_n lies below the stair curve c x^(2/3) for x ≥ n − 1/2. -/
 theorem stairHeight_le_rpow {a : ℝ} (ha : 0 < a) {n : ℕ} (hn : 1 ≤ n) {x : ℝ}
     (hx : (n : ℝ) - 1 / 2 ≤ x) : stairHeight a n ≤ stairConst a * x ^ (2 / 3 : ℝ) := by
@@ -1696,7 +1564,6 @@ theorem stairHeight_le_rpow {a : ℝ} (ha : 0 < a) {n : ℕ} (hn : 1 ≤ n) {x :
   rw [stairHeight]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith) hx (by norm_num))
     (stairConst_pos ha).le
-
 /-- D15. Consecutive stair heights differ by at most c: |h_(n+1) − h_n| ≤ c. -/
 theorem stairHeight_succ_sub_le {a : ℝ} (ha : 0 < a) {n : ℕ} (hn : 1 ≤ n) :
     |stairHeight a (n + 1) - stairHeight a n| ≤ stairConst a := by
@@ -1715,14 +1582,12 @@ theorem stairHeight_succ_sub_le {a : ℝ} (ha : 0 < a) {n : ℕ} (hn : 1 ≤ n) 
   have h4 := mul_le_mul_of_nonneg_left h2 hc.le
   rw [stairHeight_succ, stairHeight, abs_of_nonneg (sub_nonneg.2 h4)]
   linarith
-
 /-- D15. The D14 factor `stairMajorant` is nonnegative. -/
 theorem stairMajorant_nonneg {a C : ℝ} (ha : 0 ≤ a) (hC : 0 ≤ C) (s : ℂ) {x : ℝ} (hx : 0 ≤ x) :
     0 ≤ stairMajorant a C s x := by
   have hx' : 0 ≤ x ^ (-(1 / 3) : ℝ) := Real.rpow_nonneg hx _
   rw [stairMajorant]
   exact mul_nonneg (mul_nonneg (mul_nonneg (by positivity) hx') hC) (Real.exp_pos _).le
-
 /-- x^(−1/3) ≤ 2 for x ≥ 1/2. -/
 private lemma rpow_neg_third_le_two {x : ℝ} (hx : 1 / 2 ≤ x) : x ^ (-(1 / 3) : ℝ) ≤ 2 := by
   have h2 : (1 / 2 : ℝ) ^ (-(1 / 3) : ℝ) = 2 ^ (1 / 3 : ℝ) := by
@@ -1733,7 +1598,6 @@ private lemma rpow_neg_third_le_two {x : ℝ} (hx : 1 / 2 ≤ x) : x ^ (-(1 / 3)
     _ = 2 ^ (1 / 3 : ℝ) := h2
     _ ≤ 2 ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
     _ = 2 := Real.rpow_one 2
-
 /-- The D14 factor bounded through constants γ, β, L for the three s-dependent terms. -/
 private lemma stairMajorant_le_of_bounds {a C γ β L : ℝ} (ha : 0 ≤ a) (hC : 0 ≤ C) {s : ℂ}
     {x : ℝ} (hx : 1 / 2 ≤ x) (hγ : a * (1 - s.re) ≤ γ)
@@ -1761,7 +1625,6 @@ private lemma stairMajorant_le_of_bounds {a C γ β L : ℝ} (ha : 0 ≤ a) (hC 
         · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hxr hA) hC
         · exact mul_nonneg (mul_nonneg hA zero_le_two) hC
     _ = 4 * a / 3 * C * Real.exp (γ * x ^ (2 / 3 : ℝ) + L + β * x ^ (1 / 3 : ℝ)) := by ring
-
 /-- The exponent on a stair cell: for t ≤ x ≤ t + 1, 0 ≤ γ < P and β ≥ 0,
 γ x^(2/3) + β x^(1/3) − P t^(2/3) ≤ γ + β + β²/(2(P − γ)) − ((P − γ)/2) t^(2/3). -/
 private lemma stair_box_exponent_le {γ β P t x : ℝ} (hγ : 0 ≤ γ) (hβ : 0 ≤ β) (hγP : γ < P)
@@ -1793,7 +1656,6 @@ private lemma stair_box_exponent_le {γ β P t x : ℝ} (hγ : 0 ≤ γ) (hβ : 
   have e2 : (P - γ) / 2 * t ^ (2 / 3 : ℝ) =
       (P - γ) * t ^ (2 / 3 : ℝ) - (P - γ) / 2 * t ^ (2 / 3 : ℝ) := by ring
   linarith
-
 /-- D15. A uniform bound on boxes: for σ₁ > 1 − 9π²/(2a³) there are K ≥ 0 and μ > 0 with
 `stairMajorant a C s x` · e^(−π h_n) ≤ K exp(−μ (n − 1/2)^(2/3)) for σ₁ ≤ Re s ≤ σ₂,
 |Im s| ≤ T, n ≥ 1 and n − 1/2 ≤ x ≤ n + 1/2. -/
@@ -1847,7 +1709,6 @@ theorem stairMajorant_box_le {a C σ₁ σ₂ T : ℝ} (ha : 0 < a) (hC : 0 ≤ 
   rw [mul_assoc (4 * a / 3 * C), mul_assoc (4 * a / 3 * C), ← Real.exp_add, ← Real.exp_add]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
   linarith [hexp, hh]
-
 /-- D15. ρF_s on a horizontal edge: for n ≥ 1, x ≥ n − 1/2 and |y| = h_n,
 ‖ρ(z) F_s(z)‖ ≤ 2π/(1 − e^(−2π h₁)) · `stairMajorant a C s x` · e^(−π h_n) at z = x + iy. -/
 theorem norm_stair_horizontal_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -1867,7 +1728,6 @@ theorem norm_stair_horizontal_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
     exact stairHeight_mono ha le_rfl hn
   have h1 := norm_cotKernel_mul_stairIntegrand_le ha hC s hx0 hreg (stairHeight_pos ha le_rfl) hh1
   rwa [hy] at h1
-
 /-- D15. ρF_s on a vertical piece: for n ≥ 1 and h_n ≤ |y| ≤ h_(n+1),
 ‖ρ(z) F_s(z)‖ ≤ 2π · `stairMajorant a C s (n + 1/2)` · e^(−π h_n) at z = n + 1/2 + iy. -/
 theorem norm_stair_vertical_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -1890,7 +1750,6 @@ theorem norm_stair_vertical_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (mul_nonneg Real.two_pi_pos.le hM)
   have := mul_le_mul_of_nonneg_left hy₁ Real.pi_pos.le
   linarith
-
 /-- e^(−v) ≤ 6/v³ for v > 0. -/
 private lemma exp_neg_le_six_div {v : ℝ} (hv : 0 < v) : Real.exp (-v) ≤ 6 / v ^ 3 := by
   have h := Real.pow_div_factorial_le_exp v hv.le 3
@@ -1898,7 +1757,6 @@ private lemma exp_neg_le_six_div {v : ℝ} (hv : 0 < v) : Real.exp (-v) ≤ 6 / 
   rw [h6] at h
   rw [Real.exp_neg, inv_eq_one_div, div_le_div_iff₀ (Real.exp_pos v) (pow_pos hv 3)]
   linarith
-
 /-- ∑ₙ exp(−μ (n − 1/2)^(2/3)) converges for μ > 0. -/
 private lemma summable_exp_neg_stair {μ : ℝ} (hμ : 0 < μ) :
     Summable fun n : ℕ => Real.exp (-(μ * ((n : ℝ) - 1 / 2) ^ (2 / 3 : ℝ))) := by
@@ -1921,7 +1779,6 @@ private lemma summable_exp_neg_stair {μ : ℝ} (hμ : 0 < μ) :
     div_le_div_iff₀ (mul_pos (pow_pos hμ 3) (pow_pos ht 2))
       (mul_pos (pow_pos hμ 3) (pow_pos hn0 2))]
   nlinarith [mul_le_mul_of_nonneg_left hX (pow_pos hμ 3).le]
-
 /-- D15. Summable stair majorants. Let σ₁ > 1 − 9π²/(2a³). There are M_n ≥ 0 with ∑ M_n < ∞
 such that for every s with σ₁ ≤ Re s ≤ σ₂, |Im s| ≤ T and every n ≥ 1 the integrals of ρF_s
 along the horizontal edges [n − 1/2, n + 1/2] × {±h_n} and along the vertical pieces
@@ -2013,17 +1870,13 @@ theorem stair_edge_majorant {a C σ₁ σ₂ T : ℝ} (ha : 0 < a) {g : ℝ → 
     · rw [show -stairHeight a n - -stairHeight a (n + 1) =
           stairHeight a (n + 1) - stairHeight a n by ring]
       exact hvfin
-
 /-!
 # D16 · Right edge (Lemma 4.1, estimates)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. When the cells 1 ≤ n ≤ N are summed, one
 full vertical side is left over at B = N + 1/2, |y| ≤ h_N = c(N − 1/2)^(2/3). The paper bounds its
 residual integral for σ = Re s > 1 by a constant times
 B^(−1/3) e^(−a(σ−1)B^(2/3)) ∫ e^(−π|y|/2) dy, which tends to 0.
-
 Proved here (unconditional; a > 0 and ‖g(v)‖ ≤ C eᵛ for every real v):
-
 * `stairMajorant_le_exp_of_one_lt`: if σ = Re s > 1, there is K ≥ 0 with
   `stairMajorant a C s x` ≤ K exp(−(a(σ − 1)/2) x^(2/3)) for every x ≥ 1/2. The D14 term
   (2ac/3)|τ| x^(1/3) is absorbed by βu ≤ (κ/2)u² + β²/(2κ), κ = a(σ − 1), at the cost of half the
@@ -2032,14 +1885,11 @@ Proved here (unconditional; a > 0 and ‖g(v)‖ ≤ C eᵛ for every real v):
   {n + 1/2} × [−h_n, h_n] has norm at most 4π h_n · `stairMajorant a C s (n + 1/2)`: the kernel
   constant 2π of the half-integer line (D14) times the length 2h_n.
 * `tendsto_stair_right_edge`: for Re s > 1 that integral tends to 0 as n → ∞.
-
 The rate obtained this way, a constant times x^(2/3) exp(−(a(σ − 1)/2) x^(2/3)) at x = n + 1/2, is
 weaker than the paper's, which keeps the decay in y inside the integral. The proof of Lemma 4.1 uses
 only the limit. Nothing in the paper was contradicted.
-
 Not proved here: the telescoped continuation (D10) and Lemma 4.1 itself (D3).
 -/
-
 /-- D16. For σ = Re s > 1 the D14 factor decays: there is K ≥ 0 with
 `stairMajorant a C s x` ≤ K exp(−(a(σ − 1)/2) x^(2/3)) for every x ≥ 1/2. -/
 theorem stairMajorant_le_exp_of_one_lt {a C : ℝ} (ha : 0 < a) (hC : 0 ≤ C) {s : ℂ}
@@ -2068,7 +1918,6 @@ theorem stairMajorant_le_exp_of_one_lt {a C : ℝ} (ha : 0 < a) (hC : 0 ≤ C) {
   rw [e2, zero_mul, zero_add] at hexp
   rw [e1]
   linarith
-
 /-- D16. The right edge left over after n cells: for n ≥ 1 and every complex s, the integral of ρF_s
 over {n + 1/2} × [−h_n, h_n] has norm at most 4π h_n · `stairMajorant a C s (n + 1/2)`. -/
 theorem norm_stair_right_edge_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -2096,7 +1945,6 @@ theorem norm_stair_right_edge_le {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
       (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg Real.pi_pos.le (abs_nonneg y))))
   · rw [sub_neg_eq_add, abs_of_pos (add_pos hpos hpos)]
     exact le_of_eq (by ring)
-
 /-- D16. For Re s > 1 the integral of ρF_s along the full right edge {n + 1/2} × [−h_n, h_n],
 h_n = c(n − 1/2)^(2/3), tends to 0 as n → ∞. -/
 theorem tendsto_stair_right_edge {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -2140,18 +1988,14 @@ theorem tendsto_stair_right_edge {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
           (by positivity)
     _ = 4 * Real.pi * stairConst a * K * (((n : ℝ) + 1 / 2) ^ (2 / 3 : ℝ) *
           Real.exp (-(a * (s.re - 1) / 2 * ((n : ℝ) + 1 / 2) ^ (2 / 3 : ℝ)))) := by ring
-
 /-!
 # D9 · Staircase estimates on compact sets (Lemma 4.1, estimates)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1: with c = 9π/(2a²) the leading coefficient
 a(1 − σ) − 9π²/(2a²) is strictly negative on compact subsets of the half-plane
 Re s > 1 − 9π²/(2a³), which gives a summable majorant and locally uniform convergence of the
 residual integrals. The parts are D13 (the phase p(z) = a z^(2/3)), D14 (the pointwise bound for
 ρF_s), D15 (summable majorants for s in boxes) and D16 (the right edge for Re s > 1).
-
 Proved here (unconditional; a > 0 and ‖g(v)‖ ≤ C eᵛ for every real v):
-
 * `stair_integrand_majorant`: the pointwise companion of `stair_edge_majorant`. If
   σ₁ > 1 − 9π²/(2a³), there are M_n ≥ 0 with ∑ M_n < ∞ such that ‖ρ(z)F_s(z)‖ ≤ M_n for every s with
   σ₁ ≤ Re s ≤ σ₂ and |Im s| ≤ T, every n ≥ 1 and every z on the horizontal edges
@@ -2160,14 +2004,11 @@ Proved here (unconditional; a > 0 and ‖g(v)‖ ≤ C eᵛ for every real v):
   integrand, and the bound of D15 for the four edge integrals, uniformly for s in a compact subset
   of Re s > 1 − 9π²/(2a³). A compact subset lies in a box: the continuous function Re s has a lower
   bound σ₁ > 1 − 9π²/(2a³) on it, and |Re s| and |Im s| are at most a bound for ‖s‖.
-
 For Re s > 1 the full right edge tends to 0 by D16 (`tendsto_stair_right_edge`). Nothing in the
 paper was contradicted or weakened. The paper's contour follows the curves x ± i c x^(2/3); the
 rectangles used here are a staircase inside that region.
-
 Not proved here: the telescoped continuation (D10) and Lemma 4.1 itself (D3).
 -/
-
 /-- D9. Summable majorant for the integrand on boxes. Let σ₁ > 1 − 9π²/(2a³). There are M_n ≥ 0 with
 ∑ M_n < ∞ such that for σ₁ ≤ Re s ≤ σ₂, |Im s| ≤ T and n ≥ 1, ‖ρ(z)F_s(z)‖ ≤ M_n at every point z of
 the horizontal edges [n − 1/2, n + 1/2] × {±h_n} and of the vertical pieces
@@ -2208,7 +2049,6 @@ theorem stair_integrand_majorant {a C σ₁ σ₂ T : ℝ} (ha : 0 < a) {g : ℝ
     exact (mul_le_mul_of_nonneg_left
       (hbound s hs₁ hs₂ hT n hn ((n : ℝ) + 1 / 2) (by linarith) le_rfl) h2π).trans
       (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hK₁) hE)
-
 /-- A compact subset of {Re s > θ} lies in a box σ₁ ≤ Re s ≤ R, |Im s| ≤ R with σ₁ > θ. -/
 private lemma exists_box_of_isCompact {S : Set ℂ} (hS : IsCompact S) {θ : ℝ}
     (hθ : ∀ s ∈ S, θ < s.re) :
@@ -2217,7 +2057,6 @@ private lemma exists_box_of_isCompact {S : Set ℂ} (hS : IsCompact S) {θ : ℝ
   obtain ⟨R, hR⟩ := hS.isBounded.exists_norm_le
   exact ⟨σ₁, R, hσ₁, fun s hs => ⟨hre s hs, (Complex.re_le_norm s).trans (hR s hs),
     (Complex.abs_im_le_norm s).trans (hR s hs)⟩⟩
-
 /-- D9. Summable majorant for the integrand on compact sets. For a compact subset S of the
 half-plane Re s > 1 − 9π²/(2a³) there are M_n ≥ 0 with ∑ M_n < ∞ such that for s ∈ S and n ≥ 1,
 ‖ρ(z)F_s(z)‖ ≤ M_n at every point z of the horizontal edges [n − 1/2, n + 1/2] × {±h_n} and of the
@@ -2236,7 +2075,6 @@ theorem stair_integrand_compact_majorant {a C : ℝ} (ha : 0 < a) {g : ℝ → �
   obtain ⟨σ₁, R, hσ₁, hbox⟩ := exists_box_of_isCompact hS hSre
   obtain ⟨M, hM0, hMs, hM⟩ := stair_integrand_majorant (σ₂ := R) (T := R) ha hC hσ₁
   exact ⟨M, hM0, hMs, fun s hs => hM s (hbox s hs).1 (hbox s hs).2.1 (hbox s hs).2.2⟩
-
 /-- D9. Summable majorant for the edge integrals on compact sets. For a compact subset S of the
 half-plane Re s > 1 − 9π²/(2a³) there are M_n ≥ 0 with ∑ M_n < ∞ such that for s ∈ S and n ≥ 1 the
 integrals of ρF_s along the horizontal edges [n − 1/2, n + 1/2] × {±h_n} and along the vertical
@@ -2259,28 +2097,22 @@ theorem stair_edge_compact_majorant {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
   obtain ⟨σ₁, R, hσ₁, hbox⟩ := exists_box_of_isCompact hS hSre
   obtain ⟨M, hM0, hMs, hM⟩ := stair_edge_majorant (σ₂ := R) (T := R) ha hC hσ₁
   exact ⟨M, hM0, hMs, fun s hs => hM s (hbox s hs).1 (hbox s hs).2.1 (hbox s hs).2.2⟩
-
 /-!
 # D18 · Telescoped cell sum (Lemma 4.1, assembly)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. The paper integrates π cot(πz) F_s(z)
 once around the whole region 1/2 ≤ x ≤ N + 1/2 between the curves x ± i c x^(2/3). Mathlib has
 Cauchy's theorem only for rectangles, so the roadmap replaces that region by a staircase of cells
 [n − 1/2, n + 1/2] × [−h_n, h_n], 1 ≤ n ≤ N, applies the cell identity of D8 to each and adds. Two
 neighbouring cells share part of the vertical line x = n + 1/2; what is left of it are the two
 vertical pieces {n + 1/2} × [h_n, h_(n+1)] and {n + 1/2} × [−h_(n+1), −h_n].
-
 Notation, for F : ℂ → ℂ and heights h : ℕ → ℝ (ρ is `cotKernel`):
-
 * `stairEdge F x h` is ∫ from −h to h of ρ(x + iy) F(x + iy) dy (the vertical segment
   {x} × [−h, h], upwards);
 * `stairHorizontal h F n` is ∫ρF along the bottom edge [n − 1/2, n + 1/2] × {−h_n} minus ∫ρF along
   the top edge [n − 1/2, n + 1/2] × {h_n}, both integrated in x from n − 1/2 to n + 1/2;
 * `stairResidual h F n` is `stairHorizontal h F n` minus i times the integrals of ρF(n + 1/2 + iy)
   over y from h_n to h_(n+1) and from −h_(n+1) to −h_n.
-
 Proved here (unconditional):
-
 * `stair_cell_identity`: for F complex differentiable on Re z > 0, n ≥ 1 and h_n > 0,
   F(n) = ∫ from n − 1/2 to n + 1/2 of F + (2πi)⁻¹ (H_n + i E(n + 1/2, h_n) − i E(n − 1/2, h_n)),
   with H_n = `stairHorizontal h F n` and E = `stairEdge F` (D8 in this notation).
@@ -2293,21 +2125,17 @@ Proved here (unconditional):
 * `stair_telescope_residual`: the same with ∑_{n=1}^N R_n and the right edge E(N + 1/2, h_(N+1)).
 * `stairIntegrand_telescope`: `stair_telescope` for F_s(z) = p′(z) A(p(z)) e^(−s p(z)) (D14) and
   h_n = c(n − 1/2)^(2/3) (`stairHeight`, D15), for every complex s.
-
 Nothing in the paper was contradicted or weakened; the staircase replaces the paper's curved
 contour, as in D9.
-
 Not proved here: that the residuals and the left edge are holomorphic in s and that ∑ R_n(s)
 converges locally uniformly on Re s > 1 − 9π²/(2a³) (D19), the identification on Re s > 1 by the
 substitution u = p(x) and the limit N → ∞ (D20), the telescoped continuation itself (D10) and
 Lemma 4.1 (D3).
 -/
-
 /-- The integral of ρF up the vertical segment {x} × [−h, h]:
 ∫ from −h to h of ρ(x + iy) F(x + iy) dy, with ρ = `cotKernel`. -/
 def stairEdge (F : ℂ → ℂ) (x h : ℝ) : ℂ :=
   ∫ y in (-h)..h, cotKernel ((x : ℂ) + (y : ℂ) * Complex.I) * F ((x : ℂ) + (y : ℂ) * Complex.I)
-
 /-- The horizontal edges of the n-th stair cell: ∫ρF along [n − 1/2, n + 1/2] × {−h_n} minus ∫ρF
 along [n − 1/2, n + 1/2] × {h_n}, both integrated in x from n − 1/2 to n + 1/2. -/
 def stairHorizontal (h : ℕ → ℝ) (F : ℂ → ℂ) (n : ℕ) : ℂ :=
@@ -2317,7 +2145,6 @@ def stairHorizontal (h : ℕ → ℝ) (F : ℂ → ℂ) (n : ℕ) : ℂ :=
     ∫ x in ((n : ℝ) - 1 / 2)..((n : ℝ) + 1 / 2),
       cotKernel ((x : ℂ) + ((h n : ℝ) : ℂ) * Complex.I) *
         F ((x : ℂ) + ((h n : ℝ) : ℂ) * Complex.I)
-
 /-- The residual of the n-th stair cell: its horizontal edges (`stairHorizontal`) minus i times the
 integrals of ρF along the vertical pieces {n + 1/2} × [h_n, h_(n+1)] and
 {n + 1/2} × [−h_(n+1), −h_n]. -/
@@ -2329,7 +2156,6 @@ def stairResidual (h : ℕ → ℝ) (F : ℂ → ℂ) (n : ℕ) : ℂ :=
       ∫ y in (-h (n + 1))..(-h n),
         cotKernel ((((n : ℝ) + 1 / 2 : ℝ) : ℂ) + (y : ℂ) * Complex.I) *
           F ((((n : ℝ) + 1 / 2 : ℝ) : ℂ) + (y : ℂ) * Complex.I))
-
 /-- D18. The cell identity of D8 for the n-th stair cell, n ≥ 1, with h_n > 0 and F complex
 differentiable on Re z > 0: F(n) = ∫ from n − 1/2 to n + 1/2 of F
 + (2πi)⁻¹ (H_n + i E(n + 1/2, h_n) − i E(n − 1/2, h_n)). -/
@@ -2352,7 +2178,6 @@ theorem stair_cell_identity {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F {z : 
   simp only [Int.cast_natCast] at key
   rw [key]
   simp only [rectBoundary, stairHorizontal, stairEdge, smul_eq_mul]
-
 /-- On the line x = n + 1/2, ρF is interval integrable in y over every interval, for F continuous
 on Re z > 0. -/
 private lemma intervalIntegrable_stair_vertical {F : ℂ → ℂ}
@@ -2386,7 +2211,6 @@ private lemma intervalIntegrable_stair_vertical {F : ℂ → ℂ}
     rw [hre]
     positivity
   exact hk.mul_continuousOn (hF.comp hγ.continuousOn hmaps)
-
 /-- D18. On the line x = n + 1/2 the side of height h_(n+1) is the side of height h_n plus the two
 vertical pieces {n + 1/2} × [h_n, h_(n+1)] and {n + 1/2} × [−h_(n+1), −h_n], for F continuous on
 Re z > 0. -/
@@ -2406,7 +2230,6 @@ theorem stairEdge_succ {F : ℂ → ℂ} (hF : ContinuousOn F {z : ℂ | 0 < z.r
       (hI (-h n) (h (n + 1))),
     ← intervalIntegral.integral_add_adjacent_intervals (hI (-h n) (h n)) (hI (h n) (h (n + 1)))]
   ring
-
 /-- D18. The telescoped cell sum. For F complex differentiable on Re z > 0, heights h_n > 0 for
 n ≥ 1 and N ≥ 1: ∑_{n=1}^N F(n) = ∫ from 1/2 to N + 1/2 of F
 + (2πi)⁻¹ (∑_{n=1}^{N−1} R_n + H_N + i E(N + 1/2, h_N) − i E(1/2, h_1)), with R_n =
@@ -2447,7 +2270,6 @@ theorem stair_telescope {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F {z : ℂ 
       ← intervalIntegral.integral_add_adjacent_intervals (hreal _ _ h1 h2) (hreal _ _ h2 h3)]
     simp only [stairResidual]
     ring
-
 /-- D18. The telescoped cell sum with every residual: for F complex differentiable on Re z > 0,
 heights h_n > 0 for n ≥ 1 and N ≥ 1, ∑_{n=1}^N F(n) = ∫ from 1/2 to N + 1/2 of F
 + (2πi)⁻¹ (∑_{n=1}^N R_n + i E(N + 1/2, h_(N+1)) − i E(1/2, h_1)). -/
@@ -2463,7 +2285,6 @@ theorem stair_telescope_residual {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F 
   rw [stair_telescope hF hh hN, hsum, stairEdge_succ hF.continuousOn h N]
   simp only [stairResidual]
   ring
-
 /-- D18 for Lemma 4.1. The telescoped cell sum for F_s(z) = p′(z) A(p(z)) e^(−s p(z)), with A the
 Gaussian convolution of g and p(z) = a z^(2/3), on the stair heights h_n = c(n − 1/2)^(2/3),
 c = 9π/(2a²), for every complex s and N ≥ 1. -/
@@ -2479,23 +2300,18 @@ theorem stairIntegrand_telescope {a : ℝ} (ha : 0 < a) {g : ℝ → ℂ} {C : �
           Complex.I * stairEdge (stairIntegrand a g s) (1 / 2) (stairHeight a 1)) :=
   stair_telescope (differentiableOn_stairIntegrand a hg hC s)
     (fun _ hn => stairHeight_pos ha hn) hN
-
 /-!
 # D19 · Holomorphic residual (Lemma 4.1, assembly)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. After the cells are summed (D18), the
 continuation of the quadrature error is built from the residual integrals R_n(s), the left edge
 E(1/2, h₁)(s) and the integral of A(u) e^(−su) over [0, p(1/2)]. The paper uses that these are
 holomorphic in s and that the residual series converges locally uniformly on
 Re s > 1 − 9π²/(2a³) (the summable majorant of D9), so its sum is holomorphic there.
-
 Notation as in D14, D15 and D18: F_s(z) = p′(z) A(p(z)) e^(−s p(z)) is `stairIntegrand a g s`,
 h_n = c(n − 1/2)^(2/3) is `stairHeight a n`, E(x, h) is `stairEdge`, H_n is `stairHorizontal` and
 R_n is `stairResidual`; ρ is `cotKernel`. The residual series is ∑_{n ≥ 1} R_n(s), written
 ∑' n, R_(n+1)(s) over n : ℕ.
-
 Proved here (unconditional; g a.e.-strongly measurable with ‖g(v)‖ ≤ C eᵛ where it occurs):
-
 * `hasDerivAt_integral_mul_exp`, `differentiable_integral_mul_exp`: if k is interval integrable on
   [α, β] and q is continuous on [α, β], then s ↦ ∫ from α to β of k(y) e^(−s q(y)) dy is entire,
   with derivative ∫ from α to β of k(y) e^(−s q(y)) (−q(y)) dy. On the unit ball about s₀ the
@@ -2522,13 +2338,10 @@ Proved here (unconditional; g a.e.-strongly measurable with ‖g(v)‖ ≤ C e�
 * `differentiableOn_tsum_stairResidual`: s ↦ ∑_{n ≥ 1} R_n(s) is holomorphic on
   Re s > 1 − 9π²/(2a³) (`Complex.differentiableOn_tsum_of_summable_norm` on the open disc of radius
   (Re s₀ − 1 + 9π²/(2a³))/2 about each s₀, whose closure lies in the half-plane).
-
 Nothing in the paper was contradicted or weakened.
-
 Not proved here: the identification on Re s > 1 by the substitution u = p(x) and the limit
 N → ∞ (D20), the telescoped continuation itself (D10) and Lemma 4.1 (D3).
 -/
-
 /-- D19. Differentiation under the integral sign for an exponential factor: if k is interval
 integrable on [α, β] and q is continuous on [α, β], then s ↦ ∫ from α to β of k(y) e^(−s q(y)) dy
 has complex derivative ∫ from α to β of k(y) (e^(−s₀ q(y)) · (−q(y))) dy at every s₀. -/
@@ -2575,20 +2388,17 @@ theorem hasDerivAt_integral_mul_exp {k q : ℝ → ℂ} {α β : ℝ}
     (hk.norm.mul_const _)
     (ae_of_all _ fun y _ s _ => ((hasDerivAt_mul_const (q y)).fun_neg.cexp).const_mul (k y))
   exact key.2
-
 /-- D19. If k is interval integrable on [α, β] and q is continuous on [α, β], then
 s ↦ ∫ from α to β of k(y) e^(−s q(y)) dy is entire. -/
 theorem differentiable_integral_mul_exp {k q : ℝ → ℂ} {α β : ℝ}
     (hk : IntervalIntegrable k volume α β) (hq : ContinuousOn q (Set.uIcc α β)) :
     Differentiable ℂ (fun s : ℂ => ∫ y in α..β, k y * Complex.exp (-(s * q y))) := fun s₀ =>
   (hasDerivAt_integral_mul_exp hk hq s₀).differentiableAt
-
 /-- D19. The dependence of F_s on s is the factor e^(−s p(z)): F_s(z) = F_0(z) e^(−s p(z)). -/
 theorem stairIntegrand_eq_mul_exp (a : ℝ) (g : ℝ → ℂ) (s z : ℂ) :
     stairIntegrand a g s z =
       stairIntegrand a g 0 z * Complex.exp (-(s * samplePhase a z)) := by
   simp only [stairIntegrand, zero_mul, neg_zero, Complex.exp_zero, mul_one]
-
 /-- Along a continuous path γ in Re z > 0 on which ρF_0 is interval integrable,
 s ↦ ∫ ρ(γ(y)) F_s(γ(y)) dy is entire. -/
 private lemma differentiable_integral_cotKernel_stair (a : ℝ) {g : ℝ → ℂ} {γ : ℝ → ℂ}
@@ -2608,7 +2418,6 @@ private lemma differentiable_integral_cotKernel_stair (a : ℝ) {g : ℝ → ℂ
     simp only [stairIntegrand_eq_mul_exp a g s (γ y), mul_assoc]
   rw [e]
   exact h
-
 /-- On the line x = n + 1/2, s ↦ ∫ from α to β of ρF_s(n + 1/2 + iy) dy is entire. -/
 private lemma differentiable_stair_vertical (a : ℝ) {g : ℝ → ℂ} {C : ℝ}
     (hg : AEStronglyMeasurable g) (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) (n : ℕ) (α β : ℝ) :
@@ -2625,7 +2434,6 @@ private lemma differentiable_stair_vertical (a : ℝ) {g : ℝ → ℂ} {C : ℝ
     simp
   rw [hre]
   positivity
-
 /-- On a horizontal line Im z = c ≠ 0, ρF is interval integrable in x over [n − 1/2, n + 1/2]
 for n ≥ 1 and F continuous on Re z > 0. -/
 private lemma intervalIntegrable_stair_horizontal {F : ℂ → ℂ}
@@ -2656,14 +2464,12 @@ private lemma intervalIntegrable_stair_horizontal {F : ℂ → ℂ}
     rw [Set.uIcc_of_le hle] at hx
     linarith [hx.1]
   exact hk.mul_continuousOn (hF.comp hγ.continuousOn hmaps)
-
 /-- D19. For every natural n and real h, the vertical side E(n + 1/2, h)(s) =
 ∫ from −h to h of ρF_s(n + 1/2 + iy) dy is an entire function of s. -/
 theorem differentiable_stairEdge (a : ℝ) {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMeasurable g)
     (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) (n : ℕ) (h : ℝ) :
     Differentiable ℂ (fun s : ℂ => stairEdge (stairIntegrand a g s) ((n : ℝ) + 1 / 2) h) :=
   differentiable_stair_vertical a hg hC n (-h) h
-
 /-- D19. The left edge E(1/2, h)(s) = ∫ from −h to h of ρF_s(1/2 + iy) dy is an entire function
 of s, for every real h (in Lemma 4.1, h = h₁). -/
 theorem differentiable_stairEdge_left (a : ℝ) {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMeasurable g)
@@ -2672,7 +2478,6 @@ theorem differentiable_stairEdge_left (a : ℝ) {g : ℝ → ℂ} {C : ℝ} (hg 
   have e : ((0 : ℕ) : ℝ) + 1 / 2 = 1 / 2 := by norm_num
   have key := differentiable_stairEdge a hg hC 0 h
   rwa [e] at key
-
 /-- D19. For n ≥ 1 and h_n ≠ 0, the horizontal edges H_n(s) of the n-th stair cell form an entire
 function of s. -/
 theorem differentiable_stairHorizontal (a : ℝ) {g : ℝ → ℂ} {C : ℝ}
@@ -2696,7 +2501,6 @@ theorem differentiable_stairHorizontal (a : ℝ) {g : ℝ → ℂ} {C : ℝ}
     rw [Set.uIcc_of_le hle] at hx
     linarith [hx.1]
   exact (edge (-h n) (neg_ne_zero.2 hh)).fun_sub (edge (h n) hh)
-
 /-- D19. For n ≥ 1 and h_n ≠ 0, the residual R_n(s) of the n-th stair cell (its horizontal edges
 minus i times the two vertical pieces at n + 1/2) is an entire function of s. -/
 theorem differentiable_stairResidual (a : ℝ) {g : ℝ → ℂ} {C : ℝ}
@@ -2706,7 +2510,6 @@ theorem differentiable_stairResidual (a : ℝ) {g : ℝ → ℂ} {C : ℝ}
   (differentiable_stairHorizontal a hg hC h hn hh).fun_sub
     (((differentiable_stair_vertical a hg hC n (h n) (h (n + 1))).fun_add
       (differentiable_stair_vertical a hg hC n (-h (n + 1)) (-h n))).const_mul Complex.I)
-
 /-- D19. For all real α and β, s ↦ ∫ from α to β of A(u) e^(−su) du is entire, where A is the
 Gaussian convolution of g (D7). With α = 0 and β = a (1/2)^(2/3) = p(1/2) this is the integral
 over [0, p(1/2)] in Lemma 4.1. -/
@@ -2718,7 +2521,6 @@ theorem differentiable_integral_gaussConv_mul_exp {g : ℝ → ℂ} {C : ℝ}
   exact differentiable_integral_mul_exp (k := fun u : ℝ => gaussConv g (u : ℂ))
     (q := fun u : ℝ => (u : ℂ)) (hA.intervalIntegrable α β)
     Complex.continuous_ofReal.continuousOn
-
 /-- ‖b − t − i(v + w)‖ ≤ 4M when each of b, t, v, w has norm at most M. -/
 private lemma norm_residual_le {b t v w : ℂ} {M : ℝ} (hb : ‖b‖ ≤ M) (ht : ‖t‖ ≤ M)
     (hv : ‖v‖ ≤ M) (hw : ‖w‖ ≤ M) : ‖b - t - Complex.I * (v + w)‖ ≤ 4 * M := by
@@ -2728,7 +2530,6 @@ private lemma norm_residual_le {b t v w : ℂ} {M : ℝ} (hb : ‖b‖ ≤ M) (h
     exact norm_add_le _ _
   have h3 := norm_sub_le (b - t) (Complex.I * (v + w))
   linarith
-
 /-- D19. Summable majorant for the residuals on compact sets: for a > 0 and a compact subset S of
 the half-plane Re s > 1 − 9π²/(2a³) there are M_n ≥ 0 with ∑ M_n < ∞ such that
 ‖R_n(s)‖ ≤ M_n for every s ∈ S and n ≥ 1 (heights h_n = c(n − 1/2)^(2/3)). -/
@@ -2746,7 +2547,6 @@ theorem stairResidual_compact_majorant {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ
   have ht := hH (stairHeight a n) (abs_of_pos hpos)
   simp only [stairResidual, stairHorizontal]
   exact norm_residual_le hb ht hV1 hV2
-
 /-- D19. For a > 0 and Re s > 1 − 9π²/(2a³) the residual series converges absolutely:
 ∑_{n ≥ 1} ‖R_n(s)‖ < ∞. -/
 theorem summable_stairResidual {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -2757,7 +2557,6 @@ theorem summable_stairResidual {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
     (fun t ht => by rw [Set.mem_singleton_iff.1 ht]; exact hs)
   exact Summable.of_nonneg_of_le (fun n => norm_nonneg _)
     (fun n => hM s (Set.mem_singleton s) (n + 1) (by omega)) ((summable_nat_add_iff 1).2 hMs)
-
 /-- D19. Locally uniform convergence: for a > 0 and a compact subset S of the half-plane
 Re s > 1 − 9π²/(2a³), the partial sums ∑_{n < N} R_(n+1)(s) converge to ∑_{n ≥ 1} R_n(s)
 uniformly on S. -/
@@ -2773,7 +2572,6 @@ theorem tendstoUniformlyOn_stairResidual {a C : ℝ} (ha : 0 < a) {g : ℝ → �
   exact tendstoUniformlyOn_tsum_nat
     (f := fun (n : ℕ) (s : ℂ) => stairResidual (stairHeight a) (stairIntegrand a g s) (n + 1))
     ((summable_nat_add_iff 1).2 hMs) (fun n s hs => hM s hs (n + 1) (by omega))
-
 /-- D19. The residual series is holomorphic: for a > 0, s ↦ ∑_{n ≥ 1} R_n(s) is complex
 differentiable on the half-plane Re s > 1 − 9π²/(2a³). -/
 theorem differentiableOn_tsum_stairResidual {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -2804,25 +2602,20 @@ theorem differentiableOn_tsum_stairResidual {a C : ℝ} (ha : 0 < a) {g : ℝ �
       Metric.isOpen_ball
       (fun n s hs => hM s (Metric.ball_subset_closedBall hs) (n + 1) (by omega))
   exact (hD.differentiableAt (Metric.ball_mem_nhds s₀ hr0)).differentiableWithinAt
-
 /-!
 # D20 · Real-axis identification (Lemma 4.1, assembly)
-
 Source: arXiv:2612.25953v1, Section 4, proof of Lemma 4.1. For Re s > 1 the sampled sum
 ∑ wₙ A(uₙ) e^(−s uₙ), with uₙ = a n^(2/3) and wₙ = (2a/3) n^(−1/3), and the integral
 ∫₀^∞ A(u) e^(−su) du both converge. The paper identifies their difference with the contour
 expression: on the real axis F_s(x) = p′(x) A(p(x)) e^(−s p(x)), so the substitution u = p(x)
 turns ∫ F_s along [1/2, N + 1/2] into ∫ A(u) e^(−su) du along [p(1/2), p(N + 1/2)], and the
 contour terms are controlled as N → ∞.
-
 Notation as in D14, D15, D18 and D19: F_s(z) = p′(z) A(p(z)) e^(−s p(z)) is
 `stairIntegrand a g s`, A is `gaussConv g`, p(z) = a z^(2/3), h_n = c(n − 1/2)^(2/3) is
 `stairHeight a n`, E(x, h) is `stairEdge` and R_n is `stairResidual`; the residual series
 ∑_{n ≥ 1} R_n(s) is written ∑' n, R_(n+1)(s) over n : ℕ, and ∫₀^∞ is the Lebesgue integral over
 (0, ∞) (`Set.Ioi 0`).
-
 Proved here (unconditional; g a.e.-strongly measurable with ‖g(v)‖ ≤ C eᵛ where it occurs):
-
 * `stairIntegrand_ofReal`, `stairIntegrand_natCast`: for real x ≥ 0,
   F_s(x) = (2a/3) x^(−1/3) A(a x^(2/3)) e^(−s a x^(2/3)); at x = n this is wₙ A(uₙ) e^(−s uₙ).
 * `integral_stairIntegrand_eq`: for α, β > 0 and every complex s, the substitution u = a x^(2/3)
@@ -2843,21 +2636,17 @@ Proved here (unconditional; g a.e.-strongly measurable with ‖g(v)‖ ≤ C e�
 * `quadrature_error_eq_stair`: hence for a > 0 and Re s > 1
   ∑ wₙ A(uₙ) e^(−s uₙ) − ∫₀^∞ A(u) e^(−su) du
     = (2πi)⁻¹ (∑_{n ≥ 1} R_n(s) − i E(1/2, h₁)(s)) − ∫ from 0 to p(1/2) of A(u) e^(−su) du.
-
 The paper lets the horizontal edge of the last cell go to 0; Lean uses the equivalent form of D18
 with every residual R_1, …, R_N and the right edge of height h_(N+1), so only the vertical pieces
 and the right edge of height h_N need to vanish. Nothing in the paper was contradicted or weakened.
-
 Not proved here: the telescoped continuation itself (D10: the right-hand side above is holomorphic
 on Re s > 1 − 9π²/(2a³), which follows from D19) and Lemma 4.1 (D3).
 -/
-
 /-- ∑_{n=1}^N f(n) = ∑_{n<N} f(n + 1) for complex-valued f. -/
 private lemma stair_sum_Icc_eq_range (f : ℕ → ℂ) (N : ℕ) :
     ∑ n ∈ Finset.Icc 1 N, f n = ∑ n ∈ Finset.range N, f (n + 1) := by
   rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
   exact Finset.sum_congr rfl fun n _ => by rw [add_comm]
-
 /-- u ↦ A(u) e^(−su) is continuous on the real line. -/
 private lemma continuous_gaussConv_mul_exp {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMeasurable g)
     (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) (s : ℂ) :
@@ -2866,14 +2655,12 @@ private lemma continuous_gaussConv_mul_exp {g : ℝ → ℂ} {C : ℝ} (hg : AES
     (differentiable_gaussConv hg hC).continuous.comp Complex.continuous_ofReal
   have hE : Continuous fun u : ℝ => Complex.exp (-(s * (u : ℂ))) := by fun_prop
   exact hA.mul hE
-
 /-- D20. On the real axis, for x ≥ 0: F_s(x) = (2a/3) x^(−1/3) A(a x^(2/3)) e^(−s a x^(2/3)). -/
 theorem stairIntegrand_ofReal (a : ℝ) (g : ℝ → ℂ) (s : ℂ) {x : ℝ} (hx : 0 ≤ x) :
     stairIntegrand a g s x =
       ((2 * a / 3 * x ^ (-(1 / 3) : ℝ) : ℝ) : ℂ) * gaussConv g ((a * x ^ (2 / 3 : ℝ) : ℝ) : ℂ) *
         Complex.exp (-(s * ((a * x ^ (2 / 3 : ℝ) : ℝ) : ℂ))) := by
   rw [stairIntegrand, samplePhase_ofReal a hx, samplePhaseDeriv_ofReal a hx]
-
 /-- D20. At a natural number n, F_s(n) = wₙ A(uₙ) e^(−s uₙ) with uₙ = a n^(2/3) and
 wₙ = (2a/3) n^(−1/3). -/
 theorem stairIntegrand_natCast (a : ℝ) (g : ℝ → ℂ) (s : ℂ) (n : ℕ) :
@@ -2882,7 +2669,6 @@ theorem stairIntegrand_natCast (a : ℝ) (g : ℝ → ℂ) (s : ℂ) (n : ℕ) :
         gaussConv g ((a * (n : ℝ) ^ (2 / 3 : ℝ) : ℝ) : ℂ) *
         Complex.exp (-(s * ((a * (n : ℝ) ^ (2 / 3 : ℝ) : ℝ) : ℂ))) := by
   rw [← stairIntegrand_ofReal a g s (Nat.cast_nonneg n), Complex.ofReal_natCast]
-
 /-- D20. The substitution u = p(x) = a x^(2/3) on the real axis: for α, β > 0 and every complex s,
 ∫ from α to β of F_s(x) dx = ∫ from a α^(2/3) to a β^(2/3) of A(u) e^(−su) du. -/
 theorem integral_stairIntegrand_eq (a : ℝ) {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMeasurable g)
@@ -2913,7 +2699,6 @@ theorem integral_stairIntegrand_eq (a : ℝ) {g : ℝ → ℂ} {C : ℝ} (hg : A
   rw [stairIntegrand_ofReal a g s (hpos x hx).le]
   simp only [Complex.real_smul]
   ring
-
 /-- D20. For Re s > 1 and every real α, u ↦ A(u) e^(−su) is integrable on (α, ∞):
 ‖A(u) e^(−su)‖ ≤ C e^(1/2) e^(−(Re s − 1)u) by D7. -/
 theorem integrableOn_gaussConv_mul_exp {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMeasurable g)
@@ -2936,7 +2721,6 @@ theorem integrableOn_gaussConv_mul_exp {g : ℝ → ℂ} {C : ℝ} (hg : AEStron
         rw [mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
         congr 2
         ring
-
 /-- D20. For a > 0 and Re s > 1 the samples converge absolutely: ∑_{n ≥ 1} ‖F_s(n)‖ < ∞. -/
 theorem summable_norm_stairIntegrand_nat {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
     (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) {s : ℂ} (hs : 1 < s.re) :
@@ -2965,7 +2749,6 @@ theorem summable_norm_stairIntegrand_nat {a C : ℝ} (ha : 0 < a) {g : ℝ → �
   show ‖stairIntegrand a g s ((n + 1 : ℕ) : ℂ)‖ ≤
     K * Real.exp (-(a * (s.re - 1) / 2 * (((n + 1 : ℕ) : ℝ) - 1 / 2) ^ (2 / 3 : ℝ)))
   exact h1.trans (h2.trans (mul_le_mul_of_nonneg_left h4 hK))
-
 /-- D20. For a > 0 and Re s > 1 the partial sums ∑_{n=1}^N F_s(n) converge to
 ∫₀^∞ A(u) e^(−su) du + (2πi)⁻¹ (∑_{n ≥ 1} R_n(s) − i E(1/2, h₁)(s)) − ∫ from 0 to p(1/2) of
 A(u) e^(−su) du, with p(1/2) = a (1/2)^(2/3): the telescoped cell sum of D18 with N → ∞. -/
@@ -3042,7 +2825,6 @@ theorem tendsto_sum_stairIntegrand {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
       (hGc.intervalIntegrable 0 (a * ((N : ℝ) + 1 / 2) ^ (2 / 3 : ℝ)))
       (hGc.intervalIntegrable 0 (a * (1 / 2 : ℝ) ^ (2 / 3 : ℝ)))]
   ring
-
 /-- D20. For a > 0 and Re s > 1 the series ∑_{n ≥ 1} wₙ A(uₙ) e^(−s uₙ), with uₙ = a n^(2/3) and
 wₙ = (2a/3) n^(−1/3), converges absolutely, with sum ∫₀^∞ A(u) e^(−su) du
 + (2πi)⁻¹ (∑_{n ≥ 1} R_n(s) − i E(1/2, h₁)(s)) − ∫ from 0 to p(1/2) of A(u) e^(−su) du. -/
@@ -3067,7 +2849,6 @@ theorem hasSum_quadrature_stair {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
   convert h using 1
   funext n
   exact (stairIntegrand_natCast a g s (n + 1)).symm
-
 /-- D20. The real-axis identification of Lemma 4.1: for a > 0 and Re s > 1,
 ∑_{n ≥ 1} wₙ A(uₙ) e^(−s uₙ) − ∫₀^∞ A(u) e^(−su) du
 = (2πi)⁻¹ (∑_{n ≥ 1} R_n(s) − i E(1/2, h₁)(s)) − ∫ from 0 to p(1/2) of A(u) e^(−su) du,
@@ -3084,23 +2865,18 @@ theorem quadrature_error_eq_stair {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
       ∫ u in (0 : ℝ)..(a * (1 / 2 : ℝ) ^ (2 / 3 : ℝ)), gaussConv g u * Complex.exp (-(s * u)) := by
   rw [(hasSum_quadrature_stair ha hg hC hs).tsum_eq]
   ring
-
 /-!
 # D10 · Telescoped continuation and D3 · Lemma 4.1 (holomorphic quadrature)
-
 Source: arXiv:2612.25953v1, Section 4, Lemma 4.1 and its proof. For measurable g with
 |g(v)| ≤ C eᵛ, A its Gaussian convolution, a > 0, uₙ = a n^(2/3) and wₙ = (2a/3) n^(−1/3), the
 quadrature error ∑_{n ≥ 1} wₙ A(uₙ) e^(−s uₙ) − ∫₀^∞ A(u) e^(−su) du, initially defined for
 Re s > 1, extends holomorphically to Re s > 1 − 9π²/(2a³).
-
 Notation: `quadratureError a g s` is the quadrature error, with the series written as
 ∑' n : ℕ over the terms with index n + 1 and ∫₀^∞ the Lebesgue integral over (0, ∞).
 `quadratureContinuation a g s` is the contour expression
 (2πi)⁻¹ (∑_{n ≥ 1} R_n(s) − i E(1/2, h₁)(s)) − ∫ from 0 to p(1/2) of A(u) e^(−su) du of D18–D20,
 with p(1/2) = a (1/2)^(2/3).
-
 Proved here (unconditional; g a.e.-strongly measurable, which holds for measurable g):
-
 * `differentiableOn_quadratureContinuation` (D10): for a > 0 the contour expression is
   holomorphic on Re s > 1 − 9π²/(2a³): the residual series by D19
   (`differentiableOn_tsum_stairResidual`), the left edge and the integral over [0, p(1/2)] are
@@ -3115,14 +2891,11 @@ Proved here (unconditional; g a.e.-strongly measurable, which holds for measurab
   for Re s > 1 the series converges absolutely and the integral converges absolutely.
 * `lemma_4_1_unique`: such a G is unique on the half-plane (the identity theorem; the half-plane
   is connected and contains the open set Re s > 1).
-
 The paper integrates once around the curved region between x ± i c x^(2/3); the proof here uses
 the staircase of rectangles inside it (D9, D18). Nothing in the paper was contradicted or
 weakened.
-
 Not proved here: the application to g(v) = V(eᵛ) in Theorem 4.3 (D4).
 -/
-
 /-- The sampled quadrature error of Lemma 4.1: ∑_{n ≥ 1} wₙ A(uₙ) e^(−s uₙ) − ∫₀^∞ A(u) e^(−su) du,
 with uₙ = a n^(2/3), wₙ = (2a/3) n^(−1/3) and A the Gaussian convolution of g. -/
 def quadratureError (a : ℝ) (g : ℝ → ℂ) (s : ℂ) : ℂ :=
@@ -3130,7 +2903,6 @@ def quadratureError (a : ℝ) (g : ℝ → ℂ) (s : ℂ) : ℂ :=
       gaussConv g ((a * ((n + 1 : ℕ) : ℝ) ^ (2 / 3 : ℝ) : ℝ) : ℂ) *
       Complex.exp (-(s * ((a * ((n + 1 : ℕ) : ℝ) ^ (2 / 3 : ℝ) : ℝ) : ℂ)))) -
     ∫ u in Set.Ioi (0 : ℝ), gaussConv g u * Complex.exp (-(s * u))
-
 /-- The continuation of Lemma 4.1 by the telescoped contour:
 (2πi)⁻¹ (∑_{n ≥ 1} R_n(s) − i E(1/2, h₁)(s)) − ∫ from 0 to p(1/2) of A(u) e^(−su) du. -/
 def quadratureContinuation (a : ℝ) (g : ℝ → ℂ) (s : ℂ) : ℂ :=
@@ -3138,7 +2910,6 @@ def quadratureContinuation (a : ℝ) (g : ℝ → ℂ) (s : ℂ) : ℂ :=
       (∑' n : ℕ, stairResidual (stairHeight a) (stairIntegrand a g s) (n + 1) -
         Complex.I * stairEdge (stairIntegrand a g s) (1 / 2) (stairHeight a 1)) -
     ∫ u in (0 : ℝ)..(a * (1 / 2 : ℝ) ^ (2 / 3 : ℝ)), gaussConv g u * Complex.exp (-(s * u))
-
 /-- D10. For a > 0 the telescoped contour expression is holomorphic on
 Re s > 1 − 9π²/(2a³). -/
 theorem differentiableOn_quadratureContinuation {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -3152,13 +2923,11 @@ theorem differentiableOn_quadratureContinuation {a C : ℝ} (ha : 0 < a) {g : �
     (a * (1 / 2 : ℝ) ^ (2 / 3 : ℝ))).differentiableOn
     (s := {s : ℂ | 1 - 9 * Real.pi ^ 2 / (2 * a ^ 3) < s.re})
   exact ((h1.fun_sub h2).const_mul (2 * Real.pi * Complex.I)⁻¹).fun_sub h3
-
 /-- D10. For a > 0 and Re s > 1 the quadrature error equals the telescoped contour expression. -/
 theorem quadratureError_eq_continuation {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
     (hg : AEStronglyMeasurable g) (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) {s : ℂ}
     (hs : 1 < s.re) : quadratureError a g s = quadratureContinuation a g s :=
   quadrature_error_eq_stair ha hg hC hs
-
 /-- D10. The telescoped continuation: for a > 0 the contour expression is holomorphic on
 Re s > 1 − 9π²/(2a³) and equals the quadrature error on Re s > 1. -/
 theorem telescoped_continuation {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -3168,7 +2937,6 @@ theorem telescoped_continuation {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
       ∀ s : ℂ, 1 < s.re → quadratureContinuation a g s = quadratureError a g s :=
   ⟨differentiableOn_quadratureContinuation ha hg hC,
     fun _ hs => (quadratureError_eq_continuation ha hg hC hs).symm⟩
-
 /-- D3. For a > 0 and Re s > 1 the sampled series ∑_{n ≥ 1} wₙ A(uₙ) e^(−s uₙ) converges
 absolutely. -/
 theorem summable_quadrature {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
@@ -3178,13 +2946,11 @@ theorem summable_quadrature {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ}
         Complex.exp (-(s * ((a * ((n + 1 : ℕ) : ℝ) ^ (2 / 3 : ℝ) : ℝ) : ℂ)))‖ := by
   refine (summable_norm_stairIntegrand_nat ha hC hs).congr fun n => ?_
   rw [stairIntegrand_natCast]
-
 /-- D3. For Re s > 1, u ↦ A(u) e^(−su) is integrable on (0, ∞). -/
 theorem integrableOn_quadrature {g : ℝ → ℂ} {C : ℝ} (hg : AEStronglyMeasurable g)
     (hC : ∀ v, ‖g v‖ ≤ C * Real.exp v) {s : ℂ} (hs : 1 < s.re) :
     IntegrableOn (fun u : ℝ => gaussConv g u * Complex.exp (-(s * u))) (Set.Ioi 0) :=
   integrableOn_gaussConv_mul_exp hg hC hs 0
-
 /-- D3, Lemma 4.1 (holomorphic quadrature). Let g be a.e.-strongly measurable with
 ‖g(v)‖ ≤ C eᵛ, A its Gaussian convolution and a > 0. For Re s > 1 the series
 ∑_{n ≥ 1} wₙ A(uₙ) e^(−s uₙ) (uₙ = a n^(2/3), wₙ = (2a/3) n^(−1/3)) converges absolutely and
@@ -3202,7 +2968,6 @@ theorem lemma_4_1 {a C : ℝ} (ha : 0 < a) {g : ℝ → ℂ} (hg : AEStronglyMea
   ⟨fun _ hs => ⟨summable_quadrature ha hC hs, integrableOn_quadrature hg hC hs⟩,
     quadratureContinuation a g, (telescoped_continuation ha hg hC).1,
     (telescoped_continuation ha hg hC).2⟩
-
 /-- D3. The continuation in Lemma 4.1 is unique: two functions holomorphic on
 Re s > 1 − 9π²/(2a³) that agree with the quadrature error on Re s > 1 agree on the whole
 half-plane. -/
@@ -3231,6 +2996,5 @@ theorem lemma_4_1_unique {a : ℝ} {g : ℝ → ℂ} {G₁ G₂ : ℂ → ℂ}
     rw [e₁ s hs, e₂ s hs]
   exact (h₁.analyticOnNhd hopen).eqOn_of_preconnected_of_eventuallyEq
     (h₂.analyticOnNhd hopen) hconv.isPreconnected h2 hfreq
-
 end
 end Farey

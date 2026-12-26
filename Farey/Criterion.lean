@@ -1,23 +1,26 @@
-import Farey.Subpower
+module
+
+public import Farey.Subpower
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 
+@[expose] public section
+
+public import Farey.Subpower
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.NumberTheory.LSeries.Nonvanishing
 /-!
 # The deduction in Corollary 4.4, conditional on Theorem 4.3
-
 The zero set uses Mathlib's exclusions in `RiemannHypothesis`. The exponent
 identity and its boundedness are inputs. No estimate for the sampled values
 is assumed implicitly.
 -/
-
 namespace Farey
 open Filter
 noncomputable section
-
 /-- Real parts of the nontrivial zeros in the statement of Mathlib's RH. -/
 def zeroRealParts : Set ℝ :=
   {x | ∃ s : ℂ, riemannZeta s = 0 ∧ (¬ ∃ n : ℕ, s = -2 * (n + 1)) ∧ s ≠ 1 ∧ s.re = x}
-
 /-- The completed functional equation reflects a zero to the right if its real
 part is strictly less than one half. The gamma factor excludes the trivial zeros. -/
 theorem reflect_zero_left {x : ℝ} (hx : x ∈ zeroRealParts) (hl : x < 1 / 2) :
@@ -43,7 +46,6 @@ theorem reflect_zero_left {x : ℝ} (hx : x ∈ zeroRealParts) (hl : x < 1 / 2) 
     simp at hr
     linarith [Nat.cast_nonneg (α := ℝ) n]
   · exact fun he => hs0 (by linear_combination -he)
-
 /-- A bound on the rightmost zero suffices for both sides of the critical line. -/
 theorem rh_iff_zero_upper_bound :
     RiemannHypothesis ↔ (1 / 2 : ℝ) ∈ upperBounds zeroRealParts := by
@@ -56,21 +58,17 @@ theorem rh_iff_zero_upper_bound :
     refine le_antisymm (h hx) (le_of_not_gt fun hl => ?_)
     have hr : 1 - s.re ≤ 1 / 2 := h (reflect_zero_left hx hl)
     linarith
-
 /-- The paper indexes samples from 1. Repeat the first scale at the unused
 index 0 so that the denominator in D5 is positive at every natural number. -/
 def sampleScale (a : ℝ) (n : ℕ) : ℝ :=
   Real.exp (a * ((max n 1 : ℕ) : ℝ) ^ (2 / 3 : ℝ))
-
 theorem sampleScale_eq {n : ℕ} (hn : 1 ≤ n) (a : ℝ) :
     sampleScale a n = Real.exp (a * (n : ℝ) ^ (2 / 3 : ℝ)) := by
   simp only [sampleScale, max_eq_left hn]
-
 theorem one_lt_sampleScale {a : ℝ} (ha : 0 < a) (n : ℕ) :
     1 < sampleScale a n := by
   have hn : 0 < (max n 1 : ℕ) := lt_of_lt_of_le Nat.zero_lt_one (le_max_right _ _)
   exact Real.one_lt_exp_iff.mpr (mul_pos ha (Real.rpow_pos_of_pos (by exact_mod_cast hn) _))
-
 theorem tendsto_sampleScale {a : ℝ} (ha : 0 < a) :
     Tendsto (sampleScale a) atTop atTop := by
   have ht : Tendsto (fun n : ℕ => Real.exp (a * (n : ℝ) ^ (2 / 3 : ℝ))) atTop atTop :=
@@ -79,7 +77,6 @@ theorem tendsto_sampleScale {a : ℝ} (ha : 0 < a) :
   apply ht.congr'
   filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
   exact (sampleScale_eq hn a).symm
-
 /-- Apply D5 to the actual scale. D4 must still supply the last two hypotheses
 for the paper's sequence `J n = J_K(Xₙ)`. -/
 theorem rh_iff_subpower_of_exact_exponent (J : ℕ → ℝ) {a θ : ℝ} (ha : 0 < a)
@@ -99,14 +96,12 @@ theorem rh_iff_subpower_of_exact_exponent (J : ℕ → ℝ) {a θ : ℝ} (ha : 0
   · intro h x hx
     have hle : x ≤ θ := hθ.1 hx
     linarith
-
 theorem zeroRealParts_lub (hne : zeroRealParts.Nonempty) :
     IsLUB zeroRealParts (sSup zeroRealParts) := by
   refine isLUB_csSup hne ?_
   refine ⟨1, ?_⟩
   rintro _ ⟨s, hz, _, _, rfl⟩
   exact le_of_not_gt (fun h => riemannZeta_ne_zero_of_one_le_re h.le hz)
-
 /-- Conditional Corollary 4.4 for Mathlib's RH. Eventual boundedness
 and the exact exponent must still be supplied. For an empty zero set the
 real supremum defaults to zero, contradicting the nonnegative limsup. -/
@@ -127,7 +122,6 @@ theorem rh_iff_sparse_of_exact_exponent
     rw [hexp, Set.not_nonempty_iff_eq_empty.mp hempty, Real.sSup_empty] at hl
     norm_num at hl
   exact rh_iff_subpower_of_exact_exponent J ha (zeroRealParts_lub hne) hb hexp
-
 /-- Conditional on the sampled exponent formula, failure of RH forces
 violations arbitrarily far out with one fixed positive exponent. -/
 theorem frequent_violations_of_not_rh
@@ -151,6 +145,5 @@ theorem frequent_violations_of_not_rh
     (fun n => Real.rpow_pos_of_pos (lt_trans zero_lt_one (one_lt_sampleScale ha n)) ε) N C
   intro n hn
   exact le_of_not_gt (fun hlt => htail ⟨n, hn, hlt⟩)
-
 end
 end Farey

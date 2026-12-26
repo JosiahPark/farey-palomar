@@ -1,9 +1,14 @@
-import Farey.DyadicSaving
+module
+
+public import Farey.DyadicSaving
 import Farey.WideRegion
 
+@[expose] public section
+
+public import Farey.DyadicSaving
+import Farey.WideRegion
 /-!
 # H7 and H8 · Growth of ζ near Re s = 1 and unconditional Mertens decay
-
 * `abel_bound`: summation by parts. If w is nonnegative and nonincreasing on 0, …, L − 1 and every
   partial sum |∑_{i<k} a(i)| (k ≤ L) is at most B, then |∑_{i<L} w(i) a(i)| ≤ w(0) B.
 * `norm_block_le`: on a block N < n ≤ R ≤ 2N with |t|^ε ≤ N ≤ |t|, H6 and summation by parts give
@@ -14,12 +19,9 @@ import Farey.WideRegion
 * `mertensDecay` (H8): `MertensDecay` holds unconditionally, from H7 and
   `mertensDecay_of_wideRegion` (H2, H3).
 -/
-
 namespace Farey
 noncomputable section
-
 open Finset Real
-
 /-- Summation by parts: |∑_{i<L} w(i) a(i)| ≤ w(0) B for w ≥ 0 nonincreasing and partial sums of
 a bounded by B. -/
 theorem abel_bound (w : ℕ → ℝ) (a : ℕ → ℂ) (L : ℕ) (hw : ∀ i, 0 ≤ w i)
@@ -59,7 +61,6 @@ theorem abel_bound (w : ℕ → ℝ) (a : ℕ → ℂ) (L : ℕ) (hw : ∀ i, 0 
         norm_sub_le _ _
     _ ≤ w (L - 1) * B + (w 0 - w (L - 1)) * B := add_le_add h1 h2
     _ = w 0 * B := by ring
-
 /-- ∑_{N<n≤R} f(n) = ∑_{m<R−N} f(N + 1 + m). -/
 theorem sum_Ioc_eq_sum_range_shift (f : ℕ → ℂ) (N R : ℕ) :
     ∑ n ∈ Ioc N R, f n = ∑ m ∈ range (R - N), f (N + 1 + m) := by
@@ -68,12 +69,10 @@ theorem sum_Ioc_eq_sum_range_shift (f : ℕ → ℂ) (N R : ℕ) :
     simp only [Finset.mem_Ioc, Finset.mem_Ico]
     omega
   rw [hI, Finset.sum_Ico_eq_sum_range, show R + 1 - (N + 1) = R - N by omega]
-
 private lemma rpow_neg_anti {x y σ : ℝ} (hx : 0 < x) (hxy : x ≤ y) (hσ : 0 ≤ σ) :
     y ^ (-σ) ≤ x ^ (-σ) := by
   rw [Real.rpow_neg (by linarith), Real.rpow_neg hx.le]
   exact inv_anti₀ (Real.rpow_pos_of_pos hx σ) (Real.rpow_le_rpow hx.le hxy hσ)
-
 /-- n^(−σ−it) = n^(−σ) n^(−it) for n ≥ 1. -/
 private lemma natCast_cpow_split {n : ℕ} (hn : 0 < n) (σ t : ℝ) :
     (n : ℂ) ^ (-((σ : ℂ) + (t : ℂ) * Complex.I)) =
@@ -82,7 +81,6 @@ private lemma natCast_cpow_split {n : ℕ} (hn : 0 < n) (σ t : ℝ) :
   rw [neg_add, Complex.cpow_add _ _ hn0, Complex.ofReal_cpow (Nat.cast_nonneg n)]
   push_cast
   rfl
-
 /-- A block N < n ≤ R ≤ 2N with |t|^ε ≤ N ≤ |t|: H6 and summation by parts give
 |∑ n^(−σ−it)| ≤ N^(−σ) · C N^(1−δ). -/
 theorem norm_block_le {ε δ C : ℝ}
@@ -121,7 +119,6 @@ theorem norm_block_le {ε δ C : ℝ}
     simp only [hw]
     exact rpow_neg_anti hN0 (by push_cast; linarith) hσ
   exact mul_le_mul_of_nonneg_right hw00 (by positivity)
-
 /-- The terms n ≤ M: |∑_{1≤n≤M} n^(−σ−it)| ≤ M^θ (1 + log M) for σ ≥ 1 − θ, 0 < θ ≤ 1. -/
 theorem norm_short_sum_le {θ σ t : ℝ} (hθ : 0 < θ) (hσ : 1 - θ ≤ σ) (M : ℕ) :
     ‖∑ n ∈ Icc 1 M, (n : ℂ) ^ (-((σ : ℂ) + (t : ℂ) * Complex.I))‖ ≤
@@ -151,7 +148,6 @@ theorem norm_short_sum_le {θ σ t : ℝ} (hθ : 0 < θ) (hσ : 1 - θ ≤ σ) (
   rw [harmonic_eq_sum_Icc] at hh
   push_cast at hh
   exact hh
-
 /-- H7: `SmallGrowthNearOne`. For every ε > 0 there are θ in (0, 1/2] and C ≥ 1 with
 |ζ(σ + it)| ≤ C |t|^(εθ) for σ ≥ 1 − θ and |t| ≥ 3. -/
 theorem smallGrowthNearOne : SmallGrowthNearOne := by
@@ -352,11 +348,9 @@ theorem smallGrowthNearOne : SmallGrowthNearOne := by
     linarith
   rw [← hxx, hCdef]
   nlinarith
-
 /-- H8: `MertensDecay` holds unconditionally: |M(n)| ≤ C n exp(−B √log n) for every B > 0. -/
 theorem mertensDecay : MertensDecay :=
   mertensDecay_of_wideRegion (wideZeroFreeRegion_of_growth smallGrowthNearOne)
-
 /-- C3, Theorem 3.1: for every K ≥ 0 there is C with
 |J_K(X) + V*(X)/√X| ≤ C (log X)^(−K−1/2) for log X ≥ 1, where J_K(X) = J_{H,T}(X) at the cutoffs
 (3.4). Unconditional, through H8 and C17. -/
@@ -375,6 +369,5 @@ theorem theorem_3_1 {K : ℝ} (hK : 0 ≤ K) :
   have h := hC X hX hL
   rw [mul_div_assoc, e] at h
   exact h
-
 end
 end Farey

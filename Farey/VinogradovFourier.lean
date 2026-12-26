@@ -1,4 +1,6 @@
-import Mathlib.Algebra.BigOperators.Ring.Finset
+module
+
+public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.MeanInequalities
@@ -6,27 +8,31 @@ import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.ZMod.Basic
 
+@[expose] public section
+
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.ZMod.Basic
 /-!
 # G4, G5 · Orthogonality and Hölder's inequality for Vinogradov systems
-
 Reference: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the
 zeta-zero boundary*, arXiv:2612.25953v1 [math.NT]. Vinogradov's mean value theorem (C36) is
 proved by Karatsuba's iteration (G3), which compares numbers of solutions of the system
 ∑ xᵢ^j = ∑ yᵢ^j (1 ≤ j ≤ k) restricted to residue classes. Those comparisons use the
 representation of such a count as a mean of |F|², which is usually written as an integral over
 the torus [0, 1)^k. Here it is a finite sum over (ℤ/M)^k, so no measure theory is needed.
-
 ## Proved here (G4)
-
 * `vinoExpSum M v A θ`: F_A(θ) = ∑_{a ∈ A} e((θ₁ v(a)₁ + … + θ_k v(a)_k)/M) for θ ∈ (ℤ/M)^k,
   with e the standard additive character of ℤ/M.
 * `card_eq_sum_vinoExpSum`: if |v(a)_j − w(b)_j| < M for all a ∈ A, b ∈ B and j, then
   M^k · #{(a, b) ∈ A × B : v(a) = w(b)} = ∑_θ F_A(θ) F_B(−θ).
 * `vinoExpSum_neg`: F_A(−θ) is the complex conjugate of F_A(θ).
 * `card_mul_pow_eq_sum_norm_sq`: M^k · #{(a, b) ∈ A × A : v(a) = v(b)} = ∑_θ |F_A(θ)|².
-
 ## Proved here (G5)
-
 * `monoVec`, `powVec`, `vinoVec`: the power vectors (t, …, t^k), (∑ xᵢ, …, ∑ xᵢ^k) and that of a
   tuple split into blocks (z, u).
 * `vinoCount k Z T`: N(Z; T₁, …, T_m), the number of (z, u, z′, u′) with z, z′ ∈ Z,
@@ -34,15 +40,11 @@ the torus [0, 1)^k. Here it is a finite sum over (ℤ/M)^k, so no measure theory
 * `mul_vinoCount_le_sum`: m · N(Z; T₁, …, T_m) ≤ ∑ᵢ N(Z; Tᵢ, …, Tᵢ).
 * `vinoCount_biUnion_le`: if T is the disjoint union of S_c over c ∈ C, then
   N(Z; T, …, T) ≤ |C|^(2m−1) ∑_c N(Z; S_c, …, S_c).
-
 Not proved here: the counts in Karatsuba's iteration (G6, G7), the iteration itself (G3) and the
 mean value theorem (C36).
 -/
-
 open scoped ComplexConjugate
-
 namespace Farey
-
 /-- e(∑ f) = ∏ e(f) for the standard additive character of ℤ/M. -/
 private lemma stdAddChar_sum {M : ℕ} [NeZero M] {ι : Type*} (s : Finset ι) (f : ι → ZMod M) :
     ZMod.stdAddChar (∑ j ∈ s, f j) = ∏ j ∈ s, ZMod.stdAddChar (f j) := by
@@ -51,7 +53,6 @@ private lemma stdAddChar_sum {M : ℕ} [NeZero M] {ι : Type*} (s : Finset ι) (
   · simp
   · intro a s ha ih
     rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 /-- ∑_{θ ∈ (ℤ/M)^k} e(θ · d) is M^k if every d_j ≡ 0 (mod M), and 0 otherwise. -/
 private lemma sum_stdAddChar_dot {k M : ℕ} [NeZero M] (d : Fin k → ℤ) :
     ∑ θ : Fin k → ZMod M, ZMod.stdAddChar (∑ j, θ j * (d j : ZMod M)) =
@@ -69,13 +70,11 @@ private lemma sum_stdAddChar_dot {k M : ℕ} [NeZero M] (d : Fin k → ℤ) :
     obtain ⟨j, hj⟩ := h
     apply Finset.prod_eq_zero (Finset.mem_univ j)
     rw [AddChar.sum_mulShift _ (ZMod.isPrimitive_stdAddChar M), if_neg hj, Nat.cast_zero]
-
 /-- G4. The exponential sum F_A(θ) = ∑_{a ∈ A} e((θ₁ v(a)₁ + … + θ_k v(a)_k)/M) for
 θ ∈ (ℤ/M)^k. -/
 noncomputable def vinoExpSum {α : Type*} {k : ℕ} (M : ℕ) [NeZero M] (v : α → Fin k → ℤ)
     (A : Finset α) (θ : Fin k → ZMod M) : ℂ :=
   ∑ a ∈ A, ZMod.stdAddChar (∑ j, θ j * (v a j : ZMod M))
-
 /-- G4. Orthogonality: if |v(a)_j − w(b)_j| < M for all a ∈ A, b ∈ B and j, then
 M^k · #{(a, b) ∈ A × B : v(a) = w(b)} = ∑_{θ ∈ (ℤ/M)^k} F_A(θ) F_B(−θ). -/
 theorem card_eq_sum_vinoExpSum {α β : Type*} {k M : ℕ} [NeZero M]
@@ -123,7 +122,6 @@ theorem card_eq_sum_vinoExpSum {α β : Type*} {k M : ℕ} [NeZero M]
   rw [hR, Finset.natCast_card_filter, Finset.sum_mul, Finset.sum_product]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   by_cases h : v a = w b <;> simp [h]
-
 /-- G4. F_A(−θ) is the complex conjugate of F_A(θ). -/
 theorem vinoExpSum_neg {α : Type*} {k M : ℕ} [NeZero M] (v : α → Fin k → ℤ) (A : Finset α)
     (θ : Fin k → ZMod M) : vinoExpSum M v A (-θ) = conj (vinoExpSum M v A θ) := by
@@ -136,7 +134,6 @@ theorem vinoExpSum_neg {α : Type*} {k M : ℕ} [NeZero M] (v : α → Fin k →
   rw [AddChar.starComp_apply hc, AddChar.inv_apply]
   congr 1
   simp only [Pi.neg_apply, neg_mul, Finset.sum_neg_distrib]
-
 /-- G4. M^k · #{(a, b) ∈ A × A : v(a) = v(b)} = ∑_{θ ∈ (ℤ/M)^k} |F_A(θ)|², when
 |v(a)_j − v(b)_j| < M for all a, b ∈ A and j. -/
 theorem card_mul_pow_eq_sum_norm_sq {α : Type*} {k M : ℕ} [NeZero M]
@@ -150,27 +147,20 @@ theorem card_mul_pow_eq_sum_norm_sq {α : Type*} {k M : ℕ} [NeZero M]
     push_cast
     exact h
   exact_mod_cast h2
-
-
 /-! ## G5 · Hölder over residue classes -/
-
 /-- The power vector (t, t², …, t^k) of an integer t. -/
 def monoVec (k : ℕ) (t : ℤ) : Fin k → ℤ := fun j => t ^ ((j : ℕ) + 1)
-
 /-- The power-sum vector (∑ xᵢ, ∑ xᵢ², …, ∑ xᵢ^k) of a tuple x. -/
 def powVec (k : ℕ) {ι : Type*} [Fintype ι] (x : ι → ℤ) : Fin k → ℤ :=
   fun j => ∑ i, x i ^ ((j : ℕ) + 1)
-
 /-- The power-sum vector of a tuple (z, u) split into two blocks. -/
 def vinoVec (k : ℕ) {a m : ℕ} (p : (Fin a → ℤ) × (Fin m → ℤ)) : Fin k → ℤ :=
   powVec k p.1 + powVec k p.2
-
 /-- G5. N(Z; T₁, …, T_m): the number of (z, u, z′, u′) with z, z′ ∈ Z, u, u′ ∈ T₁ × ⋯ × T_m and
 ∑ zᵢ^j + ∑ uᵢ^j = ∑ z′ᵢ^j + ∑ u′ᵢ^j for 1 ≤ j ≤ k. -/
 def vinoCount (k : ℕ) {a m : ℕ} (Z : Finset (Fin a → ℤ)) (T : Fin m → Finset ℤ) : ℕ :=
   (((Z ×ˢ Fintype.piFinset T) ×ˢ (Z ×ˢ Fintype.piFinset T)).filter fun ab =>
     vinoVec k ab.1 = vinoVec k ab.2).card
-
 /-- e(θ · v(z, u)) = e(θ · v(z)) ∏ᵢ e(θ · (uᵢ, …, uᵢ^k)). -/
 private lemma stdAddChar_vinoVec {k a m M : ℕ} [NeZero M] (θ : Fin k → ZMod M)
     (z : Fin a → ℤ) (u : Fin m → ℤ) :
@@ -188,7 +178,6 @@ private lemma stdAddChar_vinoVec {k a m M : ℕ} [NeZero M] (θ : Fin k → ZMod
     AddChar.map_add_eq_mul]
   congr 1
   exact stdAddChar_sum _ _
-
 /-- F_{Z × T₁ × ⋯ × T_m}(θ) = F_Z(θ) ∏ᵢ F_{Tᵢ}(θ). -/
 private lemma vinoExpSum_vinoVec {k a m M : ℕ} [NeZero M] (Z : Finset (Fin a → ℤ))
     (T : Fin m → Finset ℤ) (θ : Fin k → ZMod M) :
@@ -200,14 +189,12 @@ private lemma vinoExpSum_vinoVec {k a m M : ℕ} [NeZero M] (Z : Finset (Fin a �
   congr 1
   exact (Finset.prod_univ_sum T fun i t =>
     ZMod.stdAddChar (∑ j, θ j * (monoVec k t j : ZMod M))).symm
-
 /-- |F_{Z × T₁ × ⋯ × T_m}(θ)|² = |F_Z(θ)|² ∏ᵢ |F_{Tᵢ}(θ)|². -/
 private lemma norm_sq_vinoExpSum_vinoVec {k a m M : ℕ} [NeZero M] (Z : Finset (Fin a → ℤ))
     (T : Fin m → Finset ℤ) (θ : Fin k → ZMod M) :
     ‖vinoExpSum M (vinoVec k) (Z ×ˢ Fintype.piFinset T) θ‖ ^ 2 =
       ‖vinoExpSum M (powVec k) Z θ‖ ^ 2 * ∏ i, ‖vinoExpSum M (monoVec k) (T i) θ‖ ^ 2 := by
   rw [vinoExpSum_vinoVec, norm_mul, norm_prod, mul_pow, Finset.prod_pow]
-
 /-- One modulus M that serves G4 for every Z × T₁ × ⋯ × T_m with all Tᵢ ⊆ U. -/
 private lemma exists_modulus (k : ℕ) {a m : ℕ} (Z : Finset (Fin a → ℤ)) (U : Finset ℤ) :
     ∃ M : ℕ, 0 < M ∧ ∀ T : Fin m → Finset ℤ, (∀ i, T i ⊆ U) →
@@ -234,7 +221,6 @@ private lemma exists_modulus (k : ℕ) {a m : ℕ} (Z : Finset (Fin a → ℤ)) 
   have h2 := abs_le.mp (hS y (hsub y hy) j)
   rw [Int.toNat_of_nonneg (by omega), abs_sub_lt_iff]
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-
 /-- N(Z; T₁, …, T_m) M^k = ∑_θ |F_Z(θ)|² ∏ᵢ |F_{Tᵢ}(θ)|² (G4). -/
 private lemma vinoCount_mul_pow_eq {k a m M : ℕ} [NeZero M] (Z : Finset (Fin a → ℤ))
     (T : Fin m → Finset ℤ)
@@ -246,7 +232,6 @@ private lemma vinoCount_mul_pow_eq {k a m M : ℕ} [NeZero M] (Z : Finset (Fin a
   have h := card_mul_pow_eq_sum_norm_sq (vinoVec k) (Z ×ˢ Fintype.piFinset T) hM
   simp_rw [norm_sq_vinoExpSum_vinoVec] at h
   exact h
-
 /-- The AM–GM inequality m ∏ xᵢ ≤ ∑ xᵢ^m for m nonnegative reals. -/
 private lemma mul_prod_le_sum_pow {m : ℕ} (hm : 0 < m) (x : Fin m → ℝ) (hx : ∀ i, 0 ≤ x i) :
     (m : ℝ) * ∏ i, x i ≤ ∑ i, x i ^ m := by
@@ -264,7 +249,6 @@ private lemma mul_prod_le_sum_pow {m : ℕ} (hm : 0 < m) (x : Fin m → ℝ) (hx
   calc (m : ℝ) * ∏ i, x i ≤ (m : ℝ) * ((m : ℝ)⁻¹ * ∑ i, x i ^ m) :=
         mul_le_mul_of_nonneg_left h hm'.le
     _ = ∑ i, x i ^ m := by rw [← mul_assoc, mul_inv_cancel₀ hm'.ne', one_mul]
-
 /-- |∑_{c ∈ C} F_c|^(n+1) ≤ |C|^n ∑_{c ∈ C} |F_c|^(n+1). -/
 private lemma norm_sum_pow_le {ι : Type*} (C : Finset ι) (F : ι → ℂ) {n : ℕ} :
     ‖∑ c ∈ C, F c‖ ^ (n + 1) ≤ (C.card : ℝ) ^ n * ∑ c ∈ C, ‖F c‖ ^ (n + 1) := by
@@ -279,7 +263,6 @@ private lemma norm_sum_pow_le {ι : Type*} (C : Finset ι) (F : ι → ℂ) {n :
   calc ‖∑ c ∈ C, F c‖ ^ (n + 1) ≤ (∑ c ∈ C, ‖F c‖) ^ (n + 1) := h1
     _ ≤ (∑ c ∈ C, ‖F c‖ ^ (n + 1)) * (C.card : ℝ) ^ n := h2
     _ = (C.card : ℝ) ^ n * ∑ c ∈ C, ‖F c‖ ^ (n + 1) := mul_comm _ _
-
 /-- G5. m · N(Z; T₁, …, T_m) ≤ ∑ᵢ N(Z; Tᵢ, …, Tᵢ), so N(Z; T₁, …, T_m) is at most the largest
 N(Z; Tᵢ, …, Tᵢ). By G4 and the AM–GM inequality m ∏ᵢ |F_{Tᵢ}|² ≤ ∑ᵢ |F_{Tᵢ}|^(2m). -/
 theorem mul_vinoCount_le_sum (k : ℕ) {a m : ℕ} (hm : 0 < m) (Z : Finset (Fin a → ℤ))
@@ -312,7 +295,6 @@ theorem mul_vinoCount_le_sum (k : ℕ) {a m : ℕ} (hm : 0 < m) (Z : Finset (Fin
       _ ≤ _ := mul_le_mul_of_nonneg_left hg hz
   have h := le_of_mul_le_mul_right key hpos
   exact_mod_cast h
-
 /-- G5. If T is the disjoint union of the classes S_c over c ∈ C and m ≥ 1, then
 N(Z; T, …, T) ≤ |C|^(2m−1) ∑_{c ∈ C} N(Z; S_c, …, S_c) (m copies), from
 |∑_c F_{S_c}|^(2m) ≤ |C|^(2m−1) ∑_c |F_{S_c}|^(2m). -/
@@ -355,5 +337,4 @@ theorem vinoCount_biUnion_le (k : ℕ) {a m : ℕ} (hm : 0 < m) (Z : Finset (Fin
       _ = _ := by ring
   have h := le_of_mul_le_mul_right key hpos
   exact_mod_cast h
-
 end Farey

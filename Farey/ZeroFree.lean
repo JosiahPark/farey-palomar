@@ -1,4 +1,6 @@
-import Mathlib.Analysis.Complex.BorelCaratheodory
+module
+
+public import Mathlib.Analysis.Complex.BorelCaratheodory
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -7,26 +9,31 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Analytic.Order
 import Farey.ZetaLogDeriv
 
+@[expose] public section
+
+public import Mathlib.Analysis.Complex.BorelCaratheodory
+import Mathlib.Analysis.Complex.HasPrimitives
+import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Complex.AbsMax
+import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.Analytic.Order
+import Farey.ZetaLogDeriv
 /-!
 # C26 · Logarithmic derivatives in a zero-free disc
-
 Reference: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the
 zeta-zero boundary*, arXiv:2612.25953v1 [math.NT]. The proof of Theorem 3.1 cites the
 Vinogradov–Korobov bound M(t) ≪ t exp(−c (log t)^(3/5) (log log t)^(−1/5)) for the Mertens
 function. In this repository that bound is C18. Under the zero-free region C22 (the hypothesis
 `VinogradovKorobovRegion` of `Farey/Mertens.lean`) it is proved as C21. C22 is split into
-
 * C26 (this file): Borel–Carathéodory bounds for logarithmic derivatives in a zero-free disc;
 * C27: Landau's lemma with zeros (Titchmarsh, Lemma 3.9 α), from C26 and the Blaschke product
   of the zeros in a disc;
 * C28: Landau's method (Titchmarsh, §§3.10–3.11): the region and the bound for 1/ζ from a
   growth bound for ζ near Re s = 1, taken as an explicit hypothesis;
 * C29: the Vinogradov–Korobov growth bound for ζ near Re s = 1.
-
 ## Proved here (C26)
-
 Throughout, R > 0 and discs are open.
-
 * `norm_le_of_re_le` (Borel–Carathéodory, centred at c): if g is holomorphic on |s − c| < R,
   g(c) = 0 and Re g ≤ M there, then |g(s)| ≤ 2M |s − c|/(R − |s − c|). This is Mathlib's
   `Complex.borelCaratheodory_zero` moved to the centre c and extended from M > 0 to M ≥ 0
@@ -43,13 +50,10 @@ Throughout, R > 0 and discs are open.
   - `norm_logDeriv_le_of_zeroFree_of_mem_ball`: |f′(s)/f(s)| ≤ 4M (R + ρ)/(R − ρ)² for
     ρ = |s − s₀| < R;
   - `norm_ge_of_zeroFree`: |f(s)| ≥ |f(s₀)| exp(−2Mρ/(R − ρ)).
-
 ## Proved here (C27)
-
 Landau's lemma with zeros (Titchmarsh, *The theory of the Riemann zeta-function*, Lemma 3.9 α).
 Let r > 0, let f be complex differentiable on the closed disc |s − s₀| ≤ r (for instance
 holomorphic on an open set containing it), f(s₀) ≠ 0 and |f(s)| ≤ e^M |f(s₀)| there.
-
 * `exists_zeros_factor`: there are n, points z₀, …, z_{n−1} in |s − s₀| ≤ r/2 and g
   differentiable on the closed disc with f(s) = ∏ (s − zᵢ) · g(s) there, g ≠ 0 on
   |s − s₀| ≤ r/2 and n log 2 ≤ M. The zeros are removed one at a time with `dslope`; the
@@ -65,14 +69,10 @@ holomorphic on an open set containing it), f(s₀) ≠ 0 and |f(s)| ≤ e^M |f(s
 * `landau_zeros` bundles these (the constant A of the item is 48), and `landau_zeros_re`
   gives the one-sided forms −Re f′(s)/f(s) ≤ 48M/r − ∑ Re 1/(s − zᵢ) and
   −Re f′(s₀)/f(s₀) ≤ 4M/r − ∑ Re 1/(s₀ − zᵢ).
-
 These are statements about arbitrary holomorphic functions.
-
 ## Proved here (C32)
-
 Zero exclusion at one height, the core of Landau's method (Titchmarsh, §3.10). Let σ₀ > 1,
 0 < r < |γ|, and Re(−ζ′/ζ(σ₀)) ≤ 1/(σ₀ − 1) + A (C31 gives such an A for σ₀ ≤ 2).
-
 * `neg_re_logDeriv_zeta_le_of_zero`: at a centre s₀ with Re s₀ > 1 whose closed disc of radius
   r avoids 1 and on which |ζ| ≤ e^M |ζ(s₀)|, one has −Re ζ′/ζ(s₀) ≤ 4M/r, and
   −Re ζ′/ζ(s₀) ≤ 4M/r − Re 1/(s₀ − ρ) for every zero ρ of ζ with |s₀ − ρ| ≤ r/2. This applies
@@ -82,29 +82,24 @@ Zero exclusion at one height, the core of Landau's method (Titchmarsh, §3.10). 
 * `zero_exclusion_at_height`: if moreover the growth bound holds on both discs about
   σ₀ + iγ and σ₀ + 2iγ, ζ(β + iγ) = 0 and σ₀ − β ≤ r/2, then
   4/(σ₀ − β) ≤ 3/(σ₀ − 1) + 3A + 20M/r, by the 3–4–1 inequality of C30.
-
 The growth bound on the two discs is an explicit hypothesis; it is what C28 will supply from the
 Vinogradov–Korobov growth bound C29. The zero-free region and the bound for 1/ζ (C28, C33) and
 C29 are not proved here, so C22 and C18 remain open.
 -/
-
 namespace Farey
 noncomputable section
 open Complex Metric Set Filter
 open scoped Topology ComplexConjugate
-
 /-- If `a ≤ F ε` for all small `ε > 0` and `F` is continuous, then `a ≤ F 0`. -/
 private lemma le_of_forall_small {a δ : ℝ} {F : ℝ → ℝ} (hδ : 0 < δ) (hF : Continuous F)
     (h : ∀ ε, 0 < ε → ε < δ → a ≤ F ε) : a ≤ F 0 :=
   ge_of_tendsto (hF.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0))
     (by filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε using h ε hε.1 hε.2)
-
 /-- If `F ε ≤ b` for all small `ε > 0` and `F` is continuous, then `F 0 ≤ b`. -/
 private lemma ge_of_forall_small {b δ : ℝ} {F : ℝ → ℝ} (hδ : 0 < δ) (hF : Continuous F)
     (h : ∀ ε, 0 < ε → ε < δ → F ε ≤ b) : F 0 ≤ b :=
   le_of_tendsto (hF.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0))
     (by filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε using h ε hε.1 hε.2)
-
 /-- The Borel–Carathéodory majorant `2M a/(R − a)` increases with `a ∈ [0, R)`. -/
 private lemma bc_mono {M R a b : ℝ} (hM : 0 ≤ M) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b < R) :
     2 * M * a / (R - a) ≤ 2 * M * b / (R - b) := by
@@ -113,7 +108,6 @@ private lemma bc_mono {M R a b : ℝ} (hM : 0 ≤ M) (ha : 0 ≤ a) (hab : a ≤
   rw [div_le_div_iff₀ h2 h1]
   have : 0 ≤ M * (R * (b - a)) := mul_nonneg hM (mul_nonneg (by linarith) (by linarith))
   nlinarith
-
 /-- C26. Borel–Carathéodory centred at `c`: if `g` is holomorphic on the disc `|s − c| < R`,
 vanishes at `c` and has real part at most `M` there, then `|g(s)| ≤ 2M|s − c|/(R − |s − c|)`. -/
 theorem norm_le_of_re_le {g : ℂ → ℂ} {c : ℂ} {R M : ℝ}
@@ -140,7 +134,6 @@ theorem norm_le_of_re_le {g : ℂ → ℂ} {c : ℂ} {R M : ℝ}
   have := le_of_forall_small (F := fun ε => 2 * (M + ε) * ‖s - c‖ / (R - ‖s - c‖)) one_pos
     (by fun_prop) key
   simpa using this
-
 /-- Cauchy's estimate on the circle of radius `δ` around `z`, combined with
 Borel–Carathéodory on the larger disc. -/
 private lemma bc_deriv_aux {g : ℂ → ℂ} {c : ℂ} {R M : ℝ}
@@ -166,7 +159,6 @@ private lemma bc_deriv_aux {g : ℂ → ℂ} {c : ℂ} {R M : ℝ}
   calc ‖g w‖ ≤ 2 * M * ‖w - c‖ / (R - ‖w - c‖) := norm_le_of_re_le hg hg0 hre hwb
     _ ≤ 2 * M * (‖z - c‖ + δ) / (R - (‖z - c‖ + δ)) :=
       bc_mono hM (norm_nonneg _) hw' hzδ
-
 /-- C26. Borel–Carathéodory for the derivative at the centre: if `g` is holomorphic on
 `|s − c| < R`, `g(c) = 0` and `Re g ≤ M` there, then `|g′(c)| ≤ 2M/R`. -/
 theorem norm_deriv_le_of_re_le {g : ℂ → ℂ} {c : ℂ} {R M : ℝ} (hR : 0 < R)
@@ -186,7 +178,6 @@ theorem norm_deriv_le_of_re_le {g : ℂ → ℂ} {c : ℂ} {R M : ℝ} (hR : 0 <
   have := ge_of_forall_small (F := fun δ => ‖deriv g c‖ * (R - δ)) hR (by fun_prop) key
   rw [le_div_iff₀ hR]
   simpa using this
-
 /-- C26. Borel–Carathéodory for the derivative inside the disc: if `g` is holomorphic on
 `|s − c| < R`, `g(c) = 0` and `Re g ≤ M` there, then `|g′(z)| ≤ 4M(R + ρ)/(R − ρ)²` with
 `ρ = |z − c| < R`. -/
@@ -206,7 +197,6 @@ theorem norm_deriv_le_of_re_le_of_mem_ball {g : ℂ → ℂ} {c : ℂ} {R M : �
         show R - (R + ‖z - c‖) / 2 = (R - ‖z - c‖) / 2 by ring]
       field_simp
       ring
-
 /-- C26. A holomorphic logarithm on a zero-free disc: if `f` is holomorphic and has no zeros
 on `|s − s₀| < R`, then `f = f(s₀) exp L` there, where `L(s₀) = 0` and `L′ = f′/f`. -/
 theorem exists_log_of_zeroFree {f : ℂ → ℂ} {s₀ : ℂ} {R : ℝ}
@@ -237,7 +227,6 @@ theorem exists_log_of_zeroFree {f : ℂ → ℂ} {s₀ : ℂ} {R : ℝ}
     (fun w hw => (hφ w hw).deriv) hs (mem_ball_self hR)
   simp only [hL0, neg_zero, Complex.exp_zero, mul_one] at hconst
   rw [← hconst, mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
-
 /-- The logarithm of `C26` has real part at most `M` when `|f| ≤ e^M |f(s₀)|`. -/
 private lemma log_aux {f : ℂ → ℂ} {s₀ : ℂ} {R M : ℝ}
     (hf : DifferentiableOn ℂ f (ball s₀ R)) (hne : ∀ s ∈ ball s₀ R, f s ≠ 0)
@@ -251,7 +240,6 @@ private lemma log_aux {f : ℂ → ℂ} {s₀ : ℂ} {R M : ℝ}
   have h1 := hM s hs
   rw [hfL s hs, norm_mul, Complex.norm_exp, mul_comm (Real.exp M)] at h1
   exact Real.exp_le_exp.mp (le_of_mul_le_mul_left h1 hpos)
-
 /-- C26. Logarithmic derivative at the centre of a zero-free disc: if `f` is holomorphic and
 zero-free on `|s − s₀| < R` with `|f(s)| ≤ e^M |f(s₀)|` there, then `|f′(s₀)/f(s₀)| ≤ 2M/R`. -/
 theorem norm_logDeriv_le_of_zeroFree {f : ℂ → ℂ} {s₀ : ℂ} {R M : ℝ} (hR : 0 < R)
@@ -263,7 +251,6 @@ theorem norm_logDeriv_le_of_zeroFree {f : ℂ → ℂ} {s₀ : ℂ} {R M : ℝ} 
     (hL w hw).differentiableAt.differentiableWithinAt
   rw [← (hL s₀ (mem_ball_self hR)).deriv]
   exact norm_deriv_le_of_re_le hR hLd hL0 hre
-
 /-- C26. Logarithmic derivative inside a zero-free disc: under the hypotheses of
 `norm_logDeriv_le_of_zeroFree`, `|f′(s)/f(s)| ≤ 4M(R + ρ)/(R − ρ)²` with `ρ = |s − s₀| < R`. -/
 theorem norm_logDeriv_le_of_zeroFree_of_mem_ball {f : ℂ → ℂ} {s₀ : ℂ} {R M : ℝ}
@@ -275,7 +262,6 @@ theorem norm_logDeriv_le_of_zeroFree_of_mem_ball {f : ℂ → ℂ} {s₀ : ℂ} 
     (hL w hw).differentiableAt.differentiableWithinAt
   rw [← (hL s hs).deriv]
   exact norm_deriv_le_of_re_le_of_mem_ball hLd hL0 hre hs
-
 /-- C26. Lower bound in a zero-free disc: under the hypotheses of
 `norm_logDeriv_le_of_zeroFree`, `|f(s)| ≥ |f(s₀)| exp(−2Mρ/(R − ρ))` with `ρ = |s − s₀| < R`. -/
 theorem norm_ge_of_zeroFree {f : ℂ → ℂ} {s₀ : ℂ} {R M : ℝ}
@@ -289,15 +275,11 @@ theorem norm_ge_of_zeroFree {f : ℂ → ℂ} {s₀ : ℂ} {R M : ℝ}
   rw [hfL s hs, norm_mul, Complex.norm_exp]
   gcongr
   linarith [neg_abs_le (L s).re, Complex.abs_re_le_norm (L s)]
-
-
 /-! ## C27 · Landau's lemma with zeros
-
 Titchmarsh, Lemma 3.9 α, for the Landau argument behind C22 in arXiv:2612.25953v1. The zeros
 of f in |s − s₀| ≤ r/2 are listed with multiplicity as z : Fin n → ℂ, f = ∏ (s − zᵢ) · g with g
 zero-free there, n log 2 ≤ M, and f′/f − ∑ 1/(s − zᵢ) = g′/g is bounded by C26. Nothing about ζ
 is proved here. -/
-
 /-- The derivative of `∏ (w − zᵢ)` at a point `s` different from every `zᵢ`. -/
 private lemma hasDerivAt_prod_sub : ∀ {n : ℕ} (z : Fin n → ℂ) {s : ℂ}, (∀ i, s ≠ z i) →
     HasDerivAt (fun w => ∏ i, (w - z i)) ((∏ i, (s - z i)) * ∑ i, 1 / (s - z i)) s
@@ -309,7 +291,6 @@ private lemma hasDerivAt_prod_sub : ∀ {n : ℕ} (z : Fin n → ℂ) {s : ℂ},
     simp only [Fin.prod_univ_succ, Fin.sum_univ_succ]
     refine ((hasDerivAt_id' (x := s)).sub_const (z 0)).mul ih |>.congr_deriv ?_
     linear_combination (-(∏ i : Fin n, (s - z i.succ))) * h1
-
 /-- Points on the sphere `|s − s₀| = r` are at distance at least `r/2` from the `zᵢ`. -/
 private lemma prod_norm_sub_ge {n : ℕ} {z : Fin n → ℂ} {s₀ s : ℂ} {r : ℝ}
     (hz : ∀ i, z i ∈ closedBall s₀ (r / 2)) (hs : ‖s - s₀‖ = r) :
@@ -324,7 +305,6 @@ private lemma prod_norm_sub_ge {n : ℕ} {z : Fin n → ℂ} {s₀ s : ℂ} {r :
   calc (r / 2) ^ n = ∏ _i : Fin n, (r / 2) := by
         rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     _ ≤ ∏ i, ‖s - z i‖ := Finset.prod_le_prod₀ (fun _ _ => hr) (fun i _ => h i)
-
 /-- The centre is at distance at most `r/2` from the `zᵢ`. -/
 private lemma prod_norm_sub_le {n : ℕ} {z : Fin n → ℂ} {s₀ : ℂ} {r : ℝ}
     (hz : ∀ i, z i ∈ closedBall s₀ (r / 2)) : ∏ i, ‖s₀ - z i‖ ≤ (r / 2) ^ n := by
@@ -333,7 +313,6 @@ private lemma prod_norm_sub_le {n : ℕ} {z : Fin n → ℂ} {s₀ : ℂ} {r : �
           have h1 := hz i
           rwa [mem_closedBall, dist_eq_norm, norm_sub_rev] at h1)
     _ = (r / 2) ^ n := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-
 /-- Maximum modulus on a closed disc. -/
 private lemma norm_le_of_sphere {g : ℂ → ℂ} {s₀ : ℂ} {r C : ℝ} (hr : 0 < r)
     (hg : DifferentiableOn ℂ g (closedBall s₀ r)) (hC : ∀ s ∈ sphere s₀ r, ‖g s‖ ≤ C)
@@ -341,7 +320,6 @@ private lemma norm_le_of_sphere {g : ℂ → ℂ} {s₀ : ℂ} {r C : ℝ} (hr :
   Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball
     (hg.diffContOnCl_ball subset_rfl) (by rwa [frontier_ball s₀ hr.ne'])
     (by rwa [closure_ball s₀ hr.ne'])
-
 /-- On the circle `|u| = r`, `|r² − conj(w) u| = r |u − w|`. -/
 private lemma norm_blaschke {u w : ℂ} {r : ℝ} (hu : ‖u‖ = r) :
     ‖(r : ℂ) ^ 2 - conj w * u‖ = r * ‖u - w‖ := by
@@ -350,7 +328,6 @@ private lemma norm_blaschke {u w : ℂ} {r : ℝ} (hu : ‖u‖ = r) :
     push_cast
     ring
   rw [h, norm_mul, Complex.norm_conj, hu]
-
 /-- C27. Jensen's inequality for a factorization `f = ∏ (s − zᵢ) · g` with all `zᵢ` in
 `|s − s₀| ≤ r/2`: if `f(s₀) ≠ 0` and `|f| ≤ e^M |f(s₀)|` on `|s − s₀| ≤ r`, then
 `n log 2 ≤ M`. -/
@@ -405,7 +382,6 @@ theorem card_mul_log_two_le {f g : ℂ → ℂ} {s₀ : ℂ} {r M : ℝ} {n : �
   calc (n : ℝ) * Real.log 2 = Real.log (2 ^ n) := (Real.log_pow 2 n).symm
     _ ≤ Real.log (Real.exp M) := Real.log_le_log (by positivity) h2
     _ = M := Real.log_exp M
-
 /-- Maximum modulus for the zero-free factor `g`: `|g| ≤ e^M |g(s₀)|` on `|s − s₀| ≤ r`. -/
 private lemma norm_le_of_factor {f g : ℂ → ℂ} {s₀ : ℂ} {r M : ℝ} {n : ℕ} {z : Fin n → ℂ}
     (hr : 0 < r) (hz : ∀ i, z i ∈ closedBall s₀ (r / 2))
@@ -431,7 +407,6 @@ private lemma norm_le_of_factor {f g : ℂ → ℂ} {s₀ : ℂ} {r M : ℝ} {n 
     _ = Real.exp M * ((∏ i, ‖s₀ - z i‖) * ‖g s₀‖) := by rw [hf0]
     _ ≤ Real.exp M * ((r / 2) ^ n * ‖g s₀‖) := by gcongr
     _ = (r / 2) ^ n * (Real.exp M * ‖g s₀‖) := by ring
-
 /-- Removing one zero `c` of `g` in `|s − s₀| ≤ r/2` with `dslope`. -/
 private lemma factor_step {f g : ℂ → ℂ} {s₀ c : ℂ} {r : ℝ} {n : ℕ} {z : Fin n → ℂ}
     (hz : ∀ i, z i ∈ closedBall s₀ (r / 2)) (hg : DifferentiableOn ℂ g (closedBall s₀ r))
@@ -453,7 +428,6 @@ private lemma factor_step {f g : ℂ → ℂ} {s₀ c : ℂ} {r : ℝ} {n : ℕ}
   rw [hgc, sub_zero, smul_eq_mul] at h
   rw [← h]
   ring
-
 /-- C27. Removing the zeros in `|s − s₀| ≤ r/2`: if `f` is differentiable on `|s − s₀| ≤ r`,
 `f(s₀) ≠ 0` and `|f| ≤ e^M |f(s₀)|` there, then `f = ∏ (s − zᵢ) · g` on that disc with all
 `zᵢ` in `|s − s₀| ≤ r/2`, `g` differentiable and zero-free on `|s − s₀| ≤ r/2`, and
@@ -488,7 +462,6 @@ theorem exists_zeros_factor {f : ℂ → ℂ} {s₀ : ℂ} {r M : ℝ} (hr : 0 <
   rw [div_lt_iff₀ hl] at hlt
   push_cast at hb
   linarith
-
 /-- C27. Multiplicities: if `f = ∏ (s − zᵢ) · g` near `ρ` with `g` analytic at `ρ` and
 `g(ρ) ≠ 0`, then the order of vanishing of `f` at `ρ` is the number of `i` with `zᵢ = ρ`. -/
 theorem analyticOrderNatAt_eq_card_of_factor {f g : ℂ → ℂ} {n : ℕ} {z : Fin n → ℂ} {ρ : ℂ}
@@ -515,7 +488,6 @@ theorem analyticOrderNatAt_eq_card_of_factor {f g : ℂ → ℂ} {n : ℕ} {z : 
     · filter_upwards [hfg] with s hs
       rw [hs, hP, smul_eq_mul, mul_assoc]
   simp [analyticOrderNatAt, hord]
-
 /-- `f′/f − ∑ 1/(s − zᵢ) = g′/g` for `f = ∏ (s − zᵢ) · g` at an interior point with
 `f(s) ≠ 0`. -/
 private lemma logDeriv_factor {f g : ℂ → ℂ} {s₀ : ℂ} {r : ℝ} {n : ℕ} {z : Fin n → ℂ}
@@ -547,7 +519,6 @@ private lemma logDeriv_factor {f g : ℂ → ℂ} {s₀ : ℂ} {r : ℝ} {n : �
       mul_div_mul_left _ _ hP0, add_div, mul_div_assoc, div_self hg0, mul_one]
   rw [h1]
   ring
-
 /-- `M ≥ 0` is forced by `|g(s₀)| ≤ e^M |g(s₀)|` with `g(s₀) ≠ 0`. -/
 private lemma nonneg_of_norm_le_exp {a M : ℝ} (ha : 0 < a) (h : a ≤ Real.exp M * a) :
     0 ≤ M := by
@@ -555,7 +526,6 @@ private lemma nonneg_of_norm_le_exp {a M : ℝ} (ha : 0 < a) (h : a ≤ Real.exp
   have h1 : Real.exp M < Real.exp 0 := Real.exp_lt_exp.mpr (not_le.mp hneg)
   rw [Real.exp_zero] at h1
   nlinarith
-
 /-- C27. Landau's lemma inside the quarter disc: for `f = ∏ (s − zᵢ) · g` as in
 `exists_zeros_factor`, `|f′(s)/f(s) − ∑ 1/(s − zᵢ)| ≤ 48M/r` for `|s − s₀| ≤ r/4` with
 `f(s) ≠ 0`. -/
@@ -587,7 +557,6 @@ theorem norm_logDeriv_sub_sum_le {f g : ℂ → ℂ} {s₀ : ℂ} {r M : ℝ} {n
   rw [div_le_div_iff₀ hpos hr]
   nlinarith [mul_nonneg hM0 (mul_nonneg (by linarith : (0 : ℝ) ≤ r / 4 - ‖s - s₀‖)
     (by linarith : (0 : ℝ) ≤ 5 * r / 6 - ‖s - s₀‖))]
-
 /-- C27. Landau's lemma at the centre: under the hypotheses of `norm_logDeriv_sub_sum_le` and
 `f(s₀) ≠ 0`, `|f′(s₀)/f(s₀) − ∑ 1/(s₀ − zᵢ)| ≤ 4M/r`. -/
 theorem norm_logDeriv_sub_sum_le_center {f g : ℂ → ℂ} {s₀ : ℂ} {r M : ℝ} {n : ℕ}
@@ -605,7 +574,6 @@ theorem norm_logDeriv_sub_sum_le_center {f g : ℂ → ℂ} {s₀ : ℂ} {r M : 
     (fun w hw => hg0 w (ball_subset_closedBall hw)) (fun w hw => hgb w (hsub hw))
   calc ‖deriv g s₀ / g s₀‖ ≤ 2 * M / (r / 2) := hh
     _ = 4 * M / r := by rw [div_div_eq_mul_div]; ring
-
 /-- C27. Landau's lemma with zeros (Titchmarsh, Lemma 3.9 α). Let `f` be differentiable on
 `|s − s₀| ≤ r`, `f(s₀) ≠ 0` and `|f| ≤ e^M |f(s₀)|` there. Then `z : Fin n → ℂ` lists the
 zeros of `f` in `|s − s₀| ≤ r/2` with multiplicity, `n log 2 ≤ M`,
@@ -632,14 +600,12 @@ theorem landau_zeros {f : ℂ → ℂ} {s₀ : ℂ} {r M : ℝ} (hr : 0 < r)
   have hU : closedBall s₀ r ∈ 𝓝 ρ := closedBall_mem_nhds_of_mem hρb
   exact analyticOrderNatAt_eq_card_of_factor (hg.analyticAt hU) (hg0 ρ hρ)
     (Filter.eventually_of_mem hU hfg)
-
 /-- `−Re a ≤ C − Re b` when `|a − b| ≤ C`. -/
 private lemma neg_re_le_of_norm_sub_le {a b : ℂ} {C : ℝ} (h : ‖a - b‖ ≤ C) :
     -a.re ≤ C - b.re := by
   have h1 := Complex.abs_re_le_norm (a - b)
   rw [Complex.sub_re] at h1
   linarith [neg_abs_le (a.re - b.re)]
-
 /-- C27. The one-sided form of Landau's lemma used in the 3–4–1 argument:
 `−Re f′(s₀)/f(s₀) ≤ 4M/r − ∑ Re 1/(s₀ − zᵢ)` and `−Re f′(s)/f(s) ≤ 48M/r − ∑ Re 1/(s − zᵢ)` for
 `|s − s₀| ≤ r/4` with `f(s) ≠ 0`, where `z` lists the zeros of `f` in `|s − s₀| ≤ r/2` with
@@ -660,8 +626,6 @@ theorem landau_zeros_re {f : ℂ → ℂ} {s₀ : ℂ} {r M : ℝ} (hr : 0 < r)
     exact neg_re_le_of_norm_sub_le h0
   · rw [← Complex.re_sum]
     exact neg_re_le_of_norm_sub_le (h1 s hs hfs)
-
-
 /-- C32. Landau's lemma for ζ at one centre. Let `Re s₀ > 1`, `0 < r < |s₀ − 1|` and
 `|ζ(s)| ≤ e^M |ζ(s₀)|` for `|s − s₀| ≤ r`. Then `−Re ζ′/ζ(s₀) ≤ 4M/r`, and
 `−Re ζ′/ζ(s₀) ≤ 4M/r − Re 1/(s₀ − ρ)` for every zero `ρ` of ζ with `|s₀ − ρ| ≤ r/2`. -/
@@ -707,7 +671,6 @@ theorem neg_re_logDeriv_zeta_le_of_zero {s₀ : ℂ} {r M : ℝ} (hs₀ : 1 < s�
   have hle := Finset.single_le_sum hterm (Finset.mem_univ i)
   rw [hzi] at hle
   linarith
-
 /-- C32. Zero exclusion at one height (Titchmarsh, §3.10). Let `σ₀ > 1`, `0 < r < |γ|`,
 `Re(−ζ′/ζ(σ₀)) ≤ 1/(σ₀ − 1) + A`, and `|ζ(s)| ≤ e^M |ζ(s₀)|` for `|s − s₀| ≤ r`, both for
 `s₀ = σ₀ + iγ` and for `s₀ = σ₀ + 2iγ`. If `ζ(β + iγ) = 0` and `σ₀ − β ≤ r/2`, then
@@ -756,6 +719,5 @@ theorem zero_exclusion_at_height {σ₀ γ β r M A : ℝ} (hσ₀ : 1 < σ₀) 
   rw [show 4 / (σ₀ - β) = 4 * (1 / (σ₀ - β)) by ring,
     show 3 / (σ₀ - 1) = 3 * (1 / (σ₀ - 1)) by ring, show 20 * M / r = 20 * (M / r) by ring]
   linarith
-
 end
 end Farey

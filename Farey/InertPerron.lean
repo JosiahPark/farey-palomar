@@ -1,4 +1,6 @@
-import Farey.InertPrimes
+module
+
+public import Farey.InertPrimes
 import Farey.Gaussian
 import Mathlib.Analysis.MellinInversion
 import Mathlib.NumberTheory.LSeries.Dirichlet
@@ -9,20 +11,27 @@ import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
+@[expose] public section
+
+public import Farey.InertPrimes
+import Farey.Gaussian
+import Mathlib.Analysis.MellinInversion
+import Mathlib.NumberTheory.LSeries.Dirichlet
+import Mathlib.NumberTheory.LSeries.DirichletContinuation
+import Mathlib.NumberTheory.LSeries.Linearity
+import Mathlib.NumberTheory.LSeries.PrimesInAP
+import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import Mathlib.Analysis.Complex.Polynomial.Basic
 /-!
 # E10, E11, E8 · The Perron identity: (6.7), the character expansion (6.6) and their combination
-
 Source: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero
 boundary*, arXiv:2612.25953v1 [math.NT], Section 6, proof of Theorem 6.1. Writing L_D(s) for the
 Dirichlet series of the nonnegative coefficients of (6.1), the paper states the absolutely
 convergent smoothed Perron inversion
-
   (6.7)  S_D(y) = (2πi)⁻¹ ∫_{(2)} L_D(s) y^(s−1)/(s(s−1)) ds   (y ≥ 1),
-
 since the inverse Mellin kernel of 1/(s(s−1)) is (x − 1)_+, which vanishes at x = 1.
-
 This file proves:
-
 * `mellin_inertCut`: the kernel g(v) = max(0, v⁻¹ − 1), equal to v⁻¹ − 1 on (0, 1] and to 0 for
   v ≥ 1, has Mellin transform ∫₀¹ v^(s−1)(v⁻¹ − 1) dv = 1/(s(s−1)) for Re s > 1, with absolute
   convergence (Mathlib's `hasMellin_cpow_Ioc` and `hasMellin_one_Ioc`).
@@ -43,18 +52,13 @@ This file proves:
   0 ≤ a(m) ≤ 2Λ(m); `inertSum_eq_contour` is (6.7) on Re s = 2,
   S_D(y) = (2π)⁻¹ ∫ L_D(2 + it) y^(1+it)/((2 + it)(1 + it)) dt for every y > 0, and
   `integrable_inertSum_integrand` gives its absolute convergence.
-
 The paper writes (2πi)⁻¹ ∫_{(2)} … ds; with s = 2 + it and ds = i dt this is the integral
 (2π)⁻¹ ∫ … dt used here. The paper takes y ≥ 1; the identity holds for every y > 0 (for y < 1 the
 sum S_D(y) is empty). The identity holds for every modulus q and every D; nothing here uses that
 D is prime or that D ∤ q.
-
 The last part of the file (item E11) proves the character expansion stated before (6.7),
-
   (6.6)  L_D(s) = φ(q)⁻¹ ∑_{ψ mod q} [−L′/L(s, ψ) + L′/L(s, ψχ_D)]   (Re s > 1),
-
 with Mathlib's Dirichlet characters and their L-functions `DirichletCharacter.LFunction`:
-
 * `inertChar D` is χ_D, the quadratic character of ZMod D for a prime D (`[Fact D.Prime]`), with
   complex values; `inertChar_apply`: χ_D(m) is the Legendre symbol (m/D), which the coefficients
   `inertCoeff` of (6.1) write as the Jacobi symbol `jacobiSym m D`.
@@ -68,14 +72,11 @@ with Mathlib's Dirichlet characters and their L-functions `DirichletCharacter.LF
 * `inertLSeries_eq_logDeriv`: (6.6) for q ≥ 1, a prime D and Re s > 1, by Mathlib's
   L-series of Λ twisted by a character, ∑ χ(m)Λ(m) m^(−s) = −L′/L(s, χ)
   (`DirichletCharacter.LSeries_twist_vonMangoldt_eq`), applied to ψ and to ψχ_D.
-
 The expansion holds for every q ≥ 1 and every prime D; it does not use D ∤ q (the paper's
 D ≡ 9239 (mod 18480) gives D ∤ q, which matters only for the pole structure in item E9).
-
 The final part of the file (item E8) combines the two: the Perron identity (6.7) with L_D(s)
 written by (6.6) on the line Re s = 2, and the same identity split into one absolutely convergent
 contour integral for each L-function, the form in which each contour is shifted in item E9.
-
 * `integrable_LSeries_contour_integrand`: for complex coefficients f with ∑ |f(m)| m^(−c) < ∞,
   c > 1 and y > 0, t ↦ L(f, s) y^(s−1)/(s(s−1)) is integrable on s = c + it (the complex-valued
   form of `integrable_weightedSum_integrand`).
@@ -89,27 +90,20 @@ contour integral for each L-function, the form in which each contour is shifted 
 * `inertSum_eq_sum_character_contours`: for q ≥ 1, a prime D and y > 0,
   S_D(y) = φ(q)⁻¹ ∑_ψ [I(ψ) − I(ψχ_D)] with I(χ) = (2π)⁻¹ ∫ −L′/L(s, χ) y^(s−1)/(s(s−1)) dt on
   s = 2 + it, each integral absolutely convergent.
-
 As in E10, the integrals are written (2π)⁻¹ ∫ … dt on s = 2 + it rather than (2πi)⁻¹ ∫_{(2)} … ds,
 and the identities hold for every y > 0 (the paper takes y ≥ 1). Nothing here assumes GRH or
 D ∤ q.
-
 Not proved here: the contour shift to Re s = 1/4 and the zero sum (6.8) under Dirichlet GRH
 (item E9), which needs the local formula for L′/L and the unit-height zero count for Dirichlet
 L-functions. Nothing in the paper was contradicted or weakened.
 -/
-
 namespace Farey
 noncomputable section
-
 open MeasureTheory Filter
-
 /-! ### The kernel and its Mellin transform -/
-
 /-- E10. The Perron kernel of (6.7) in Mellin form: max(0, v⁻¹ − 1), equal to v⁻¹ − 1 on (0, 1]
 and to 0 for v ≥ 1. Its Mellin transform is 1/(s(s−1)). -/
 def inertCut (v : ℝ) : ℝ := max 0 (v⁻¹ - 1)
-
 private lemma inertCut_eq_indicator {t : ℝ} (ht : 0 < t) :
     ((inertCut t : ℝ) : ℂ) =
       Set.indicator (Set.Ioc 0 1) (fun u : ℝ => (u : ℂ) ^ (-1 : ℂ)) t -
@@ -123,7 +117,6 @@ private lemma inertCut_eq_indicator {t : ℝ} (ht : 0 < t) :
     rw [Set.indicator_of_notMem hm, Set.indicator_of_notMem hm, inertCut,
       max_eq_left (sub_nonpos.mpr (inv_lt_one_of_one_lt₀ h).le)]
     simp
-
 /-- E10. The Mellin pair ∫₀¹ v^(s−1)(v⁻¹ − 1) dv = 1/(s(s−1)) for Re s > 1, with absolute
 convergence. -/
 theorem mellin_inertCut {s : ℂ} (hs : 1 < s.re) :
@@ -158,10 +151,8 @@ theorem mellin_inertCut {s : ℂ} (hs : 1 < s.re) :
     _ = 1 / (s * (s - 1)) := by
         rw [← sub_eq_add_neg, div_sub_div _ _ hs1 hs0]
         ring
-
 private lemma inert_point_re (c t : ℝ) : (contourPoint c t).re = c := by
   simp [contourPoint]
-
 private lemma inert_denom_ne_zero {c : ℝ} (hc : 1 < c) (t : ℝ) :
     contourPoint c t * (contourPoint c t - 1) ≠ 0 := by
   refine mul_ne_zero (fun h => ?_) (fun h => ?_)
@@ -171,7 +162,6 @@ private lemma inert_denom_ne_zero {c : ℝ} (hc : 1 < c) (t : ℝ) :
   · have h' := congrArg Complex.re h
     rw [Complex.sub_re, inert_point_re, Complex.one_re, Complex.zero_re] at h'
     linarith
-
 private lemma integrable_inv_sub_one_sq_add_sq {c : ℝ} (hc : 1 < c) :
     Integrable (fun t : ℝ => ((c - 1) ^ 2 + t ^ 2)⁻¹) := by
   have hc' : 0 < c - 1 := by linarith
@@ -179,7 +169,6 @@ private lemma integrable_inv_sub_one_sq_add_sq {c : ℝ} (hc : 1 < c) :
     (ae_of_all _ fun t => ?_)
   show ((c - 1) ^ 2)⁻¹ * (1 + (t / (c - 1)) ^ 2)⁻¹ = ((c - 1) ^ 2 + t ^ 2)⁻¹
   rw [← mul_inv, div_pow, mul_add, mul_one, mul_div_cancel₀ _ (pow_ne_zero 2 hc'.ne')]
-
 private lemma norm_inv_mul_sub_one_le {c : ℝ} (hc : 1 < c) (t : ℝ) :
     ‖(contourPoint c t * (contourPoint c t - 1))⁻¹‖ ≤ ((c - 1) ^ 2 + t ^ 2)⁻¹ := by
   have h1 : ‖contourPoint c t - 1‖ ^ 2 = (c - 1) ^ 2 + t ^ 2 := by
@@ -200,11 +189,9 @@ private lemma norm_inv_mul_sub_one_le {c : ℝ} (hc : 1 < c) (t : ℝ) :
   apply inv_anti₀ hpos
   rw [← h1, sq]
   exact mul_le_mul_of_nonneg_right hle (norm_nonneg _)
-
 private lemma continuous_inert_point (c : ℝ) : Continuous (fun t : ℝ => contourPoint c t) := by
   unfold contourPoint
   fun_prop
-
 /-- E10. For v > 0 and c > 1, t ↦ v^(−s)/(s(s−1)) is integrable on the line s = c + it. -/
 theorem integrable_cpow_div_mul_sub_one {v c : ℝ} (hv : 0 < v) (hc : 1 < c) :
     Integrable (fun t : ℝ => (v : ℂ) ^ (-contourPoint c t) /
@@ -221,13 +208,11 @@ theorem integrable_cpow_div_mul_sub_one {v c : ℝ} (hv : 0 < v) (hc : 1 < c) :
     exact mul_le_mul_of_nonneg_left (norm_inv_mul_sub_one_le hc t) (by positivity)
   exact ((integrable_inv_sub_one_sq_add_sq hc).const_mul (v ^ (-c))).mono'
     hcont.aestronglyMeasurable (Filter.Eventually.of_forall hnorm)
-
 private lemma continuousAt_inertCut {v : ℝ} (hv : 0 < v) :
     ContinuousAt (fun u : ℝ => ((inertCut u : ℝ) : ℂ)) v := by
   have h : ContinuousAt (fun u : ℝ => max 0 (u⁻¹ - 1)) v :=
     continuousAt_const.max ((continuousAt_id.inv₀ hv.ne').sub continuousAt_const)
   exact Complex.continuous_ofReal.continuousAt.comp h
-
 private lemma verticalIntegrable_inertCut {c : ℝ} (hc : 1 < c) :
     Complex.VerticalIntegrable (mellin (fun u : ℝ => ((inertCut u : ℝ) : ℂ))) c := by
   have h : Integrable (fun t : ℝ =>
@@ -238,7 +223,6 @@ private lemma verticalIntegrable_inertCut {c : ℝ} (hc : 1 < c) :
       mellin (fun u : ℝ => ((inertCut u : ℝ) : ℂ)) (contourPoint c t)
     rw [(mellin_inertCut hs).2, Complex.ofReal_one, Complex.one_cpow]
   exact h
-
 /-- E10. Mellin inversion of the kernel: for v > 0 and c > 1,
 max(0, v⁻¹ − 1) = (2π)⁻¹ ∫ v^(−s)/(s(s−1)) dt on s = c + it. -/
 theorem inertCut_eq_contour {v c : ℝ} (hv : 0 < v) (hc : 1 < c) :
@@ -262,7 +246,6 @@ theorem inertCut_eq_contour {v c : ℝ} (hv : 0 < v) (hc : 1 < c) :
     rw [one_div, Complex.ofReal_inv, Complex.ofReal_mul, Complex.ofReal_ofNat]
   rw [hI, ← hk]
   exact h.symm
-
 private lemma inert_cpow_ratio {y X : ℝ} (hy : 0 < y) (hX : 0 < X) (s : ℂ) :
     (X : ℂ) ^ s / (y : ℂ) ^ s = ((y / X : ℝ) : ℂ) ^ (-s) := by
   rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hX.ne'),
@@ -273,7 +256,6 @@ private lemma inert_cpow_ratio {y X : ℝ} (hy : 0 < y) (hX : 0 < X) (s : ℂ) :
     Complex.ofReal_sub]
   congr 1
   ring
-
 /-- E10. The kernel of (6.7): for x > 0 and c > 1, (x − 1)_+ = (2π)⁻¹ ∫ x^s/(s(s−1)) dt on
 s = c + it. -/
 theorem max_sub_one_eq_contour {x c : ℝ} (hx : 0 < x) (hc : 1 < c) :
@@ -288,14 +270,11 @@ theorem max_sub_one_eq_contour {x c : ℝ} (hx : 0 < x) (hc : 1 < c) :
   show ((1 / x : ℝ) : ℂ) ^ (-contourPoint c t) / (contourPoint c t * (contourPoint c t - 1)) =
     (x : ℂ) ^ contourPoint c t / (contourPoint c t * (contourPoint c t - 1))
   rw [← inert_cpow_ratio one_pos hx, Complex.ofReal_one, Complex.one_cpow, div_one]
-
 /-! ### Termwise integration -/
-
 /-- The m-th term a(m) m^(−s) y^(s−1)/(s(s−1)) of the Perron integrand on s = c + it. -/
 private def inertPerronTerm (a : ℕ → ℝ) (y c : ℝ) (m : ℕ) (t : ℝ) : ℂ :=
   LSeries.term (fun m : ℕ => (a m : ℂ)) (contourPoint c t) m *
     ((y : ℂ) ^ (contourPoint c t - 1) / (contourPoint c t * (contourPoint c t - 1)))
-
 private lemma perronTerm_eq {a : ℕ → ℝ} {y : ℝ} (hy : 0 < y) (c : ℝ) {m : ℕ} (hm : m ≠ 0)
     (t : ℝ) : inertPerronTerm a y c m t = ((a m : ℂ) * (y : ℂ)⁻¹) *
       ((((m : ℝ) / y : ℝ) : ℂ) ^ (-contourPoint c t) /
@@ -305,7 +284,6 @@ private lemma perronTerm_eq {a : ℕ → ℝ} {y : ℝ} (hy : 0 < y) (c : ℝ) {
   rw [← inert_cpow_ratio hm' hy, Complex.ofReal_natCast, inertPerronTerm,
     LSeries.term_of_ne_zero hm, Complex.cpow_sub _ _ hy0, Complex.cpow_one]
   ring
-
 private lemma continuous_term_contour (f : ℕ → ℂ) (c : ℝ) (m : ℕ) :
     Continuous (fun t : ℝ => LSeries.term f (contourPoint c t) m) := by
   rcases eq_or_ne m 0 with rfl | hm
@@ -315,7 +293,6 @@ private lemma continuous_term_contour (f : ℕ → ℂ) (c : ℝ) (m : ℕ) :
       ((continuous_inert_point c).const_cpow (Or.inl hm0))
       (fun t => Complex.cpow_ne_zero_iff.mpr (Or.inl hm0))).congr
         fun t => (LSeries.term_of_ne_zero hm f (contourPoint c t)).symm
-
 /-- E10. The integrand L(a, s) y^(s−1)/(s(s−1)) of the Perron identity is absolutely integrable on
 the line s = c + it when c > 1 and ∑ |a(m)| m^(−c) < ∞. -/
 theorem integrable_weightedSum_integrand {a : ℕ → ℝ} {c y : ℝ} (hc : 1 < c) (hy : 0 < y)
@@ -353,7 +330,6 @@ theorem integrable_weightedSum_integrand {a : ℕ → ℝ} {c y : ℝ} (hc : 1 <
   exact ((integrable_inv_sub_one_sq_add_sq hc).const_mul
     ((∑' m, ‖LSeries.term f c m‖) * y ^ (c - 1))).mono' hcont.aestronglyMeasurable
     (Filter.Eventually.of_forall hbound)
-
 private lemma inertCut_mem {y : ℝ} (hy : 0 < y) {m : ℕ} (h1 : 1 ≤ m) (h2 : (m : ℝ) ≤ y) :
     y⁻¹ * inertCut ((m : ℝ) / y) = (m : ℝ)⁻¹ - y⁻¹ := by
   have hm' : (0 : ℝ) < m := Nat.cast_pos.mpr (by omega)
@@ -361,15 +337,12 @@ private lemma inertCut_mem {y : ℝ} (hy : 0 < y) {m : ℕ} (h1 : 1 ≤ m) (h2 :
   have hq0 : 0 < (m : ℝ) / y := div_pos hm' hy
   rw [inertCut, max_eq_right (sub_nonneg.mpr ((one_le_inv₀ hq0).mpr hq)), inv_div, mul_sub,
     mul_one, ← mul_div_assoc, inv_mul_cancel₀ hy.ne', one_div]
-
 private lemma inertCut_gt {y : ℝ} (hy : 0 < y) {m : ℕ} (h : y < m) :
     inertCut ((m : ℝ) / y) = 0 := by
   have hq : 1 < (m : ℝ) / y := (one_lt_div hy).mpr h
   rw [inertCut, max_eq_left (sub_nonpos.mpr (inv_lt_one_of_one_lt₀ hq).le)]
-
 private lemma inertCut_zero : inertCut 0 = 0 := by
   rw [inertCut, inv_zero, zero_sub, max_eq_left (by norm_num : (-1 : ℝ) ≤ 0)]
-
 /-- E10. The smoothed Perron identity: for real coefficients a with ∑ |a(m)| m^(−c) < ∞, c > 1
 and y > 0, ∑_{1 ≤ m ≤ y} a(m)(m⁻¹ − y⁻¹) = (2π)⁻¹ ∫ L(a, s) y^(s−1)/(s(s−1)) dt on
 s = c + it. -/
@@ -456,12 +429,9 @@ theorem weightedSum_eq_contour {a : ℕ → ℝ} {c y : ℝ} (hc : 1 < c) (hy : 
     rw [inertCut_mem hy h1 hmy, Complex.ofReal_mul]
   rw [hsumeq]
   exact hfin.unique hS'
-
 /-! ### The inert-prime series L_D and (6.7) -/
-
 /-- E10. L_D(s) = ∑_{m ≥ 1} a(m) m^(−s), the Dirichlet series of the coefficients of (6.1). -/
 def inertLSeries (q D : ℕ) (s : ℂ) : ℂ := LSeries (fun m : ℕ => (inertCoeff q D m : ℂ)) s
-
 /-- E10. The Dirichlet series L_D(s) converges absolutely for Re s > 1, since 0 ≤ a(m) ≤ 2Λ(m). -/
 theorem lseriesSummable_inertCoeff (q D : ℕ) {s : ℂ} (hs : 1 < s.re) :
     LSeriesSummable (fun m : ℕ => (inertCoeff q D m : ℂ)) s := by
@@ -474,7 +444,6 @@ theorem lseriesSummable_inertCoeff (q D : ℕ) {s : ℂ} (hs : 1 < s.re) :
   · rw [Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg (inertCoeff_nonneg q D n),
       Real.norm_of_nonneg ArithmeticFunction.vonMangoldt_nonneg, mul_div_assoc']
     exact div_le_div_of_nonneg_right (inertCoeff_le q D n) (by positivity)
-
 /-- E10. (6.7): for every y > 0, S_D(y) = (2π)⁻¹ ∫ L_D(2 + it) y^(1+it)/((2 + it)(1 + it)) dt,
 the paper's (2πi)⁻¹ ∫_{(2)} L_D(s) y^(s−1)/(s(s−1)) ds. -/
 theorem inertSum_eq_contour (q D : ℕ) {y : ℝ} (hy : 0 < y) :
@@ -486,7 +455,6 @@ theorem inertSum_eq_contour (q D : ℕ) {y : ℝ} (hy : 0 < y) :
     exact one_lt_two
   exact weightedSum_eq_contour (a := inertCoeff q D) one_lt_two hy
     (lseriesSummable_inertCoeff q D hs)
-
 /-- E10. The integral in (6.7) converges absolutely. -/
 theorem integrable_inertSum_integrand (q D : ℕ) {y : ℝ} (hy : 0 < y) :
     Integrable (fun t : ℝ => inertLSeries q D (contourPoint 2 t) *
@@ -496,29 +464,22 @@ theorem integrable_inertSum_integrand (q D : ℕ) {y : ℝ} (hy : 0 < y) :
     exact one_lt_two
   exact integrable_weightedSum_integrand (a := inertCoeff q D) one_lt_two hy
     (lseriesSummable_inertCoeff q D hs)
-
 /-! ### The character expansion (6.6) -/
-
 section CharacterExpansion
-
 open scoped LSeries.notation ArithmeticFunction.vonMangoldt
-
 /-- E11. χ_D, the quadratic character modulo the prime D with complex values. Its value at m is
 the Legendre symbol (m/D) (`inertChar_apply`). -/
 def inertChar (D : ℕ) [Fact D.Prime] : DirichletCharacter ℂ D :=
   (quadraticChar (ZMod D)).ringHomComp (Int.castRingHom ℂ)
-
 /-- E11. ψχ_D for a Dirichlet character ψ modulo q: the product of ψ and χ_D, both lifted to the
 modulus qD. It is in general imprimitive; its value at m is ψ(m)χ_D(m) (`inertTwist_apply`). -/
 def inertTwist (D : ℕ) [Fact D.Prime] {q : ℕ} (ψ : DirichletCharacter ℂ q) :
     DirichletCharacter ℂ (q * D) :=
   DirichletCharacter.changeLevel (dvd_mul_right q D) ψ *
     DirichletCharacter.changeLevel (dvd_mul_left D q) (inertChar D)
-
 /-- The modulus qD of ψχ_D is nonzero when q is nonzero and D is prime. -/
 instance inertModulus_neZero (q D : ℕ) [NeZero q] [Fact D.Prime] : NeZero (q * D) :=
   ⟨mul_ne_zero (NeZero.ne q) (Nat.Prime.ne_zero Fact.out)⟩
-
 /-- E11. χ_D(m) is the Legendre symbol (m/D), written as the Jacobi symbol as in the coefficients
 of (6.1). -/
 theorem inertChar_apply (D : ℕ) [Fact D.Prime] (m : ℕ) :
@@ -530,13 +491,11 @@ theorem inertChar_apply (D : ℕ) [Fact D.Prime] (m : ℕ) :
     | rfl
     | simp only [inertChar, MulChar.ringHomComp_apply, eq_intCast]
     | simp [inertChar]
-
 private lemma changeLevel_natCast_of_coprime {d n : ℕ} (χ : DirichletCharacter ℂ d) (hd : d ∣ n)
     {m : ℕ} (hm : m.Coprime n) :
     DirichletCharacter.changeLevel hd χ (m : ZMod n) = χ (m : ZMod d) := by
   have h := DirichletCharacter.changeLevel_eq_cast_of_dvd χ hd (ZMod.unitOfCoprime m hm)
   rwa [ZMod.coe_unitOfCoprime, ZMod.cast_natCast hd] at h
-
 /-- E11. ψχ_D(m) = ψ(m)χ_D(m) for every natural number m: both sides vanish when m is not coprime
 to qD. -/
 theorem inertTwist_apply (D : ℕ) [Fact D.Prime] {q : ℕ} (ψ : DirichletCharacter ℂ q) (m : ℕ) :
@@ -552,7 +511,6 @@ theorem inertTwist_apply (D : ℕ) [Fact D.Prime] {q : ℕ} (ψ : DirichletChara
       rw [MulChar.map_nonunit _ hu', mul_zero]
     · have hu' : ¬ IsUnit (m : ZMod q) := by rwa [ZMod.isUnit_iff_coprime]
       rw [MulChar.map_nonunit _ hu', zero_mul]
-
 /-- E11. Orthogonality for the coefficients of (6.1): for q ≥ 1 and a prime D,
 a(m) = φ(q)⁻¹ ∑_{ψ mod q} (ψ(m) − ψχ_D(m)) Λ(m). -/
 theorem inertCoeff_eq_sum_characters (q D : ℕ) [NeZero q] [Fact D.Prime] (m : ℕ) :
@@ -573,7 +531,6 @@ theorem inertCoeff_eq_sum_characters (q D : ℕ) [NeZero q] [Fact D.Prime] (m : 
     ring
   · rw [if_neg h, if_neg h]
     simp
-
 /-- E11. Equation (6.6): for q ≥ 1, a prime D and Re s > 1,
 L_D(s) = φ(q)⁻¹ ∑_{ψ mod q} [−L′/L(s, ψ) + L′/L(s, ψχ_D)], with Mathlib's Dirichlet
 L-functions. -/
@@ -613,15 +570,10 @@ theorem inertLSeries_eq_logDeriv (q D : ℕ) [NeZero q] [Fact D.Prime] {s : ℂ}
   congr 1
   refine Finset.sum_congr rfl fun ψ _ => ?_
   ring
-
 end CharacterExpansion
-
 /-! ### E8 · The Perron identity: (6.7) with L_D expanded by (6.6) -/
-
 section PerronIdentity
-
 open scoped LSeries.notation ArithmeticFunction.vonMangoldt
-
 /-- E8. For c > 1, y > 0 and complex coefficients f with ∑ |f(m)| m^(−c) < ∞, the integrand
 L(f, s) y^(s−1)/(s(s−1)) is absolutely integrable on the line s = c + it. -/
 theorem integrable_LSeries_contour_integrand {f : ℕ → ℂ} {c y : ℝ} (hc : 1 < c) (hy : 0 < y)
@@ -658,7 +610,6 @@ theorem integrable_LSeries_contour_integrand {f : ℕ → ℂ} {c y : ℝ} (hc :
   exact ((integrable_inv_sub_one_sq_add_sq hc).const_mul
     ((∑' m, ‖LSeries.term f c m‖) * y ^ (c - 1))).mono' hcont.aestronglyMeasurable
     (Filter.Eventually.of_forall hbound)
-
 /-- E8. −L′/L(s, χ) = ∑_{m ≥ 1} χ(m)Λ(m) m^(−s) for a Dirichlet character χ modulo N ≥ 1 and
 Re s > 1, with Mathlib's Dirichlet L-function. -/
 theorem neg_logDeriv_LFunction_eq {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s : ℂ}
@@ -669,7 +620,6 @@ theorem neg_logDeriv_LFunction_eq {N : ℕ} [NeZero N] (χ : DirichletCharacter 
     DirichletCharacter.deriv_LFunction_eq_deriv_LSeries χ hs,
     DirichletCharacter.LFunction_eq_LSeries χ hs]
   ring
-
 /-- E8. For a Dirichlet character χ modulo N ≥ 1, c > 1 and y > 0, the integrand
 −L′/L(s, χ) y^(s−1)/(s(s−1)) is absolutely integrable on the line s = c + it. -/
 theorem integrable_logDeriv_contour_integrand {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
@@ -689,7 +639,6 @@ theorem integrable_logDeriv_contour_integrand {N : ℕ} [NeZero N] (χ : Dirichl
     exact hc
   dsimp only
   rw [neg_logDeriv_LFunction_eq χ hs]
-
 /-- E8. The Perron identity, (6.7) with L_D expanded by (6.6): for q ≥ 1, a prime D and every
 y > 0, S_D(y) = (2π)⁻¹ ∫ φ(q)⁻¹ ∑_{ψ mod q} [−L′/L(s, ψ) + L′/L(s, ψχ_D)] y^(s−1)/(s(s−1)) dt on
 s = 2 + it. -/
@@ -709,7 +658,6 @@ theorem inertSum_eq_contour_logDeriv (q D : ℕ) [NeZero q] [Fact D.Prime] {y : 
     exact one_lt_two
   dsimp only
   rw [inertLSeries_eq_logDeriv q D hs]
-
 /-- E8. The integral of the Perron identity converges absolutely. -/
 theorem integrable_inertSum_logDeriv_integrand (q D : ℕ) [NeZero q] [Fact D.Prime] {y : ℝ}
     (hy : 0 < y) :
@@ -726,7 +674,6 @@ theorem integrable_inertSum_logDeriv_integrand (q D : ℕ) [NeZero q] [Fact D.Pr
     exact one_lt_two
   dsimp only
   rw [inertLSeries_eq_logDeriv q D hs]
-
 /-- E8. The Perron identity character by character: for q ≥ 1, a prime D and y > 0,
 S_D(y) = φ(q)⁻¹ ∑_{ψ mod q} [I(ψ) − I(ψχ_D)], where
 I(χ) = (2π)⁻¹ ∫ −L′/L(s, χ) y^(s−1)/(s(s−1)) dt on s = 2 + it, each integral absolutely
@@ -768,9 +715,6 @@ theorem inertSum_eq_sum_character_contours (q D : ℕ) [NeZero q] [Fact D.Prime]
       ring
     · exact fun ψ _ => (integrable_logDeriv_contour_integrand ψ (c := 2) one_lt_two hy).sub
         (integrable_logDeriv_contour_integrand (inertTwist D ψ) (c := 2) one_lt_two hy)
-
 end PerronIdentity
-
 end
-
 end Farey

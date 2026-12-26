@@ -1,4 +1,6 @@
-import Mathlib.Algebra.BigOperators.Associated
+module
+
+public import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.EuclideanDomain.Int
@@ -19,28 +21,45 @@ import Mathlib.RingTheory.Polynomial.Vieta
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.Ring
 
+@[expose] public section
+
+public import Mathlib.Algebra.BigOperators.Associated
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.Algebra.Field.Rat
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Data.Fintype.Prod
+import Mathlib.Data.Int.ModEq
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Nat.Prime.Int
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
+import Mathlib.RingTheory.Polynomial.Vieta
+import Mathlib.RingTheory.PrincipalIdealDomain
+import Mathlib.Tactic.Ring
 /-!
 # C43, G1, G2 · Vinogradov systems, Newton–Girard and Linnik's lemma
-
 Reference: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the
 zeta-zero boundary*, arXiv:2612.25953v1 [math.NT]. The proof of Theorem 3.1 cites the
 Vinogradov–Korobov bound for the Mertens function (C18). In this repository it rests on the
 Vinogradov–Korobov growth bound for ζ (C29), whose exponential-sum input C37 needs Vinogradov's
 mean value theorem C36. C36 follows Karatsuba's p-adic argument (see Cook, Hughes, Li, Mudgal,
 Robert and Yung, arXiv:2207.01097, §3):
-
 * C43 (this file): the counting function J_{s,k}(P), its trivial bounds and translation
   invariance;
 * G1 (this file): Newton–Girard, so J_{k,k}(P) ≤ k! P^k;
 * G2 (this file): Linnik's lemma on congruences modulo p^k;
 * G3: Karatsuba's iteration step J_{s,k}(P) ≪_k p^(2s−2k+k(k−1)/2) P^k J_{s−k,k}(P/p);
 * C36: the iteration from J_{k,k}.
-
 Group G holds the steps of C36 because the next free ids in group C would collide with the
 paper-result ids C44, C53 and C74.
-
 ## Proved here (C43)
-
 * `vinogradovSystem k s x y`: x₁^j + … + x_s^j = y₁^j + … + y_s^j for 1 ≤ j ≤ k (natural
   numbers; decidable).
 * `vinogradovJ s k P`: the number J_{s,k}(P) of pairs of s-tuples of integers in [1, P] with
@@ -51,9 +70,7 @@ paper-result ids C44, C53 and C74.
 * `vinogradov_system_shift` and `vinogradov_system_shift_iff`: in any commutative ring,
   ∑ (xᵢ + c)^j = ∑ (yᵢ + c)^j for 1 ≤ j ≤ k if and only if ∑ xᵢ^j = ∑ yᵢ^j for 1 ≤ j ≤ k,
   by the binomial expansion ∑ᵢ (xᵢ + c)^j = ∑_{m≤j} C(j, m) c^(j−m) ∑ᵢ xᵢ^m.
-
 ## Proved here (G1)
-
 * `prod_X_sub_C_eq_of_powerSum_eq`: over a commutative ring in which 1, …, n are invertible,
   equal power sums ∑ aᵢ^j = ∑ bᵢ^j for 1 ≤ j ≤ n give ∏ (X − aᵢ) = ∏ (X − bᵢ).
 * `map_univ_eq_of_powerSum_eq`: over a field in which 1, …, n are nonzero, n-tuples with equal
@@ -62,9 +79,7 @@ paper-result ids C44, C53 and C74.
 * `exists_perm_of_map_univ_eq`: tuples with the same values with multiplicity differ by a
   permutation of the indices.
 * `vinogradovJ_self_le`: J_{k,k}(P) ≤ k! P^k.
-
 ## Proved here (G2)
-
 * `linnikSystem p k H x`: the xᵢ are pairwise distinct modulo p and ∑ xᵢ^j ≡ H_j (mod p^j) for
   1 ≤ j ≤ k (natural numbers xᵢ, integers H_j; decidable).
 * `exists_perm_of_powerSum_modEq`: for a prime p > k, two k-tuples in [0, p^k) with entries
@@ -72,28 +87,22 @@ paper-result ids C44, C53 and C74.
   other.
 * `linnik_lemma`: for a prime p > k, `linnikSystem p k H` has at most k! p^(k(k−1)/2) solutions
   in [0, p^k)^k.
-
 These are elementary. Not proved here: the integral representation of J_{s,k}(P), the iteration
 step (G3), the mean value theorem itself (C36), Korobov's bound (C37) and the growth bound C29,
 so C22 and C18 remain open.
 -/
-
 namespace Farey
-
 /-- The Vinogradov system of degree k: x₁^j + … + x_s^j = y₁^j + … + y_s^j for 1 ≤ j ≤ k. -/
 def vinogradovSystem (k s : ℕ) (x y : Fin s → ℕ) : Prop :=
   ∀ j ∈ Finset.Icc 1 k, ∑ i, x i ^ j = ∑ i, y i ^ j
-
 instance (k s : ℕ) (x y : Fin s → ℕ) : Decidable (vinogradovSystem k s x y) := by
   unfold vinogradovSystem
   infer_instance
-
 /-- J_{s,k}(P): the number of solutions of x₁^j + … + x_s^j = y₁^j + … + y_s^j (1 ≤ j ≤ k) in
 integers 1 ≤ xᵢ, yᵢ ≤ P, written as maps `Fin s → Fin P` with xᵢ = `(x i : ℕ) + 1`. -/
 def vinogradovJ (s k P : ℕ) : ℕ :=
   (Finset.univ.filter fun xy : (Fin s → Fin P) × (Fin s → Fin P) =>
     vinogradovSystem k s (fun i => (xy.1 i : ℕ) + 1) (fun i => (xy.2 i : ℕ) + 1)).card
-
 /-- C43. J_{s,k}(P) ≤ P^(2s). -/
 theorem vinogradovJ_le (s k P : ℕ) : vinogradovJ s k P ≤ P ^ (2 * s) := by
   unfold vinogradovJ
@@ -102,7 +111,6 @@ theorem vinogradovJ_le (s k P : ℕ) : vinogradovJ s k P ≤ P ^ (2 * s) := by
     _ = P ^ (2 * s) := by
         simp only [Finset.card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
         ring
-
 /-- C43. P^s ≤ J_{s,k}(P), from the diagonal solutions. -/
 theorem pow_le_vinogradovJ (s k P : ℕ) : P ^ s ≤ vinogradovJ s k P := by
   unfold vinogradovJ
@@ -114,14 +122,12 @@ theorem pow_le_vinogradovJ (s k P : ℕ) : P ^ s ≤ vinogradovJ s k P := by
     simp [vinogradovSystem]
   · intro a _ b _ h
     exact (Prod.mk.inj h).1
-
 /-- ∑ᵢ (xᵢ + c)^j = ∑_{m≤j} (∑ᵢ xᵢ^m) c^(j−m) C(j, m). -/
 private lemma sum_add_pow {R : Type*} [CommRing R] {s : ℕ} (x : Fin s → R) (c : R) (j : ℕ) :
     ∑ i, (x i + c) ^ j =
       ∑ m ∈ Finset.range (j + 1), (∑ i, x i ^ m) * c ^ (j - m) * (j.choose m : R) := by
   simp_rw [add_pow, Finset.sum_mul]
   exact Finset.sum_comm
-
 /-- C43. Translation invariance of the Vinogradov system: if ∑ xᵢ^j = ∑ yᵢ^j for 1 ≤ j ≤ k,
 then ∑ (xᵢ + c)^j = ∑ (yᵢ + c)^j for 1 ≤ j ≤ k. -/
 theorem vinogradov_system_shift {R : Type*} [CommRing R] {s k : ℕ} (x y : Fin s → R) (c : R)
@@ -135,7 +141,6 @@ theorem vinogradov_system_shift {R : Type*} [CommRing R] {s k : ℕ} (x y : Fin 
   · simp only [pow_zero]
   · have hmj : m ≤ j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
     rw [h m (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)]
-
 /-- C43. Translation invariance of the Vinogradov system, both directions. -/
 theorem vinogradov_system_shift_iff {R : Type*} [CommRing R] {s k : ℕ} (x y : Fin s → R)
     (c : R) :
@@ -146,9 +151,7 @@ theorem vinogradov_system_shift_iff {R : Type*} [CommRing R] {s k : ℕ} (x y : 
     have h' := vinogradov_system_shift (fun i => x i + c) (fun i => y i + c) (-c) h
     simpa only [add_neg_cancel_right] using h'
   · exact vinogradov_system_shift x y c
-
 /-! ## G1 · Newton–Girard -/
-
 open MvPolynomial in
 /-- Newton's identities at a point a: m e_m(a) = (−1)^(m+1) ∑_{i+j=m, i<m} (−1)^i e_i(a) p_j(a),
 where e_i(a) is the i-th elementary symmetric function and p_j(a) = ∑ aᵢ^j. -/
@@ -160,7 +163,6 @@ private lemma mul_esymm_eval {K : Type*} [CommRing K] {n : ℕ} (a : Fin n → K
   simp only [map_mul, map_natCast, map_pow, map_neg, map_one, map_sum,
     aeval_esymm_eq_multiset_esymm, psum, aeval_X] at h
   exact h
-
 /-- Equal power sums p_j for 1 ≤ j ≤ n give equal elementary symmetric functions e_m for m ≤ n,
 when 1, …, n are invertible. -/
 private lemma esymm_eq_of_powerSum_eq {R : Type*} [CommRing R] {n : ℕ} (a b : Fin n → R)
@@ -177,7 +179,6 @@ private lemma esymm_eq_of_powerSum_eq {R : Type*} [CommRing R] {n : ℕ} (a b : 
     refine Finset.sum_congr rfl fun q hq => ?_
     rw [Finset.mem_filter, Finset.mem_antidiagonal] at hq
     rw [ih q.1 hq.2 (by omega), h q.2 (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)]
-
 /-- G1. Newton–Girard over a commutative ring in which 1, …, n are invertible: if
 ∑ aᵢ^j = ∑ bᵢ^j for 1 ≤ j ≤ n, then ∏ (X − aᵢ) = ∏ (X − bᵢ). Newton's identities give equal
 elementary symmetric functions, which are the coefficients up to sign (Vieta). -/
@@ -192,7 +193,6 @@ theorem prod_X_sub_C_eq_of_powerSum_eq {R : Type*} [CommRing R] {n : ℕ} (a b :
   rw [Multiset.prod_X_sub_X_eq_sum_esymm, Multiset.prod_X_sub_X_eq_sum_esymm, hca, hcb]
   refine Finset.sum_congr rfl fun j hj => ?_
   rw [hE j (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))]
-
 /-- G1. Newton–Girard: over a field in which 1, …, n are nonzero (characteristic 0, or a prime
 p > n), two n-tuples with ∑ aᵢ^j = ∑ bᵢ^j for 1 ≤ j ≤ n have the same values with multiplicity,
 because ∏ (X − aᵢ) = ∏ (X − bᵢ) have the same roots. -/
@@ -202,7 +202,6 @@ theorem map_univ_eq_of_powerSum_eq {K : Type*} [Field K] {n : ℕ} (a b : Fin n 
     Finset.univ.val.map a = Finset.univ.val.map b := by
   have hpoly := prod_X_sub_C_eq_of_powerSum_eq a b (fun m hm => (hK m hm).isUnit) h
   simpa only [Polynomial.roots_multiset_prod_X_sub_C] using congrArg Polynomial.roots hpoly
-
 /-- G1. Two tuples with the same values, counted with multiplicity, differ by a permutation of
 the indices: y = x ∘ σ. Both sorted rearrangements are the same list. -/
 theorem exists_perm_of_map_univ_eq {α : Type*} [LinearOrder α] {n : ℕ} {x y : Fin n → α}
@@ -219,7 +218,6 @@ theorem exists_perm_of_map_univ_eq {α : Type*} [LinearOrder α] {n : ℕ} {x y 
   simp only [Function.comp_apply, Equiv.apply_symm_apply] at hi
   simp only [Function.comp_apply, Equiv.trans_apply]
   exact hi.symm
-
 /-- A solution of the Vinogradov system with s = k, read in [1, P], has y a rearrangement of x
 (G1 over ℚ). -/
 private lemma map_univ_eq_of_vinogradovSystem {k P : ℕ} {x y : Fin k → Fin P}
@@ -235,7 +233,6 @@ private lemma map_univ_eq_of_vinogradovSystem {k P : ℕ} {x y : Fin k → Fin P
   · have hj' := h j hj
     simp only [Function.comp_apply, g]
     exact_mod_cast hj'
-
 /-- G1. J_{k,k}(P) ≤ k! P^k: every solution with s = k is (x, x ∘ σ) for a tuple x and a
 permutation σ, by Newton–Girard. -/
 theorem vinogradovJ_self_le (k P : ℕ) : vinogradovJ k k P ≤ k.factorial * P ^ k := by
@@ -253,19 +250,15 @@ theorem vinogradovJ_self_le (k P : ℕ) : vinogradovJ k k P ≤ k.factorial * P 
         simp only [Finset.card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin,
           Fintype.card_perm]
         ring
-
 /-! ## G2 · Linnik's lemma -/
-
 /-- The system of Linnik's lemma for a k-tuple x of natural numbers: the xᵢ are pairwise distinct
 modulo p and ∑ xᵢ^j ≡ H_j (mod p^j) for 1 ≤ j ≤ k. -/
 def linnikSystem (p k : ℕ) (H : ℕ → ℤ) (x : Fin k → ℕ) : Prop :=
   (∀ i l, x i ≡ x l [MOD p] → i = l) ∧
     ∀ j ∈ Finset.Icc 1 k, (∑ i, (x i : ℤ) ^ j) ≡ H j [ZMOD (p : ℤ) ^ j]
-
 instance (p k : ℕ) (H : ℕ → ℤ) (x : Fin k → ℕ) : Decidable (linnikSystem p k H x) := by
   unfold linnikSystem
   infer_instance
-
 /-- G2. For a prime p > k, let x and y be k-tuples in [0, p^k) whose entries are pairwise distinct
 modulo p. If ∑ xᵢ^j ≡ ∑ yᵢ^j (mod p^k) for 1 ≤ j ≤ k, then y is a rearrangement of x. By G1 over
 ℤ/p^k, p^k divides ∏_l (yᵢ − x_l) for each i, and at most one factor is divisible by p. -/
@@ -335,7 +328,6 @@ theorem exists_perm_of_powerSum_modEq {p k : ℕ} (hp : p.Prime) (hk : k < p) {x
     have hyy : y i = y i' := by rw [hτ i, hτ i', hii]
     exact hyd i i' (congrArg (· % p) hyy)
   exact ⟨Equiv.ofBijective τ (Finite.injective_iff_bijective.mp hinj), funext fun i => hτ i⟩
-
 /-- A residue class modulo p^j has at most p^(k−j) members in [0, p^k), for j ≤ k. -/
 private lemma card_residue_lifts_le {p k j : ℕ} (hj : j ≤ k) (h : ℤ) :
     ((Finset.range (p ^ k)).filter fun a : ℕ => (a : ℤ) ≡ h [ZMOD (p : ℤ) ^ j]).card ≤
@@ -358,7 +350,6 @@ private lemma card_residue_lifts_le {p k j : ℕ} (hj : j ≤ k) (h : ℤ) :
     calc a = p ^ j * (a / p ^ j) + a % p ^ j := (Nat.div_add_mod a _).symm
       _ = p ^ j * (b / p ^ j) + b % p ^ j := by rw [hdiv, hmod]
       _ = b := Nat.div_add_mod b _
-
 /-- The residues (H_j mod p^j) for 1 ≤ j ≤ k lift to at most p^(k(k−1)/2) tuples modulo p^k. -/
 private lemma card_lift_tuples_le {p k : ℕ} (H : ℕ → ℤ) :
     (Fintype.piFinset fun j : Fin k => (Finset.range (p ^ k)).filter fun a : ℕ =>
@@ -372,7 +363,6 @@ private lemma card_lift_tuples_le {p k : ℕ} (H : ℕ → ℤ) :
       _ = k * (k - 1) / 2 := Finset.sum_range_id k
   rw [Fintype.card_piFinset, ← hexp, ← Finset.prod_pow_eq_pow_sum]
   exact Finset.prod_le_prod fun j _ => card_residue_lifts_le j.isLt _
-
 /-- A finite set of k-tuples that are all rearrangements of one another has at most k! members. -/
 private lemma card_le_factorial_of_perm {α : Type*} [DecidableEq α] {k : ℕ}
     (A : Finset (Fin k → α))
@@ -386,7 +376,6 @@ private lemma card_le_factorial_of_perm {α : Type*} [DecidableEq α] {k : ℕ}
           exact Finset.mem_image.mpr ⟨σ, Finset.mem_univ _, hσ.symm⟩
       _ ≤ (Finset.univ : Finset (Equiv.Perm (Fin k))).card := Finset.card_image_le
       _ = k.factorial := by rw [Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
-
 /-- G2. Linnik's lemma: for a prime p > k and integers H₁, …, H_k, at most k! p^(k(k−1)/2)
 k-tuples x modulo p^k have entries pairwise distinct modulo p and satisfy
 ∑ xᵢ^j ≡ H_j (mod p^j) for 1 ≤ j ≤ k. The power sums modulo p^k lie among p^(k(k−1)/2) lifts of
@@ -434,5 +423,4 @@ theorem linnik_lemma {p k : ℕ} (hp : p.Prime) (hk : k < p) (H : ℕ → ℤ) :
     obtain ⟨σ, hσ⟩ := exists_perm_of_powerSum_modEq hp hk (x := fun i => (x i : ℕ))
       (y := fun i => (y i : ℕ)) (fun i => (x i).isLt) (fun i => (y i).isLt) hxd hyd hcong
     exact ⟨σ, funext fun i => Fin.ext (congrFun hσ i)⟩
-
 end Farey

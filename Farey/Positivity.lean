@@ -1,31 +1,35 @@
-import Mathlib.NumberTheory.LSeries.Deriv
+module
+
+public import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Positivity
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 
+@[expose] public section
+
+public import Mathlib.NumberTheory.LSeries.Deriv
+import Mathlib.NumberTheory.LSeries.Positivity
+import Mathlib.Analysis.Complex.TaylorSeries
+import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 /-!
 # B10 · Positivity principle for Dirichlet series with nonnegative coefficients
-
 Statements follow arXiv:2612.25953v1, Section 2, Lemma 2.2 (positivity principle):
-
   *A Mellin or generalized Dirichlet transform with nonnegative measure and finite real abscissa
   of convergence `c` has a singularity at `c`. In particular, if it continues meromorphically to
   `Re s > θ` and is regular at all real points there, its abscissa is at most `θ`.*
-
 This file proves the lemma for ordinary Dirichlet series `L(a, s) = ∑ a(n) n^(-s)` with
 `a(n) ≥ 0` (Mathlib's `LSeries`, nonnegativity in `ComplexOrder`), by the argument in the paper:
 expand around the real point `x₀ = c + ε/4`, where the Taylor coefficients are
 `(-1)^m ∑ a(n) (log n)^m n^(-x₀)`, evaluate the Taylor series at `x₀ - ε/2 = c - ε/4`, and use
 Tonelli's theorem (here `summable_prod_of_nonneg`) to resum the nonnegative double series into
 `∑ a(n) n^(-(c - ε/4))`, which contradicts the definition of `c`.
-
 For nonnegative coefficients, convergence at a real point is absolute convergence, so the
 abscissa of the lemma is Mathlib's `LSeries.abscissaOfAbsConv`.
-
 Proved here:
-
 * `lseries_singular_at_abscissa`: if `a ≥ 0` and the abscissa of absolute convergence equals the
   real number `c`, then for every `ε > 0` no function holomorphic on the disk `|s - c| < ε` agrees
   with `L(a, s)` on the part `Re s > c` of that disk (the singularity at `c`);
@@ -33,21 +37,17 @@ Proved here:
   its half-plane of convergence with a function holomorphic on an open set `U` that contains every
   real point `y > θ`, then the abscissa is at most `θ`. A meromorphic continuation to `Re s > θ`
   that is regular at the real points is the case where `U` is the half-plane minus the poles.
-
 See Farey.Landau for the positive-measure theorem (B5), the sampled series (B11)
 and the Mellin transform on [1, ∞) (B12).
 -/
-
 namespace Farey
 noncomputable section
 open scoped ComplexOrder
-
 /-- The exponential series `∑ tᵐ/m! = eᵗ`. -/
 private lemma hasSum_pow_div_factorial (t : ℝ) :
     HasSum (fun m : ℕ => t ^ m / (m.factorial : ℝ)) (Real.exp t) := by
   rw [Real.exp_eq_exp_ℝ]
   exact NormedSpace.expSeries_div_hasSum_exp t
-
 /-- Iterating `log ·` keeps nonnegative coefficients nonnegative. -/
 private lemma logMul_iterate_nonneg {a : ℕ → ℂ} (ha : 0 ≤ a) (m k : ℕ) :
     0 ≤ (LSeries.logMul^[m] a) k := by
@@ -58,7 +58,6 @@ private lemma logMul_iterate_nonneg {a : ℕ → ℂ} (ha : 0 ≤ a) (m k : ℕ)
     refine mul_nonneg ?_ ih
     rw [← Complex.natCast_log]
     exact Complex.zero_le_real.mpr (Real.log_natCast_nonneg k)
-
 /-- `‖(log n)^m a(n)‖ = (log n)^m ‖a(n)‖`. -/
 private lemma norm_logMul_iterate (a : ℕ → ℂ) (m k : ℕ) :
     ‖(LSeries.logMul^[m] a) k‖ = Real.log k ^ m * ‖a k‖ := by
@@ -70,7 +69,6 @@ private lemma norm_logMul_iterate (a : ℕ → ℂ) (m k : ℕ) :
     rw [norm_mul, ih, ← Complex.natCast_log, Complex.norm_real,
       Real.norm_of_nonneg (Real.log_natCast_nonneg k), pow_succ]
     ring
-
 /-- Lemma 2.2 (singularity at the abscissa) for Dirichlet series with nonnegative coefficients:
 if the abscissa of absolute convergence of `∑ a(n) n^(-s)` is the real number `c`, then no
 function holomorphic on a disk around `c` agrees with the series to the right of `c`. -/
@@ -188,7 +186,6 @@ theorem lseries_singular_at_abscissa {a : ℕ → ℂ} (ha : 0 ≤ a) {c : ℝ}
   have hle' : c ≤ x₀ - δ := by exact_mod_cast hle
   rw [hx₀, hδ] at hle'
   linarith
-
 /-- Lemma 2.2, "in particular" part, for Dirichlet series with nonnegative coefficients: if the
 series converges absolutely somewhere and agrees on its half-plane of absolute convergence with a
 function holomorphic on an open set containing every real point `y > θ`, then its abscissa of
@@ -211,7 +208,5 @@ theorem lseries_abscissa_le_of_regular {a : ℕ → ℂ} (ha : 0 ≤ a)
   refine hEq s (hball hs.1) ?_
   rw [hc]
   exact EReal.coe_lt_coe_iff.mpr hs.2
-
 end
-
 end Farey

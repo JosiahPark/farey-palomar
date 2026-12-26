@@ -1,4 +1,6 @@
-import Farey.Vinogradov
+module
+
+public import Farey.Vinogradov
 import Farey.VinogradovFourier
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.ModEq
@@ -9,17 +11,26 @@ import Mathlib.Tactic.Linarith
 import Mathlib.NumberTheory.Bertrand
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
+@[expose] public section
+
+public import Farey.Vinogradov
+import Farey.VinogradovFourier
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.ModEq
+import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Data.Fintype.Sort
+import Mathlib.Data.Int.Interval
+import Mathlib.Tactic.Linarith
+import Mathlib.NumberTheory.Bertrand
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # G8, G6, G7, G9, G3 · Karatsuba's iteration step
-
 Reference: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the
 zeta-zero boundary*, arXiv:2612.25953v1 [math.NT]. Vinogradov's mean value theorem (C36) rests on
 Karatsuba's iteration step (G3), which compares J_{s+k,k}(P) with J_{s+k,k}(⌈P/p⌉) and
 J_{s,k}(⌈P/p⌉) for a prime p > k with P ≤ p^k. Write v(x) = (∑ xᵢ, …, ∑ xᵢ^k) and
 ⌈P/p⌉ = (P + p − 1)/p (natural-number division).
-
 ## Proved here (G8, fibre counts)
-
 * `fibreEnergy v A`: the number of (a, b) ∈ A × A with v(a) = v(b).
 * `card_shift_le_fibreEnergy`: #{(a, b) ∈ A × A : v(a) = v(b) + d} ≤ #{(a, b) : v(a) = v(b)}.
 * `fibreEnergy_le_of_cover`: if A is covered by the sets S_c, c ∈ C, then the count for A is at
@@ -27,42 +38,29 @@ J_{s,k}(⌈P/p⌉) for a prime p > k with P ≤ p^k. Write v(x) = (∑ xᵢ, …
 * `vinogradovJ_eq_fibreEnergy`: J_{s,k}(Q) counts the pairs (w, w′) of s-tuples in [1, Q] ⊆ ℤ
   with v(w) = v(w′).
 * `vinoVec_shift_iff`: translation invariance (C43) for tuples in two blocks.
-
 ## Proved here (G6, distinct residues)
-
 * `vinoCount_distinct_le`: for a prime p > k, P ≤ p^k and a residue c, the solutions with z, z′
   in [1, P]^k having entries distinct modulo p, and u, u′ ∈ [1, P]^s with all entries ≡ c
   (mod p), number at most k! p^(k(k−1)/2) P^k J_{s,k}(⌈P/p⌉).
-
 ## Proved here (G7, few residue classes)
-
 * `fewPatterns p n k`: the patterns in (ℤ/p)^n with fewer than k distinct values;
   `card_fewPatterns_le`: there are at most C(p, k−1)(k−1)^n of them, for 1 ≤ k ≤ p + 1.
 * `fibreEnergy_fewPatterns_le`: the pairs (x, y) of n-tuples in [1, P] with v(x) = v(y) and both
   residue patterns in B = `fewPatterns p n k` number at most |B|² J_{n,k}(⌈P/p⌉).
-
 ## Proved here (G9, choosing k coordinates)
-
 * `fibreEnergy_manyPatterns_le`: the pairs whose residue patterns have at least k distinct values
   number at most C(k + s, k)² N(D; [1, P], …, [1, P]) with D = `distinctTuples p P k`.
-
 ## Proved here (G3, the iteration step)
-
 * `karatsuba_step`: for a prime p > k, s ≥ 1 and P ≤ p^k,
   J_{k+s,k}(P) ≤ 2|B|² J_{k+s,k}(⌈P/p⌉) + 2 C(k + s, k)² p^(2s) k! p^(k(k−1)/2) P^k J_{s,k}(⌈P/p⌉).
-
 Not proved here: the iteration down to J_{k,k} and the mean value theorem itself (C36), Korobov's
 bound (C37) and the growth bound C29, so C22 and C18 remain open.
 -/
-
 namespace Farey
-
 /-! ## G8 · Fibre counts -/
-
 /-- G8. The number of pairs (a, b) ∈ A × A with v(a) = v(b). -/
 def fibreEnergy {α β : Type*} [DecidableEq β] (v : α → β) (A : Finset α) : ℕ :=
   ((A ×ˢ A).filter fun ab => v ab.1 = v ab.2).card
-
 /-- Sorting the pairs with v(a) = v(b) + d by h = v(b). -/
 private lemma card_shift_eq_sum {α β : Type*} [DecidableEq β] [AddGroup β] (v : α → β)
     (A : Finset α) (I : Finset β) (hI : ∀ a ∈ A, v a ∈ I) (d : β) :
@@ -81,17 +79,14 @@ private lemma card_shift_eq_sum {α β : Type*} [DecidableEq β] [AddGroup β] (
     exact ⟨⟨ha, by rw [hab, hbh]⟩, hb, hbh⟩
   · rintro ⟨⟨ha, hah⟩, hb, hbh⟩
     exact ⟨⟨⟨ha, hb⟩, by rw [hah, hbh]⟩, hbh⟩
-
 private lemma fibreEnergy_eq_sum {α β : Type*} [DecidableEq β] [AddGroup β] (v : α → β)
     (A : Finset α) (I : Finset β) (hI : ∀ a ∈ A, v a ∈ I) :
     fibreEnergy v A =
       ∑ h ∈ I, (A.filter fun a => v a = h).card * (A.filter fun a => v a = h).card := by
   simpa only [fibreEnergy, add_zero] using card_shift_eq_sum v A I hI 0
-
 private lemma two_mul_mul_le (x y : ℕ) : 2 * (x * y) ≤ x * x + y * y := by
   zify
   nlinarith [sq_nonneg ((x : ℤ) - y)]
-
 /-- G8. #{(a, b) ∈ A × A : v(a) = v(b) + d} ≤ #{(a, b) ∈ A × A : v(a) = v(b)}, by
 2 r(h + d) r(h) ≤ r(h + d)² + r(h)² for the fibre sizes r of v. -/
 theorem card_shift_le_fibreEnergy {α β : Type*} [DecidableEq β] [AddGroup β] (v : α → β)
@@ -123,7 +118,6 @@ theorem card_shift_le_fibreEnergy {α β : Type*} [DecidableEq β] [AddGroup β]
     two_mul_mul_le (A.filter fun a => v a = h + d).card (A.filter fun a => v a = h).card
   rw [← Finset.mul_sum, Finset.sum_add_distrib] at h4
   linarith
-
 /-- G8. Cauchy–Schwarz over a cover: if every a ∈ A lies in some S_c with c ∈ C, then
 #{(a, b) ∈ A × A : v(a) = v(b)} ≤ |C| ∑_{c ∈ C} #{(a, b) ∈ S_c × S_c : v(a) = v(b)}. -/
 theorem fibreEnergy_le_of_cover {α β ι : Type*} [DecidableEq β] [AddGroup β] (v : α → β)
@@ -152,12 +146,10 @@ theorem fibreEnergy_le_of_cover {α β ι : Type*} [DecidableEq β] [AddGroup β
     (f := fun c => ((S c).filter fun a => v a = h).card)
   simp only [sq, Nat.cast_id] at h2
   exact (Nat.mul_le_mul h1 h1).trans h2
-
 private lemma succ_mem_Icc {Q : ℕ} (x : Fin Q) :
     ((x : ℕ) : ℤ) + 1 ∈ Finset.Icc (1 : ℤ) Q := by
   have := x.isLt
   exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-
 /-- The Vinogradov system for `Fin s → Fin Q` in terms of the integer vector v. -/
 private lemma vinogradovSystem_iff_powVec {s k Q : ℕ} (x y : Fin s → Fin Q) :
     vinogradovSystem k s (fun i => (x i : ℕ) + 1) (fun i => (y i : ℕ) + 1) ↔
@@ -177,7 +169,6 @@ private lemma vinogradovSystem_iff_powVec {s k Q : ℕ} (x y : Fin s → Fin Q) 
       congrFun h ⟨m, by omega⟩
     change ∑ i, ((x i : ℕ) + 1) ^ (m + 1) = ∑ i, ((y i : ℕ) + 1) ^ (m + 1)
     exact_mod_cast hm
-
 /-- G8. J_{s,k}(Q) is the number of pairs (w, w′) of s-tuples of integers in [1, Q] with
 ∑ wᵢ^j = ∑ w′ᵢ^j for 1 ≤ j ≤ k. -/
 theorem vinogradovJ_eq_fibreEnergy (s k Q : ℕ) :
@@ -215,7 +206,6 @@ theorem vinogradovJ_eq_fibreEnergy (s k Q : ℕ) :
     obtain ⟨y, rfl⟩ := pull w' (Fintype.mem_piFinset.mp hw')
     exact ⟨(x, y), Finset.mem_filter.mpr
       ⟨Finset.mem_univ _, (vinogradovSystem_iff_powVec x y).mpr he⟩, rfl⟩
-
 /-- Two blocks (z, u) as one concatenated tuple. -/
 private lemma vinoVec_eq_iff (k : ℕ) {a m : ℕ} (x y : (Fin a → ℤ) × (Fin m → ℤ)) :
     vinoVec k x = vinoVec k y ↔ ∀ j ∈ Finset.Icc 1 k,
@@ -236,7 +226,6 @@ private lemma vinoVec_eq_iff (k : ℕ) {a m : ℕ} (x y : (Fin a → ℤ) × (Fi
     have hj := h ((j : ℕ) + 1) (Finset.mem_Icc.mpr ⟨by omega, j.isLt⟩)
     rw [hsum, hsum] at hj
     exact hj
-
 /-- G8. Translation invariance for tuples in two blocks: v(z + c, u + c) = v(z′ + c, u′ + c) if
 and only if v(z, u) = v(z′, u′) (C43). -/
 theorem vinoVec_shift_iff (k : ℕ) {a m : ℕ} (c : ℤ) (z z' : Fin a → ℤ) (u u' : Fin m → ℤ) :
@@ -253,7 +242,6 @@ theorem vinoVec_shift_iff (k : ℕ) {a m : ℕ} (c : ℤ) (z z' : Fin a → ℤ)
   refine (vinoVec_eq_iff k _ _).trans (Iff.trans ?_ (vinoVec_eq_iff k _ _).symm)
   have h := vinogradov_system_shift_iff (k := k) (Fin.append z u) (Fin.append z' u') c
   simpa only [happ] using h
-
 /-- If v(z, c₀ + q w) = v(z′, c₀ + q w′), then translating by −c₀ gives
 ∑ (zᵢ − c₀)^j + q^j ∑ wᵢ^j = ∑ (z′ᵢ − c₀)^j + q^j ∑ w′ᵢ^j for 1 ≤ j ≤ k. -/
 private lemma shifted_equation {k a s : ℕ} (c₀ q : ℤ) {z z' : Fin a → ℤ} {w w' : Fin s → ℤ}
@@ -276,11 +264,9 @@ private lemma shifted_equation {k a s : ℕ} (c₀ q : ℤ) {z z' : Fin a → �
     ring
   rw [e, e] at h1
   simpa only [sub_eq_add_neg] using h1
-
 /-- The integers t ≡ c (mod p) in [1, P]. -/
 def residueClass (p P : ℕ) (c : ℤ) : Finset ℤ :=
   (Finset.Icc (1 : ℤ) P).filter fun t => t ≡ c [ZMOD p]
-
 /-- The integers t ≡ c (mod p) in [1, P] are t = c₀ + p ψ(t) with 1 ≤ ψ(t) ≤ ⌈P/p⌉. -/
 private lemma exists_class_param {p : ℕ} (hp : 0 < p) (P : ℕ) (c : ℤ) :
     ∃ (c₀ : ℤ) (ψ : ℤ → ℤ), ∀ t ∈ residueClass p P c,
@@ -314,7 +300,6 @@ private lemma exists_class_param {p : ℕ} (hp : 0 < p) (P : ℕ) (c : ℤ) :
   · change t = -((-c) % p) + p * ((t + (-c) % p) / p)
     rw [hψ, ← hw]
     ring
-
 /-- `shifted_equation` for blocks u, u′ with all entries ≡ c (mod p). -/
 private lemma class_equation {k a s p P : ℕ} {c c₀ B : ℤ} {ψ : ℤ → ℤ}
     (hψ : ∀ t ∈ residueClass p P c, ψ t ∈ Finset.Icc (1 : ℤ) B ∧ t = c₀ + p * ψ t)
@@ -329,14 +314,11 @@ private lemma class_equation {k a s p P : ℕ} {c c₀ B : ℤ} {ψ : ℤ → �
   have e2 : (fun i => c₀ + (p : ℤ) * ψ (u' i)) = u' := funext fun i => (hψ _ (hu' i)).2.symm
   rw [e1, e2]
   exact he
-
 /-! ## G6 · Distinct residues -/
-
 /-- The k-tuples of integers in [1, P] whose entries are pairwise distinct modulo p. -/
 def distinctTuples (p P k : ℕ) : Finset (Fin k → ℤ) :=
   (Fintype.piFinset fun _ => Finset.Icc (1 : ℤ) P).filter fun z =>
     ∀ i l, z i ≡ z l [ZMOD p] → i = l
-
 private lemma exists_residue_map (N : ℕ) (hN : 0 < N) (c : ℤ) :
     ∃ φ : ℤ → Fin N, ∀ t, ((φ t : ℕ) : ℤ) = (t - c) % (N : ℤ) := by
   have hNZ : (0 : ℤ) < N := by exact_mod_cast hN
@@ -345,7 +327,6 @@ private lemma exists_residue_map (N : ℕ) (hN : 0 < N) (c : ℤ) :
     have h2 := Int.emod_lt_of_pos (t - c) hNZ
     omega
   · exact Int.toNat_of_nonneg (Int.emod_nonneg _ hNZ.ne')
-
 /-- For fixed z′, Linnik's lemma bounds the z ∈ [1, P]^k with entries distinct modulo p and
 ∑ (zᵢ − c₀)^j ≡ ∑ (z′ᵢ − c₀)^j (mod p^j) for 1 ≤ j ≤ k. -/
 private lemma card_admissible_le {p k P : ℕ} (hp : p.Prime) (hk : k < p) (hP : P ≤ p ^ k)
@@ -405,7 +386,6 @@ private lemma card_admissible_le {p k P : ℕ} (hp : p.Prime) (hk : k < p) (hP :
       rw [abs_lt]
       constructor <;> linarith [hzi.1, hzi.2, hyi.1, hyi.2]
     linarith
-
 /-- G6. For a prime p > k, P ≤ p^k and a residue c, the number of (z, u, z′, u′) with
 ∑ zᵢ^j + ∑ uᵢ^j = ∑ z′ᵢ^j + ∑ u′ᵢ^j for 1 ≤ j ≤ k, where z, z′ ∈ [1, P]^k have entries pairwise
 distinct modulo p and u, u′ ∈ [1, P]^s have all entries ≡ c (mod p), is at most
@@ -531,13 +511,10 @@ theorem vinoCount_distinct_le {p k P : ℕ} (s : ℕ) (hp : p.Prime) (hk : k < p
   calc vinoCount k (distinctTuples p P k) (fun _ : Fin s => residueClass p P c) ≤ _ := hmain
     _ = _ * vinogradovJ s k ((P + p - 1) / p) := mul_comm _ _
     _ ≤ _ := Nat.mul_le_mul_right _ hAdm
-
 /-! ## G7 · Few residue classes -/
-
 /-- The residue patterns b ∈ (ℤ/p)^n with fewer than k distinct values. -/
 def fewPatterns (p n k : ℕ) [NeZero p] : Finset (Fin n → ZMod p) :=
   Finset.univ.filter fun b => (Finset.univ.image b).card < k
-
 /-- G7. There are at most C(p, k−1)(k−1)^n patterns in (ℤ/p)^n with at most k − 1 distinct
 values, for 1 ≤ k ≤ p + 1. -/
 theorem card_fewPatterns_le {p : ℕ} [NeZero p] {k : ℕ} (n : ℕ) (hk : 0 < k) (hkp : k ≤ p + 1) :
@@ -558,7 +535,6 @@ theorem card_fewPatterns_le {p : ℕ} [NeZero p] {k : ℕ} (n : ℕ) (hk : 0 < k
   · intro S hS
     rw [Fintype.card_piFinset_const, (Finset.mem_powersetCard.mp hS).2]
   · rw [Finset.card_powersetCard, Finset.card_univ, ZMod.card]
-
 /-- A block with every entry in one residue class: the count is at most J_{n,k}(⌈P/p⌉). -/
 private lemma vinoCount_class_le {p : ℕ} (hp : 0 < p) (n k P : ℕ) (c : ℤ) :
     vinoCount k ({Fin.elim0} : Finset (Fin 0 → ℤ)) (fun _ : Fin n => residueClass p P c) ≤
@@ -601,7 +577,6 @@ private lemma vinoCount_class_le {p : ℕ} (hp : 0 < p) (n k P : ℕ) (c : ℤ) 
         _ = c₀ + (p : ℤ) * ψ (w' i) := by rw [h2 i]
         _ = w' i := (hψ _ (hw' i)).2.symm
     rw [e1, e2, e3, e4]
-
 /-- A product T₁ × ⋯ × T_n is the case of `vinoCount` with an empty first block. -/
 private lemma fibreEnergy_piFinset_le (k : ℕ) {n : ℕ} (T : Fin n → Finset ℤ) :
     fibreEnergy (powVec k) (Fintype.piFinset T) ≤
@@ -624,7 +599,6 @@ private lemma fibreEnergy_piFinset_le (k : ℕ) {n : ℕ} (T : Fin n → Finset 
     have h1 : x = x' := congrArg (fun q => q.1.2) h
     have h2 : y = y' := congrArg (fun q => q.2.2) h
     rw [h1, h2]
-
 /-- G7. Let B be the patterns in (ℤ/p)^n with fewer than k distinct values. The pairs (x, y) of
 n-tuples of integers in [1, P] with ∑ xᵢ^j = ∑ yᵢ^j for 1 ≤ j ≤ k and both residue patterns in B
 number at most |B|² J_{n,k}(⌈P/p⌉), for n ≥ 1. -/
@@ -652,10 +626,7 @@ theorem fibreEnergy_fewPatterns_le {p : ℕ} [NeZero p] {n : ℕ} (hn : 0 < n) (
     rw [Int.cast_natCast, ZMod.natCast_zmod_val]
   · refine (Nat.mul_le_mul_left _ (Finset.sum_le_sum fun b _ => hS b)).trans ?_
     rw [Finset.sum_const, smul_eq_mul, sq, mul_assoc]
-
-
 /-! ## G9 · Choosing k coordinates -/
-
 /-- A map with at least k distinct values is injective on some k-element set of indices. -/
 private lemma exists_injOn_card_eq {n k : ℕ} {β : Type*} [DecidableEq β] (b : Fin n → β)
     (hb : k ≤ (Finset.univ.image b).card) :
@@ -677,7 +648,6 @@ private lemma exists_injOn_card_eq {n k : ℕ} {β : Type*} [DecidableEq β] (b 
   obtain ⟨t', ht', rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hl)
   have h1 : t = t' := by rw [← hg t ht, ← hg t' ht']; exact hil
   rw [h1]
-
 /-- Reindexing an n-tuple by Fin a ⊕ Fin b ≃ Fin n splits its power sums into two blocks. -/
 private lemma powVec_eq_vinoVec_equiv (k : ℕ) {n a b : ℕ} (e : Fin a ⊕ Fin b ≃ Fin n)
     (x : Fin n → ℤ) :
@@ -691,7 +661,6 @@ private lemma powVec_eq_vinoVec_equiv (k : ℕ) {n a b : ℕ} (e : Fin a ⊕ Fin
   have h2 : ∑ t, x (e t) ^ ((j : ℕ) + 1) = ∑ i, x i ^ ((j : ℕ) + 1) :=
     Equiv.sum_comp e (fun i => x i ^ ((j : ℕ) + 1))
   rw [← h2, h1]
-
 /-- G9. The pairs (x, y) of (k + s)-tuples of integers in [1, P] with ∑ xᵢ^j = ∑ yᵢ^j for
 1 ≤ j ≤ k, in which neither residue pattern lies in B = `fewPatterns p (k + s) k`, number at most
 C(k + s, k)² N(D; [1, P], …, [1, P]) (s copies), where D = `distinctTuples p P k`. Each such tuple
@@ -771,9 +740,7 @@ theorem fibreEnergy_manyPatterns_le {p : ℕ} [NeZero p] (k s P : ℕ) :
   refine (Nat.mul_le_mul_left _ (Finset.sum_le_sum hX)).trans (le_of_eq ?_)
   rw [Finset.sum_const, smul_eq_mul, Finset.card_powersetCard, Finset.card_univ,
     Fintype.card_fin, sq, mul_assoc]
-
 /-! ## G3 · Karatsuba's iteration step -/
-
 private lemma Icc_eq_biUnion_residueClass {p : ℕ} (hp : 0 < p) (P : ℕ) :
     (Finset.range p).biUnion (fun c : ℕ => residueClass p P (c : ℤ)) =
       Finset.Icc (1 : ℤ) P := by
@@ -791,7 +758,6 @@ private lemma Icc_eq_biUnion_residueClass {p : ℕ} (hp : 0 < p) (P : ℕ) :
       exact_mod_cast h2
     · rw [Int.toNat_of_nonneg h0]
       exact (Int.mod_modEq t p).symm
-
 private lemma residueClass_pairwiseDisjoint (p P : ℕ) :
     ((Finset.range p : Finset ℕ) : Set ℕ).PairwiseDisjoint
       (fun c : ℕ => residueClass p P (c : ℤ)) := by
@@ -805,7 +771,6 @@ private lemma residueClass_pairwiseDisjoint (p P : ℕ) :
   have h3 : (c : ℤ) ≡ (c' : ℤ) [ZMOD p] := h1.symm.trans h2
   exact (Int.natCast_modEq_iff.mp h3).eq_of_lt_of_lt
     (Finset.mem_range.mp (Finset.mem_coe.mp hc)) (Finset.mem_range.mp (Finset.mem_coe.mp hc'))
-
 /-- G3. Karatsuba's iteration step. For a prime p > k, s ≥ 1 and P ≤ p^k, with
 Q = ⌈P/p⌉ = (P + p − 1)/p and B = `fewPatterns p (k + s) k`:
 J_{k+s,k}(P) ≤ 2|B|² J_{k+s,k}(Q) + 2 C(k + s, k)² p^(2s) · k! p^(k(k−1)/2) P^k J_{s,k}(Q).
@@ -863,26 +828,20 @@ theorem karatsuba_step {p k s P : ℕ} [NeZero p] (hp : p.Prime) (hk : k < p) (h
             vinogradovJ s k ((P + p - 1) / p)))) :=
         Nat.mul_le_mul_left 2 (Nat.add_le_add h2 h5)
     _ = _ := by ring
-
 /-! ## G10 · Adding variables, monotonicity and the pattern count
-
 Reference: arXiv:2612.25953v1, §3 (the Vinogradov–Korobov input to Theorem 3.1). Bookkeeping for
 the iteration (C36, split into G10–G12): Karatsuba's step G3 is applied with s = rk to pass from
 J_{rk,k} to J_{(r+1)k,k}, and the induction on P in G12 needs a crude bound for small P.
-
 Proved here (unconditional):
-
 * `vinogradovJ_add_le`: J_{s+t,k}(P) ≤ P^(2t) J_{s,k}(P). For fixed t-tuples (u, u′) the s-tuples
   (z, z′) with v(z) = v(z′) + v(u′) − v(u) number at most J_{s,k}(P) (`card_shift_le_fibreEnergy`).
 * `vinogradovJ_mono`: J_{s,k}(P) is nondecreasing in P.
 * `card_fewPatterns_le_pow`: for 1 ≤ k ≤ p + 1, at most p^(k−1)(k−1)^n patterns in (ℤ/p)^n have
   fewer than k distinct values.
 * `karatsuba_step_pow`: G3 with 2(p^(k−1)(k−1)^(k+s))² in place of 2|B|².
-
 Not proved here: the step in real exponents (G11), the induction on P (G12) and Vinogradov's
 mean value theorem itself (C36).
 -/
-
 /-- The power sums of a tuple of length s + t split into its first s and last t entries. -/
 private lemma powVec_split (k : ℕ) {s t : ℕ} (x : Fin (s + t) → ℤ) :
     powVec k x = powVec k (fun i : Fin s => x (Fin.castAdd t i)) +
@@ -890,7 +849,6 @@ private lemma powVec_split (k : ℕ) {s t : ℕ} (x : Fin (s + t) → ℤ) :
   funext j
   simp only [powVec, Pi.add_apply]
   exact Fin.sum_univ_add _
-
 /-- A tuple of length s + t is determined by its first s and last t entries. -/
 private lemma eq_of_split_eq {s t : ℕ} {x y : Fin (s + t) → ℤ}
     (h1 : ∀ i, x (Fin.castAdd t i) = y (Fin.castAdd t i))
@@ -899,11 +857,9 @@ private lemma eq_of_split_eq {s t : ℕ} {x y : Fin (s + t) → ℤ}
   refine Fin.addCases (fun j => ?_) (fun j => ?_) i
   · exact h1 j
   · exact h2 j
-
 private lemma card_Icc_one (P : ℕ) : (Finset.Icc (1 : ℤ) P).card = P := by
   rw [Int.card_Icc]
   omega
-
 /-- G10. Adding t variables costs at most P^(2t): J_{s+t,k}(P) ≤ P^(2t) J_{s,k}(P). -/
 theorem vinogradovJ_add_le (s t k P : ℕ) :
     vinogradovJ (s + t) k P ≤ P ^ (2 * t) * vinogradovJ s k P := by
@@ -972,7 +928,6 @@ theorem vinogradovJ_add_le (s t k P : ℕ) :
     _ = P ^ (2 * t) * fibreEnergy (powVec k) A := by
         rw [Finset.sum_const, smul_eq_mul, Finset.card_product, hU,
           Fintype.card_piFinset_const, hI, card_Icc_one, ← pow_add, two_mul]
-
 /-- G10. J_{s,k}(P) is nondecreasing in P. -/
 theorem vinogradovJ_mono (s k : ℕ) {P P' : ℕ} (h : P ≤ P') :
     vinogradovJ s k P ≤ vinogradovJ s k P' := by
@@ -987,7 +942,6 @@ theorem vinogradovJ_mono (s k : ℕ) {P P' : ℕ} (h : P ≤ P') :
     exact Finset.mem_Icc.mpr ⟨hi.1, hi.2.trans hP⟩
   exact Finset.card_le_card
     (Finset.filter_subset_filter _ (Finset.product_subset_product hsub hsub))
-
 /-- G10. For 1 ≤ k ≤ p + 1 there are at most p^(k−1)(k−1)^n patterns in (ℤ/p)^n with fewer than
 k distinct values. -/
 theorem card_fewPatterns_le_pow {p : ℕ} [NeZero p] {k : ℕ} (n : ℕ) (hk : 0 < k)
@@ -995,7 +949,6 @@ theorem card_fewPatterns_le_pow {p : ℕ} [NeZero p] {k : ℕ} (n : ℕ) (hk : 0
     (fewPatterns p n k).card ≤ p ^ (k - 1) * (k - 1) ^ n :=
   (card_fewPatterns_le n hk hkp).trans
     (Nat.mul_le_mul_right _ (Nat.choose_le_pow p (k - 1)))
-
 /-- G10. Karatsuba's step (G3) with the pattern count of `card_fewPatterns_le_pow`: for a prime
 p > k ≥ 1, s ≥ 1 and P ≤ p^k, with Q = ⌈P/p⌉ = (P + p − 1)/p,
 J_{k+s,k}(P) ≤ 2(p^(k−1)(k−1)^(k+s))² J_{k+s,k}(Q) + 2 C(k + s, k)² p^(2s) k! p^(k(k−1)/2) P^k J_{s,k}(Q). -/
@@ -1008,17 +961,13 @@ theorem karatsuba_step_pow {p k s P : ℕ} [NeZero p] (hp : p.Prime) (hk0 : 0 < 
   have hB := Nat.pow_le_pow_left (card_fewPatterns_le_pow (p := p) (k + s) hk0 (by omega)) 2
   refine (karatsuba_step hp hk hs hP).trans (Nat.add_le_add_right ?_ _)
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 2 hB)
-
 /-! ## G11 · One step in real exponents
-
 Reference: arXiv:2612.25953v1, §3 (the Vinogradov–Korobov input to Theorem 3.1), through Ford's
 form of Karatsuba's iteration (arXiv:1910.08209, Lemma 6.7). For k ≥ 2 write
 η_r = k²(1 − 1/k)^r/2 (`vinoEta k r`) and E_r = 2rk − k(k+1)/2 + η_r (`vinoExp k r`). The step G10
 (`karatsuba_step_pow`) with s = rk passes from J_{rk,k} and J_{(r+1)k,k} at ⌈P/p⌉ to J_{(r+1)k,k} at
 P; this section chooses the prime p and converts the two terms into powers of P.
-
 Proved here (unconditional):
-
 * `vinoEta_nonneg`, `vinoEta_le`, `vinoEta_succ`, `vinoEta_div_le`: 0 ≤ η_r ≤ k²/2,
   η_(r+1) = η_r − η_r/k and η_r/k ≤ (k − 1)/2 for r ≥ 1.
 * `vinoExp_one`, `vinoExp_succ`, `le_vinoExp`, `vinoExp_excess`: E₁ = k,
@@ -1038,11 +987,8 @@ Proved here (unconditional):
   for every Q ≥ 1 and J_{(r+1)k,k}(Q) ≤ D′ Q^(E_(r+1)) for 1 ≤ Q < P, then
   J_{(r+1)k,k}(P) ≤ 2(k−1)^(2(r+1)k) 2^(E_(r+1)) D′ P^(E_(r+1) − g/k)
     + 2 C((r+1)k, k)² k! 2^(E_r) 4^(k²) D P^(E_(r+1)).
-
 Nothing in the paper or in the roadmap item was contradicted or weakened.
-
 ## Proved here (G12, the induction on P)
-
 * `vinoK`, `pow_le_vinoK`: K_r = 4(2k)^(5k²) C((r+1)k, k)² k! 4^(rk) ≥ (2k)^(5k²).
 * `vinogradovJ_succ_le` (Ford's Lemma 6.7, arXiv:1910.08209): if k ≥ 2, r ≥ 1, D ≥ 1 and
   J_{rk,k}(Q) ≤ D Q^(E_r) for every Q ≥ 1, then J_{(r+1)k,k}(P) ≤ K_r D P^(E_(r+1)) for every P ≥ 1.
@@ -1052,32 +998,25 @@ Nothing in the paper or in the roadmap item was contradicted or weakened.
   4(k−1)^(2(r+1)k) 2^(E_(r+1)) ≤ 2^(g+2k) k^(2(r+1)k) ≤ (2k)^(9g) ≤ P^(g/k) (2k ≤ 8g and
   2(r+1)k ≤ 9g by `vinoGap_ge`), and the second is at most half of it because E_r ≤ 2rk and
   4^(k²) ≤ (2k)^(5k²).
-
 Nothing in the paper or in the roadmap item was contradicted or weakened.
-
 Not proved here: Vinogradov's mean value theorem itself (C36), which still needs an argument for
 r > k.
 -/
-
 /-- G11. η_r = k²(1 − 1/k)^r/2. -/
 noncomputable def vinoEta (k r : ℕ) : ℝ := (k : ℝ) ^ 2 * (1 - 1 / (k : ℝ)) ^ r / 2
-
 /-- G11. E_r = 2rk − k(k+1)/2 + η_r. -/
 noncomputable def vinoExp (k r : ℕ) : ℝ := 2 * (r : ℝ) * k - (k : ℝ) * (k + 1) / 2 + vinoEta k r
-
 private lemma one_sub_inv_mem {k : ℕ} (hk : 1 ≤ k) :
     0 ≤ 1 - 1 / (k : ℝ) ∧ 1 - 1 / (k : ℝ) ≤ 1 := by
   have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have h1 : 1 / (k : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; exact hk'
   have h0 : 0 ≤ 1 / (k : ℝ) := by positivity
   exact ⟨by linarith, by linarith⟩
-
 /-- G11. η_r ≥ 0. -/
 theorem vinoEta_nonneg {k : ℕ} (hk : 1 ≤ k) (r : ℕ) : 0 ≤ vinoEta k r := by
   rw [vinoEta]
   have := pow_nonneg (one_sub_inv_mem hk).1 r
   positivity
-
 /-- G11. η_r ≤ k²/2. -/
 theorem vinoEta_le {k : ℕ} (hk : 1 ≤ k) (r : ℕ) : vinoEta k r ≤ (k : ℝ) ^ 2 / 2 := by
   rw [vinoEta]
@@ -1085,7 +1024,6 @@ theorem vinoEta_le {k : ℕ} (hk : 1 ≤ k) (r : ℕ) : vinoEta k r ≤ (k : ℝ
   have hk2 : 0 ≤ (k : ℝ) ^ 2 := by positivity
   have := mul_le_mul_of_nonneg_left h hk2
   linarith
-
 /-- G11. η_(r+1) = η_r − η_r/k. -/
 theorem vinoEta_succ {k : ℕ} (hk : 1 ≤ k) (r : ℕ) :
     vinoEta k (r + 1) = vinoEta k r - vinoEta k r / k := by
@@ -1094,7 +1032,6 @@ theorem vinoEta_succ {k : ℕ} (hk : 1 ≤ k) (r : ℕ) :
     linarith
   rw [vinoEta, vinoEta, pow_succ]
   ring
-
 /-- G11. η_r/k ≤ (k − 1)/2 for r ≥ 1. -/
 theorem vinoEta_div_le {k r : ℕ} (hk : 1 ≤ k) (hr : 1 ≤ r) :
     vinoEta k r / k ≤ ((k : ℝ) - 1) / 2 := by
@@ -1112,7 +1049,6 @@ theorem vinoEta_div_le {k r : ℕ} (hk : 1 ≤ k) (hr : 1 ≤ r) :
       | (field_simp; ring)
       | field_simp
   nlinarith
-
 /-- G11. E₁ = k. -/
 theorem vinoExp_one {k : ℕ} (hk : 1 ≤ k) : vinoExp k 1 = k := by
   have hk0 : (k : ℝ) ≠ 0 := by
@@ -1121,20 +1057,17 @@ theorem vinoExp_one {k : ℕ} (hk : 1 ≤ k) : vinoExp k 1 = k := by
   rw [vinoExp, vinoEta]
   field_simp
   ring
-
 /-- G11. E_(r+1) = E_r + 2k − η_r/k. -/
 theorem vinoExp_succ {k : ℕ} (hk : 1 ≤ k) (r : ℕ) :
     vinoExp k (r + 1) = vinoExp k r + 2 * k - vinoEta k r / k := by
   rw [vinoExp, vinoExp, vinoEta_succ hk r]
   push_cast
   ring
-
 /-- G11. 2rk + k(k−1)/2 − E_r = k² − η_r. -/
 theorem vinoExp_excess (k r : ℕ) :
     2 * (r : ℝ) * k + (k : ℝ) * (k - 1) / 2 - vinoExp k r = (k : ℝ) ^ 2 - vinoEta k r := by
   rw [vinoExp]
   ring
-
 /-- G11. E_r ≥ rk for r ≥ 1. -/
 theorem le_vinoExp {k : ℕ} (hk : 1 ≤ k) {r : ℕ} (hr : 1 ≤ r) : (r : ℝ) * k ≤ vinoExp k r := by
   induction r, hr using Nat.le_induction with
@@ -1145,7 +1078,6 @@ theorem le_vinoExp {k : ℕ} (hk : 1 ≤ k) {r : ℕ} (hr : 1 ≤ r) : (r : ℝ)
     have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
     push_cast
     nlinarith
-
 /-- G11. g = E_(r+1) − 2k + 2 ≥ (k + 5)/2 + 3k(r − 1)/2 for r ≥ 1. -/
 theorem vinoGap_ge {k : ℕ} (hk : 1 ≤ k) {r : ℕ} (hr : 1 ≤ r) :
     ((k : ℝ) + 5) / 2 + 3 * k * ((r : ℝ) - 1) / 2 ≤ vinoExp k (r + 1) - 2 * k + 2 := by
@@ -1168,7 +1100,6 @@ theorem vinoGap_ge {k : ℕ} (hk : 1 ≤ k) {r : ℕ} (hr : 1 ≤ r) :
     have h := vinoEta_div_le hk (by omega : 1 ≤ r + 1)
     push_cast
     nlinarith
-
 /-- G11. For k ≥ 2 and an integer P ≥ k^k there is a prime p with P^(1/k) < p ≤ 4P^(1/k); then
 k < p, P ≤ p^k and p ≤ 2P. -/
 theorem exists_step_prime {k P : ℕ} (hk : 2 ≤ k) (hP : k ^ k ≤ P) :
@@ -1203,7 +1134,6 @@ theorem exists_step_prime {k P : ℕ} (hk : 2 ≤ k) (hP : k ^ k ≤ P) :
       rw [← hyk]
       linarith
     exact_mod_cast hpR
-
 /-- G11. For 2 ≤ p ≤ 2P and P ≥ 2, Q = ⌈P/p⌉ = (P + p − 1)/p satisfies 1 ≤ Q < P and
 Q ≤ 2P/p. -/
 theorem step_quotient_bounds {p P : ℕ} (hp : 2 ≤ p) (hP : 2 ≤ P) (hpP : p ≤ 2 * P) :
@@ -1231,10 +1161,8 @@ theorem step_quotient_bounds {p P : ℕ} (hp : 2 ≤ p) (hP : 2 ≤ P) (hpP : p 
         apply Nat.div_eq_of_lt_le <;> omega
       rw [hQ, Nat.cast_one, le_div_iff₀ hpR, one_mul]
       exact_mod_cast hpP
-
 /-- The binomial index k + rk is (r + 1)k. -/
 private lemma add_mul_index (k r : ℕ) : k + r * k = (r + 1) * k := by ring
-
 /-- G11. The second term of G10's step with s = rk: if J_{rk,k}(Q) ≤ D Q^(E_r), Q ≤ 2P/p and
 p ≤ 4P^(1/k), then 2 C((r+1)k, k)² p^(2rk) k! p^(k(k−1)/2) P^k J_{rk,k}(Q) is at most
 2 C((r+1)k, k)² k! 2^(E_r) 4^(k²) D P^(E_(r+1)). -/
@@ -1351,7 +1279,6 @@ theorem step_second_term_le {k r p P Q : ℕ} (hk : 2 ≤ k) (hr : 1 ≤ r) (hP 
         (k.factorial * 2 ^ vinoExp k r * 4 ^ (k ^ 2) * D * (P : ℝ) ^ vinoExp k (r + 1)) :=
         mul_le_mul_of_nonneg_left key (by positivity)
     _ = _ := by ring
-
 /-- G11. The first term of G10's step with s = rk: if J_{(r+1)k,k}(Q) ≤ D′ Q^(E_(r+1)),
 Q ≤ 2P/p and p > P^(1/k), then 2(p^(k−1)(k−1)^((r+1)k))² J_{(r+1)k,k}(Q) is at most
 2(k − 1)^(2(r+1)k) 2^(E_(r+1)) D′ P^(E_(r+1) − g/k), with g = E_(r+1) − 2k + 2. -/
@@ -1424,7 +1351,6 @@ theorem step_first_term_le {k r p P Q : ℕ} (hk : 2 ≤ k) (hr : 1 ≤ r) (hP :
     _ = 2 * ((k : ℝ) - 1) ^ (2 * ((r + 1) * k)) * 2 ^ E * D * (P : ℝ) ^ (E - g / k) := by
         rw [mul_assoc _ ((P : ℝ) ^ (-g / k)), ← Real.rpow_add hP0]
         ring_nf
-
 /-- G11. One step in real exponents. Let k ≥ 2, r ≥ 1 and P ≥ k^k, and suppose
 J_{rk,k}(Q) ≤ D Q^(E_r) for every Q ≥ 1 and J_{(r+1)k,k}(Q) ≤ D′ Q^(E_(r+1)) for 1 ≤ Q < P, with
 D, D′ ≥ 0. Then, with g = E_(r+1) − 2k + 2,
@@ -1463,13 +1389,10 @@ theorem vinogradovJ_step_real {k r P : ℕ} (hk : 2 ≤ k) (hr : 1 ≤ r) (hP : 
   refine hstepR.trans (add_le_add ?_ ?_)
   · exact step_first_term_le hk hr (by omega) hpy hQ hD' (h2 _ hQ1 hQP)
   · exact step_second_term_le hk hr (by omega) (by omega) hp4 hQ hD (h1 _ hQ1)
-
 /-! ## G12 · Induction on P -/
-
 /-- G12. K_r = 4(2k)^(5k²) C((r+1)k, k)² k! 4^(rk). -/
 noncomputable def vinoK (k r : ℕ) : ℝ :=
   4 * (2 * (k : ℝ)) ^ (5 * k ^ 2) * (((r + 1) * k).choose k : ℝ) ^ 2 * k.factorial * 4 ^ (r * k)
-
 /-- G12. (2k)^(5k²) ≤ K_r. -/
 theorem pow_le_vinoK (k r : ℕ) : (2 * (k : ℝ)) ^ (5 * k ^ 2) ≤ vinoK k r := by
   have hX : 0 ≤ (2 * (k : ℝ)) ^ (5 * k ^ 2) := by positivity
@@ -1493,7 +1416,6 @@ theorem pow_le_vinoK (k r : ℕ) : (2 * (k : ℝ)) ^ (5 * k ^ 2) ≤ vinoK k r :
         4 ^ (r * k) :=
     le_mul_of_one_le_right (by positivity) h4
   linarith
-
 /-- G12. Below P₀ = (2k)^(9k): P^(η_r/k) ≤ K_r for 1 ≤ P ≤ P₀. -/
 private lemma rpow_eta_le_vinoK {k r P : ℕ} (hk : 2 ≤ k) (hr : 1 ≤ r) (hP : 1 ≤ P)
     (hsmall : P ≤ (2 * k) ^ (9 * k)) :
@@ -1519,7 +1441,6 @@ private lemma rpow_eta_le_vinoK {k r P : ℕ} (hk : 2 ≤ k) (hr : 1 ≤ r) (hP 
         nlinarith
     _ = (2 * (k : ℝ)) ^ (5 * k ^ 2) := Real.rpow_natCast _ _
     _ ≤ vinoK k r := pow_le_vinoK k r
-
 /-- G12. Above P₀ the first term of G11's step is at most half the bound:
 4(k − 1)^(2(r+1)k) 2^(E_(r+1)) ≤ P^(g/k) for P ≥ (2k)^(9k), g = E_(r+1) − 2k + 2. -/
 private lemma first_term_factor_le {k r P : ℕ} (hk : 2 ≤ k) (hr : 1 ≤ r)
@@ -1577,7 +1498,6 @@ private lemma first_term_factor_le {k r P : ℕ} (hk : 2 ≤ k) (hr : 1 ≤ r)
         mul_le_mul h2 hk2 (by positivity) (by positivity)
     _ = (2 * (k : ℝ)) ^ (9 * g) := hsplit.symm
     _ ≤ (P : ℝ) ^ (g / k) := hP
-
 /-- G12. The second term of G11's step is at most half the bound:
 4 C((r+1)k, k)² k! 2^(E_r) 4^(k²) ≤ K_r. -/
 private lemma second_term_factor_le {k r : ℕ} (hk : 2 ≤ k) :
@@ -1612,7 +1532,6 @@ private lemma second_term_factor_le {k r : ℕ} (hk : 2 ≤ k) :
         mul_le_mul (mul_le_mul_of_nonneg_left h2 hC) h4 (by positivity) (by positivity)
     _ = 4 * (2 * (k : ℝ)) ^ (5 * k ^ 2) * (((r + 1) * k).choose k : ℝ) ^ 2 * k.factorial *
           4 ^ (r * k) := by ring
-
 /-- G12. Induction on P (Ford's Lemma 6.7, arXiv:1910.08209). Let k ≥ 2, r ≥ 1 and D ≥ 1 with
 J_{rk,k}(Q) ≤ D Q^(E_r) for every integer Q ≥ 1. Then J_{(r+1)k,k}(P) ≤ K_r D P^(E_(r+1)) for every
 integer P ≥ 1, with K_r = 4(2k)^(5k²) C((r+1)k, k)² k! 4^(rk). -/
@@ -1693,21 +1612,17 @@ theorem vinogradovJ_succ_le {k r : ℕ} (hk : 2 ≤ k) (hr : 1 ≤ r) {D : ℝ} 
       _ ≤ vinoK k r * D * (P : ℝ) ^ E / 2 + vinoK k r * D * (P : ℝ) ^ E / 2 :=
           add_le_add hT1 hT2
       _ = vinoK k r * D * (P : ℝ) ^ E := by ring
-
 /-! ### G13 · G12 iterated from G1 -/
-
 /-- G13. D₀ = k! and D_(r+1) = K_(r+1) D_r, the constants of the iterated bound. -/
 noncomputable def vinoD (k : ℕ) : ℕ → ℝ
   | 0 => k.factorial
   | r + 1 => vinoK k (r + 1) * vinoD k r
-
 /-- G13. K_r ≥ 1 for k ≥ 1. -/
 theorem one_le_vinoK {k : ℕ} (hk : 1 ≤ k) (r : ℕ) : 1 ≤ vinoK k r := by
   have h2k : (1 : ℝ) ≤ 2 * (k : ℝ) := by
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
   exact (one_le_pow₀ h2k).trans (pow_le_vinoK k r)
-
 /-- G13. D_r ≥ 1 for k ≥ 1. -/
 theorem one_le_vinoD {k : ℕ} (hk : 1 ≤ k) : ∀ r : ℕ, 1 ≤ vinoD k r
   | 0 => by
@@ -1718,7 +1633,6 @@ theorem one_le_vinoD {k : ℕ} (hk : 1 ≤ k) : ∀ r : ℕ, 1 ≤ vinoD k r
     have h1 := one_le_vinoK hk (r + 1)
     have h2 := one_le_vinoD hk r
     nlinarith
-
 /-- G13. G12 iterated from G1: J_((r+1)k,k)(P) ≤ D_r P^(E_(r+1)) for k ≥ 2, every r and
 every P ≥ 1. Each step multiplies the constant by K_r, so D_r grows like
 exp(O(r k² log k + r² k)); this is Stechkin's constant exp(O(r k² log k)) for r ≪ k log k. -/
@@ -1737,5 +1651,4 @@ theorem vinogradovJ_iter_le {k : ℕ} (hk : 2 ≤ k) :
     have h := vinogradovJ_succ_le (r := r + 1) hk (by omega) (one_le_vinoD hk1 r)
       (fun Q hQ => vinogradovJ_iter_le hk r Q hQ) P hP
     exact h
-
 end Farey

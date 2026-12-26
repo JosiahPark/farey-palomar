@@ -1,11 +1,18 @@
-import Farey.Spectrum
+module
+
+public import Farey.Spectrum
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.Analysis.Real.Pi.Bounds
 
+@[expose] public section
+
+public import Farey.Spectrum
+import Mathlib.NumberTheory.LSeries.Dirichlet
+import Mathlib.NumberTheory.Harmonic.Bounds
+import Mathlib.Analysis.Real.Pi.Bounds
 /-!
 # Arithmetic sums for Theorem 7.3 (F3)
-
 * `zetaReal_mul_moebiusSum`: ζ(k) ∑_{a≥1} μ(a)/a^k = 1 for k ≥ 2.
 * `sum_weight_mul_real`, `sum_weight_mul`: ∑_{d≤n} w(d) f(d) = ∑_{a≤n} μ(a)/a² ∑_{b≤n/a} f(ba).
 * `norm_twistH_le`: |∑_{b≤m} b^(−1−iδ)| ≤ K_δ for δ ≠ 0.
@@ -13,39 +20,29 @@ import Mathlib.Analysis.Real.Pi.Bounds
 * `tendsto_energyT`: (7.18) in the form Q_T(n)/(n log n) → κ_{F,T}/ζ(3).
 * `tendsto_card_positiveNodes`: m_n/n² → 3/π².
 -/
-
 namespace Farey
 noncomputable section
-
 open Finset Filter Topology ArithmeticFunction
-
 /-! ### ζ(k) and ∑ μ(a)/a^k -/
-
 /-- ζ(k) = ∑_{n≥1} n^(−k) as a real number (the n = 0 term is 0). -/
 def zetaReal (k : ℕ) : ℝ := ∑' n : ℕ, 1 / (n : ℝ) ^ k
-
 /-- ∑_{a≥1} μ(a)/a^k. -/
 def moebiusSum (k : ℕ) : ℝ := ∑' a : ℕ, (moebius a : ℝ) / (a : ℝ) ^ k
-
 theorem summable_one_div_pow {k : ℕ} (hk : 2 ≤ k) :
     Summable fun n : ℕ => 1 / (n : ℝ) ^ k :=
   Real.summable_one_div_nat_pow.mpr (by omega)
-
 theorem abs_moebius_le_one_real (a : ℕ) : |(moebius a : ℝ)| ≤ 1 := by
   have h : |moebius a| ≤ 1 := abs_moebius_le_one
   exact_mod_cast h
-
 theorem abs_moebius_div_pow_le (k a : ℕ) :
     |(moebius a : ℝ) / (a : ℝ) ^ k| ≤ 1 / (a : ℝ) ^ k := by
   rw [abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (a : ℝ) ^ k)]
   exact div_le_div_of_nonneg_right (abs_moebius_le_one_real a) (by positivity)
-
 theorem summable_moebius_div_pow {k : ℕ} (hk : 2 ≤ k) :
     Summable fun a : ℕ => (moebius a : ℝ) / (a : ℝ) ^ k :=
   Summable.of_norm_bounded (summable_one_div_pow hk) fun a => by
     rw [Real.norm_eq_abs]
     exact abs_moebius_div_pow_le k a
-
 theorem ofReal_zetaReal {k : ℕ} (hk : 1 ≤ k) :
     ((zetaReal k : ℝ) : ℂ) = LSeries 1 (k : ℂ) := by
   rw [zetaReal, Complex.ofReal_tsum, LSeries]
@@ -55,7 +52,6 @@ theorem ofReal_zetaReal {k : ℕ} (hk : 1 ≤ k) :
   · simp [show k ≠ 0 by omega]
   · rw [if_neg hn, Complex.cpow_natCast]
     simp
-
 theorem ofReal_moebiusSum (k : ℕ) :
     ((moebiusSum k : ℝ) : ℂ) = LSeries (fun n => ((moebius n : ℤ) : ℂ)) (k : ℂ) := by
   rw [moebiusSum, Complex.ofReal_tsum, LSeries]
@@ -65,7 +61,6 @@ theorem ofReal_moebiusSum (k : ℕ) :
   · simp
   · rw [if_neg hn, Complex.cpow_natCast]
     simp
-
 /-- ζ(k) ∑ μ(a)/a^k = 1 for k ≥ 2. -/
 theorem zetaReal_mul_moebiusSum {k : ℕ} (hk : 2 ≤ k) : zetaReal k * moebiusSum k = 1 := by
   have hs : 1 < ((k : ℂ)).re := by
@@ -75,22 +70,17 @@ theorem zetaReal_mul_moebiusSum {k : ℕ} (hk : 2 ≤ k) : zetaReal k * moebiusS
     LSeries_one_mul_Lseries_moebius hs
   rw [← ofReal_zetaReal (by omega), ← ofReal_moebiusSum, ← Complex.ofReal_mul] at h
   exact_mod_cast h
-
 theorem zetaReal_pos {k : ℕ} (hk : 2 ≤ k) : 0 < zetaReal k := by
   have h := (summable_one_div_pow hk).le_tsum 1 (fun n _ => by positivity)
   calc (0 : ℝ) < 1 := one_pos
     _ = 1 / ((1 : ℕ) : ℝ) ^ k := by simp
     _ ≤ zetaReal k := h
-
 theorem moebiusSum_eq {k : ℕ} (hk : 2 ≤ k) : moebiusSum k = 1 / zetaReal k :=
   eq_one_div_of_mul_eq_one_right (zetaReal_mul_moebiusSum hk)
-
 theorem moebiusSum_pos {k : ℕ} (hk : 2 ≤ k) : 0 < moebiusSum k := by
   rw [moebiusSum_eq hk]
   exact one_div_pos.mpr (zetaReal_pos hk)
-
 theorem zetaReal_two : zetaReal 2 = Real.pi ^ 2 / 6 := hasSum_zeta_two.tsum_eq
-
 theorem sumIcc_eq_sumRange_of_zero {M : Type*} [AddCommMonoid M] (f : ℕ → M) (hf : f 0 = 0)
     (n : ℕ) : ∑ i ∈ Icc 1 n, f i = ∑ i ∈ range (n + 1), f i := by
   rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (by omega : 0 < n + 1), hf, zero_add]
@@ -99,7 +89,6 @@ theorem sumIcc_eq_sumRange_of_zero {M : Type*} [AddCommMonoid M] (f : ℕ → M)
     ext i
     simp only [mem_Ico, mem_Icc]
     omega
-
 theorem tendsto_sum_moebius_div_pow {k : ℕ} (hk : 2 ≤ k) :
     Tendsto (fun n : ℕ => ∑ a ∈ Icc 1 n, (moebius a : ℝ) / (a : ℝ) ^ k) atTop
       (𝓝 (moebiusSum k)) := by
@@ -107,7 +96,6 @@ theorem tendsto_sum_moebius_div_pow {k : ℕ} (hk : 2 ≤ k) :
   refine h.congr fun n => ?_
   simp only [Function.comp]
   exact (sumIcc_eq_sumRange_of_zero _ (by simp) n).symm
-
 theorem sum_Icc_inv_sq_le_two (m : ℕ) : ∑ b ∈ Icc 1 m, 1 / (b : ℝ) ^ 2 ≤ 2 := by
   have hs := summable_one_div_pow (le_refl 2)
   have hpi := Real.pi_lt_d2
@@ -116,20 +104,15 @@ theorem sum_Icc_inv_sq_le_two (m : ℕ) : ∑ b ∈ Icc 1 m, 1 / (b : ℝ) ^ 2 �
         hs.sum_le_tsum _ (fun b _ => by positivity)
     _ = Real.pi ^ 2 / 6 := hasSum_zeta_two.tsum_eq
     _ ≤ 2 := by nlinarith
-
 /-! ### The weight w(d) = ∑_{a ∣ d} μ(a)/a² -/
-
 private def invSqW : ArithmeticFunction ℝ := ⟨fun e => 1 / (e : ℝ) ^ 2, by simp⟩
-
 private lemma invSqW_apply (e : ℕ) : invSqW e = 1 / (e : ℝ) ^ 2 := rfl
-
 private lemma invSqW_mult : IsMultiplicative invSqW := by
   rw [IsMultiplicative.iff_ne_zero]
   refine ⟨by simp [invSqW_apply], fun {m n} _ _ _ => ?_⟩
   simp only [invSqW_apply]
   push_cast
   rw [mul_pow, one_div_mul_one_div]
-
 theorem weight_eq_sum {d : ℕ} (hd : d ≠ 0) :
     weight d = ∑ a ∈ d.divisors, (moebius a : ℝ) / (a : ℝ) ^ 2 := by
   have hw := sum_moebius_mul_eq_prod invSqW invSqW_mult hd
@@ -137,7 +120,6 @@ theorem weight_eq_sum {d : ℕ} (hd : d ≠ 0) :
   rw [weight, ← hw]
   refine sum_congr rfl fun a _ => ?_
   ring
-
 private lemma divisors_eq_filter {n d : ℕ} (hd : d ∈ Icc 1 n) :
     d.divisors = (Icc 1 n).filter (fun a => a ∣ d) := by
   obtain ⟨hd1, hdn⟩ := mem_Icc.mp hd
@@ -148,7 +130,6 @@ private lemma divisors_eq_filter {n d : ℕ} (hd : d ∈ Icc 1 n) :
     exact ⟨⟨Nat.pos_of_dvd_of_pos h (by omega), (Nat.le_of_dvd (by omega) h).trans hdn⟩, h⟩
   · rintro ⟨-, h⟩
     exact ⟨h, by omega⟩
-
 /-- ∑_{d≤n} w(d) f(d) = ∑_{a≤n} μ(a)/a² ∑_{b≤n/a} f(ba). -/
 theorem sum_weight_mul_real (n : ℕ) (f : ℕ → ℝ) :
     ∑ d ∈ Icc 1 n, weight d * f d =
@@ -164,7 +145,6 @@ theorem sum_weight_mul_real (n : ℕ) (f : ℕ → ℝ) :
     _ = _ := by
         refine sum_congr rfl fun a ha => ?_
         rw [← sum_filter, ← mul_sum, sum_multiples n a (mem_Icc.mp ha).1]
-
 /-- The complex form of `sum_weight_mul_real`. -/
 theorem sum_weight_mul (n : ℕ) (f : ℕ → ℂ) :
     ∑ d ∈ Icc 1 n, (weight d : ℂ) * f d =
@@ -181,50 +161,37 @@ theorem sum_weight_mul (n : ℕ) (f : ℕ → ℂ) :
     _ = _ := by
         refine sum_congr rfl fun a ha => ?_
         rw [← sum_filter, ← mul_sum, sum_multiples n a (mem_Icc.mp ha).1]
-
 /-! ### Twisted harmonic sums ∑_{b≤m} b^(−1−iδ) -/
-
 /-- e(x) = exp(ix). -/
 def eI (x : ℝ) : ℂ := Complex.exp ((x : ℂ) * Complex.I)
-
 theorem norm_eI (x : ℝ) : ‖eI x‖ = 1 := Complex.norm_exp_ofReal_mul_I x
-
 theorem eI_add (x y : ℝ) : eI (x + y) = eI x * eI y := by
   rw [eI, eI, eI, ← Complex.exp_add]
   congr 1
   push_cast
   ring
-
 @[simp] theorem eI_zero : eI 0 = 1 := by simp [eI]
-
 theorem conj_eI (x : ℝ) : (starRingEnd ℂ) (eI x) = eI (-x) := by
   rw [eI, eI, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]
   congr 1
   push_cast
   ring
-
 theorem norm_eI_sub_one_le (x : ℝ) : ‖eI x - 1‖ ≤ |x| := by
   have h := Real.norm_exp_I_mul_ofReal_sub_one_le (x := x)
   rw [eI, mul_comm]
   simpa [Real.norm_eq_abs] using h
-
 /-- b^(−iδ) = e(−δ log b). -/
 def twist (δ : ℝ) (b : ℕ) : ℂ := eI (-(δ * Real.log b))
-
 theorem norm_twist (δ : ℝ) (b : ℕ) : ‖twist δ b‖ = 1 := norm_eI _
-
 @[simp] theorem twist_zero_left (b : ℕ) : twist 0 b = 1 := by simp [twist]
-
 theorem twist_mul (δ : ℝ) {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
     twist δ (b * a) = twist δ b * twist δ a := by
   rw [twist, twist, twist, ← eI_add]
   congr 1
   rw [Nat.cast_mul, Real.log_mul (by exact_mod_cast hb) (by exact_mod_cast ha)]
   ring
-
 /-- ∑_{b≤m} b^(−1−iδ). -/
 def twistH (δ : ℝ) (m : ℕ) : ℂ := ∑ b ∈ Icc 1 m, twist δ b / (b : ℂ)
-
 theorem log_succ_sub_bounds' {b : ℕ} (hb : 1 ≤ b) :
     1 / ((b : ℝ) + 1) ≤ Real.log ((b : ℝ) + 1) - Real.log b ∧
       Real.log ((b : ℝ) + 1) - Real.log b ≤ 1 / b := by
@@ -248,7 +215,6 @@ theorem log_succ_sub_bounds' {b : ℕ} (hb : 1 ≤ b) :
       rw [add_div, div_self hbne]
       ring
     linarith
-
 /-- One step of the telescoping: b^(−iδ) − (b+1)^(−iδ) = iδ b^(−1−iδ) + O_δ(b^(−2)). -/
 theorem norm_twist_step (δ : ℝ) {b : ℕ} (hb : 1 ≤ b) :
     ‖twist δ b - twist δ (b + 1) - Complex.I * δ * (twist δ b / (b : ℂ))‖ ≤
@@ -345,7 +311,6 @@ theorem norm_twist_step (δ : ℝ) {b : ℕ} (hb : 1 ≤ b) :
       rw [mul_div_assoc]
       exact le_mul_of_one_le_right (by positivity) hratio
     linarith
-
 theorem norm_twistH_sub_le (δ : ℝ) (m : ℕ) :
     ‖Complex.I * δ * twistH δ m - (twist δ 1 - twist δ (m + 1))‖ ≤
       (|δ| + δ ^ 2 + (2 + |δ|) * δ ^ 2) * ∑ b ∈ Icc 1 m, 1 / (b : ℝ) ^ 2 := by
@@ -364,14 +329,11 @@ theorem norm_twistH_sub_le (δ : ℝ) (m : ℕ) :
     rw [heq, mul_add]
     refine (norm_sub_le _ _).trans (add_le_add ih (hstep.trans_eq ?_))
     ring
-
 /-- The bound K_δ = (2 + 2C_δ)/|δ| for the twisted harmonic sums. -/
 def twistBound (δ : ℝ) : ℝ := (2 + 2 * (|δ| + δ ^ 2 + (2 + |δ|) * δ ^ 2)) / |δ|
-
 theorem twistBound_nonneg (δ : ℝ) : 0 ≤ twistBound δ := by
   unfold twistBound
   positivity
-
 theorem norm_twistH_le {δ : ℝ} (hδ : δ ≠ 0) (m : ℕ) : ‖twistH δ m‖ ≤ twistBound δ := by
   have h := norm_twistH_sub_le δ m
   have hC : 0 ≤ |δ| + δ ^ 2 + (2 + |δ|) * δ ^ 2 := by positivity
@@ -396,22 +358,17 @@ theorem norm_twistH_le {δ : ℝ} (hδ : δ ≠ 0) (m : ℕ) : ‖twistH δ m‖
   rw [twistBound, le_div_iff₀ hd]
   calc ‖twistH δ m‖ * |δ| = |δ| * ‖twistH δ m‖ := mul_comm _ _
     _ ≤ _ := key
-
 /-! ### Weighted twisted sums ∑_{d≤n} w(d) d^(−1−iδ) -/
-
 /-- ∑_{d≤n} w(d) d^(−1−iδ). -/
 def weightTwist (δ : ℝ) (n : ℕ) : ℂ := ∑ d ∈ Icc 1 n, (weight d : ℂ) * (twist δ d / (d : ℂ))
-
 /-- ∑_{d≤n} w(d)/d. -/
 def weightLog (n : ℕ) : ℝ := ∑ d ∈ Icc 1 n, weight d / d
-
 theorem weightTwist_zero (n : ℕ) : weightTwist 0 n = ((weightLog n : ℝ) : ℂ) := by
   rw [weightTwist, weightLog, Complex.ofReal_sum]
   refine sum_congr rfl fun d _ => ?_
   rw [twist_zero_left]
   push_cast
   ring
-
 theorem norm_weightTwist_le {δ : ℝ} (hδ : δ ≠ 0) (n : ℕ) :
     ‖weightTwist δ n‖ ≤ 2 * twistBound δ := by
   have hdec := sum_weight_mul n (fun d => twist δ d / (d : ℂ))
@@ -455,28 +412,22 @@ theorem norm_weightTwist_le {δ : ℝ} (hδ : δ ≠ 0) (n : ℕ) :
     _ = twistBound δ * ∑ a ∈ Icc 1 n, 1 / (a : ℝ) ^ 2 := by rw [mul_sum]
     _ ≤ twistBound δ * 2 := mul_le_mul_of_nonneg_left (sum_Icc_inv_sq_le_two n) hK
     _ = 2 * twistBound δ := by ring
-
 /-! ### The diagonal: ∑_{d≤n} w(d)/d ~ (log n)/ζ(3) -/
-
 /-- H(m) = ∑_{b≤m} 1/b. -/
 def harmonicR (m : ℕ) : ℝ := ∑ b ∈ Icc 1 m, 1 / (b : ℝ)
-
 theorem harmonicR_eq (m : ℕ) : harmonicR m = (harmonic m : ℝ) := by
   rw [harmonicR, harmonic_eq_sum_Icc]
   push_cast
   refine sum_congr rfl fun b _ => ?_
   rw [one_div]
-
 theorem log_succ_le_harmonicR (m : ℕ) : Real.log ((m : ℝ) + 1) ≤ harmonicR m := by
   rw [harmonicR_eq]
   have h := log_add_one_le_harmonic m
   push_cast at h
   exact h
-
 theorem harmonicR_le (m : ℕ) : harmonicR m ≤ 1 + Real.log m := by
   rw [harmonicR_eq]
   exact harmonic_le_one_add_log m
-
 theorem nat_div_bounds {n a : ℕ} (ha : a ∈ Icc 1 n) :
     ((n / a : ℕ) : ℝ) ≤ (n : ℝ) / a ∧ (n : ℝ) / a < ((n / a : ℕ) : ℝ) + 1 ∧
       1 ≤ (n / a : ℕ) := by
@@ -487,7 +438,6 @@ theorem nat_div_bounds {n a : ℕ} (ha : a ∈ Icc 1 n) :
   have h := @Nat.lt_div_mul_add n a ha1
   have h' : (n : ℝ) < ((n / a : ℕ) : ℝ) * a + a := by exact_mod_cast h
   linarith
-
 /-- H(⌊n/a⌋) = log n − log a + r with 0 ≤ r ≤ 1. -/
 theorem harmonicR_div_bounds {n a : ℕ} (ha : a ∈ Icc 1 n) :
     Real.log n - Real.log a ≤ harmonicR (n / a) ∧
@@ -506,7 +456,6 @@ theorem harmonicR_div_bounds {n a : ℕ} (ha : a ∈ Icc 1 n) :
     have h2 : Real.log ((n / a : ℕ) : ℝ) ≤ Real.log ((n : ℝ) / a) := Real.log_le_log hmpos hle
     rw [hlogdiv] at h2
     linarith
-
 theorem weightLog_eq (n : ℕ) :
     weightLog n = ∑ a ∈ Icc 1 n, (moebius a : ℝ) / (a : ℝ) ^ 2 * (1 / a * harmonicR (n / a)) := by
   rw [weightLog]
@@ -528,7 +477,6 @@ theorem weightLog_eq (n : ℕ) :
     | (field_simp; ring)
     | field_simp
     | ring
-
 /-- |∑_{d≤n} w(d)/d − log n ∑_{a≤n} μ(a)/a³| ≤ 4. -/
 theorem abs_weightLog_sub_le (n : ℕ) :
     |weightLog n - Real.log n * ∑ a ∈ Icc 1 n, (moebius a : ℝ) / (a : ℝ) ^ 3| ≤ 4 := by
@@ -572,13 +520,10 @@ theorem abs_weightLog_sub_le (n : ℕ) :
     _ = 2 * ∑ a ∈ Icc 1 n, 1 / (a : ℝ) ^ 2 := by rw [mul_sum]
     _ ≤ 2 * 2 := by linarith [sum_Icc_inv_sq_le_two n]
     _ = 4 := by norm_num
-
 theorem tendsto_log_nat : Tendsto (fun n : ℕ => Real.log n) atTop atTop :=
   Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-
 theorem tendsto_const_div_log (c : ℝ) : Tendsto (fun n : ℕ => c / Real.log n) atTop (𝓝 0) :=
   tendsto_const_nhds.div_atTop tendsto_log_nat
-
 /-- (∑_{d≤n} w(d)/d)/log n → ∑ μ(a)/a³ = 1/ζ(3). -/
 theorem tendsto_weightLog_div_log :
     Tendsto (fun n : ℕ => weightLog n / Real.log n) atTop (𝓝 (moebiusSum 3)) := by
@@ -597,9 +542,7 @@ theorem tendsto_weightLog_div_log :
     exact div_le_div_of_nonneg_right h hn.le
   have := hdiff.add hA
   simpa using this
-
 /-! ### The finite energy (7.18) -/
-
 theorem ofReal_norm_trigPoly_sq (s : Finset ℝ) (c : ℝ → ℂ) (u : ℝ) :
     ((‖trigPoly s c u‖ ^ 2 : ℝ) : ℂ) =
       ∑ γ ∈ s, ∑ γ' ∈ s, c γ * (starRingEnd ℂ) (c γ') * eI ((γ - γ') * u) := by
@@ -611,11 +554,9 @@ theorem ofReal_norm_trigPoly_sq (s : Finset ℝ) (c : ℝ → ℂ) (u : ℝ) :
   refine sum_congr rfl fun γ _ => sum_congr rfl fun γ' _ => ?_
   rw [map_mul, conj_eI, show (γ - γ') * u = γ * u + -(γ' * u) by ring, eI_add]
   ring
-
 /-- Q_T(n) = ∑_{d≤n} w(d) (n/d) |P(log(n/d))|² for P = trigPoly s c. -/
 def energyT (s : Finset ℝ) (c : ℝ → ℂ) (n : ℕ) : ℝ :=
   ∑ d ∈ Icc 1 n, weight d * ((n : ℝ) / d * ‖trigPoly s c (Real.log n - Real.log d)‖ ^ 2)
-
 theorem ofReal_energyT (s : Finset ℝ) (c : ℝ → ℂ) (n : ℕ) :
     ((energyT s c n : ℝ) : ℂ) = (n : ℂ) * ∑ γ ∈ s, ∑ γ' ∈ s,
       c γ * (starRingEnd ℂ) (c γ') * eI ((γ - γ') * Real.log n) * weightTwist (γ - γ') n := by
@@ -650,7 +591,6 @@ theorem ofReal_energyT (s : Finset ℝ) (c : ℝ → ℂ) (n : ℕ) :
     ring
   rw [he]
   ring
-
 /-- (7.18): Q_T(n)/(n log n) → (∑_{γ∈s} |c(γ)|²) ∑ μ(a)/a³. -/
 theorem tendsto_energyT (s : Finset ℝ) (c : ℝ → ℂ) :
     Tendsto (fun n : ℕ => energyT s c n / (n * Real.log n)) atTop
@@ -703,9 +643,7 @@ theorem tendsto_energyT (s : Finset ℝ) (c : ℝ → ℂ) :
   have h2 := (Complex.continuous_re.tendsto _).comp hR
   rw [Complex.ofReal_re] at h2
   exact h2.congr fun n => Complex.ofReal_re _
-
 /-! ### The number of nodes m_n ~ 3n²/π² -/
-
 private lemma grid_count' {m n : ℕ} (hm : m ≤ n) :
     ∑ q ∈ positiveNodes n, m / q.den = ∑ d ∈ Icc 1 m, d := by
   calc
@@ -722,7 +660,6 @@ private lemma grid_count' {m n : ℕ} (hm : m ≤ n) :
       simp only [sum_const, nsmul_eq_mul, Nat.card_Icc, Nat.add_sub_cancel, mul_one] at e
       simp only [sum_const, nsmul_eq_mul, Nat.cast_id, mul_one]
       exact_mod_cast e.symm
-
 private lemma gauss_sum (m : ℕ) : ((∑ d ∈ Icc 1 m, d : ℕ) : ℝ) = (m : ℝ) * (m + 1) / 2 := by
   have he : range (m + 1) = insert 0 (Icc 1 m) := by
     ext
@@ -732,7 +669,6 @@ private lemma gauss_sum (m : ℕ) : ((∑ d ∈ Icc 1 m, d : ℕ) : ℝ) = (m : 
   rw [he, sum_insert (by simp), zero_add, Nat.add_sub_cancel, mul_comm (m + 1)] at h
   have h' : ((∑ d ∈ Icc 1 m, d : ℕ) : ℝ) * 2 = (m : ℝ) * (m + 1) := by exact_mod_cast h
   linarith
-
 /-- ∑_{a≤N} μ(a)⌊N/a⌋ = 1 for N ≥ 1. -/
 theorem moebius_floor_sum {N : ℕ} (hN : 1 ≤ N) :
     ∑ a ∈ Icc 1 N, (moebius a : ℤ) * ((N / a : ℕ) : ℤ) = 1 := by
@@ -748,7 +684,6 @@ theorem moebius_floor_sum {N : ℕ} (hN : 1 ≤ N) :
         refine sum_congr rfl fun k hk => ?_
         rw [← sum_filter, ← hdiv k, divisors_eq_filter hk]
     _ = 1 := by simp [show 1 ≤ N from hN]
-
 /-- m_n = ∑_{a≤n} μ(a) ∑_{d≤n/a} d. -/
 theorem card_positiveNodes_eq (n : ℕ) :
     ((positiveNodes n).card : ℤ) =
@@ -780,7 +715,6 @@ theorem card_positiveNodes_eq (n : ℕ) :
         rw [← mul_sum, ← grid_count' (Nat.div_le_self n a)]
         push_cast
         rfl
-
 private lemma abs_tri_sub_le {m : ℕ} {x : ℝ} (hm : (m : ℝ) ≤ x) (hx : x < (m : ℝ) + 1)
     (hx1 : 1 ≤ x) : |(m : ℝ) * (m + 1) / 2 - x ^ 2 / 2| ≤ x := by
   have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
@@ -789,7 +723,6 @@ private lemma abs_tri_sub_le {m : ℕ} {x : ℝ} (hm : (m : ℝ) ≤ x) (hx : x 
   · nlinarith [mul_self_nonneg (x - m), mul_pos (by linarith : (0 : ℝ) < m + 1 - x)
       (by linarith : (0 : ℝ) < m + 1 + x)]
   · nlinarith [mul_le_mul hm hm hm0 (by linarith : (0 : ℝ) ≤ x)]
-
 /-- |m_n − (n²/2) ∑_{a≤n} μ(a)/a²| ≤ n(1 + log n). -/
 theorem abs_card_sub_le (n : ℕ) :
     |((positiveNodes n).card : ℝ) - (n : ℝ) ^ 2 / 2 * ∑ a ∈ Icc 1 n, (moebius a : ℝ) / (a : ℝ) ^ 2|
@@ -831,7 +764,6 @@ theorem abs_card_sub_le (n : ℕ) :
     _ ≤ ∑ a ∈ Icc 1 n, (n : ℝ) * (1 / a) := sum_le_sum hterm
     _ = n * harmonicR n := by rw [harmonicR, mul_sum]
     _ ≤ n * (1 + Real.log n) := mul_le_mul_of_nonneg_left (harmonicR_le n) (Nat.cast_nonneg n)
-
 theorem tendsto_log_div_nat : Tendsto (fun n : ℕ => (1 + Real.log n) / n) atTop (𝓝 0) := by
   have h1 : Tendsto (fun x : ℝ => Real.log x ^ 1 / (1 * x + 0)) atTop (𝓝 0) :=
     Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
@@ -844,7 +776,6 @@ theorem tendsto_log_div_nat : Tendsto (fun n : ℕ => (1 + Real.log n) / n) atTo
   simp only [add_zero] at this
   refine this.congr fun n => ?_
   rw [add_div]
-
 /-- m_n/n² → 3/π². -/
 theorem tendsto_card_positiveNodes :
     Tendsto (fun n : ℕ => ((positiveNodes n).card : ℝ) / (n : ℝ) ^ 2) atTop
@@ -884,6 +815,5 @@ theorem tendsto_card_positiveNodes :
             | field_simp
   have := hdiff.add hA
   simpa using this
-
 end
 end Farey

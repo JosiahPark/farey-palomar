@@ -1,13 +1,15 @@
-import Farey.ExponentialSums
+module
 
+public import Farey.ExponentialSums
+
+@[expose] public section
+
+public import Farey.ExponentialSums
 /-!
 # H6 · Power saving on dyadic blocks
-
 Item H6 of the roadmap: for every ε > 0 there are δ > 0 and C with
 |∑_{N<n≤R} n^(−it)| ≤ C N^(1−δ) for |t| ≥ 3, integers |t|^ε ≤ N ≤ |t| and N < R ≤ 2N.
-
 ## Proved here
-
 * `phaseSum_sq_le` (one step of van der Corput, from H4): with S(g, L) = ∑_{n<L} e(g(n)) and
   1 ≤ H ≤ L, |S(g, L)|² ≤ 2L²/H + (4L/H) ∑_{1≤h<H} |S(Δ_h g, L − h)|.
 * `exists_iterated_vdc`: j steps. If every j-fold difference Δ_{h₁}⋯Δ_{h_j} g with 1 ≤ hᵢ < H has
@@ -17,30 +19,22 @@ Item H6 of the roadmap: for every ε > 0 there are δ > 0 and C with
   [x, x + h₁ + ⋯ + h_m], then Δ_{h₁}⋯Δ_{h_m} F₀(x) lies in [h₁⋯h_m lo, h₁⋯h_m hi]
   (the mean value theorem, m times).
 -/
-
 namespace Farey
 noncomputable section
-
 open Finset Real
-
 /-! ## Phase sums and differences -/
-
 /-- S(g, L) = ∑_{n<L} e(g(n)) with e(x) = exp(2πix). -/
 def phaseSum (g : ℕ → ℝ) (L : ℕ) : ℂ :=
   ∑ n ∈ range L, Complex.exp (↑(2 * π * g n) * Complex.I)
-
 /-- Δ_h g(n) = g(n + h) − g(n). -/
 def diffSeq (h : ℕ) (g : ℕ → ℝ) (n : ℕ) : ℝ := g (n + h) - g n
-
 /-- Δ_{h₁}⋯Δ_{h_j} g, applying Δ_{h₁} first. -/
 def iterDiff : List ℕ → (ℕ → ℝ) → ℕ → ℝ
   | [], g => g
   | h :: hs, g => iterDiff hs (diffSeq h g)
-
 theorem norm_phaseSum_le (g : ℕ → ℝ) (L : ℕ) : ‖phaseSum g L‖ ≤ L := by
   refine (norm_sum_le _ _).trans (le_of_eq ?_)
   simp only [Complex.norm_exp_ofReal_mul_I, sum_const, card_range, nsmul_eq_mul, mul_one]
-
 private lemma exp_mul_conj_exp (x y : ℝ) :
     Complex.exp (↑(2 * π * x) * Complex.I) * (starRingEnd ℂ) (Complex.exp (↑(2 * π * y) * Complex.I)) =
       Complex.exp (↑(2 * π * (x - y)) * Complex.I) := by
@@ -49,7 +43,6 @@ private lemma exp_mul_conj_exp (x y : ℝ) :
   rw [map_mul, Complex.conj_ofReal, Complex.conj_I]
   push_cast
   ring
-
 /-- One step of van der Corput's inequality for phase sums. -/
 theorem phaseSum_sq_le (g : ℕ → ℝ) {L H : ℕ} (hH : 1 ≤ H) (hHL : H ≤ L) :
     ‖phaseSum g L‖ ^ 2 ≤
@@ -87,7 +80,6 @@ theorem phaseSum_sq_le (g : ℕ → ℝ) {L H : ℕ} (hH : 1 ≤ H) (hHL : H ≤
     rw [div_mul_eq_mul_div, ← add_div]
   rw [e1, le_div_iff₀ hH0]
   linarith
-
 private lemma add_pow_le_two_pow {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (p : ℕ) :
     (a + b) ^ p ≤ 2 ^ p * (a ^ p + b ^ p) := by
   rcases le_total a b with h | h
@@ -101,7 +93,6 @@ private lemma add_pow_le_two_pow {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (p : 
       _ ≤ _ := by
           have := pow_nonneg hb p
           nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 2) p]
-
 /-- (∑_{h∈s} xₕ)^p ≤ |s|^(p−1) ∑ xₕ^p for xₕ ≥ 0 and p ≥ 1. -/
 private lemma sum_pow_le_card_pow {s : Finset ℕ} {x : ℕ → ℝ} (hx : ∀ h ∈ s, 0 ≤ x h) (p : ℕ) :
     (∑ h ∈ s, x h) ^ (p + 1) ≤ (s.card : ℝ) ^ p * ∑ h ∈ s, x h ^ (p + 1) := by
@@ -116,7 +107,6 @@ private lemma sum_pow_le_card_pow {s : Finset ℕ} {x : ℕ → ℝ} (hx : ∀ h
         | exact Finset.pow_sum_div_card_le_sum_pow hx p
         | exact Real.pow_sum_div_card_le_sum_pow p hx
     rwa [div_le_iff₀ (pow_pos hc0 p), mul_comm] at key
-
 /-- j steps of van der Corput's inequality. -/
 theorem exists_iterated_vdc (j : ℕ) : ∃ c : ℝ, 0 < c ∧ ∀ (g : ℕ → ℝ) (L H : ℕ) (W : ℝ),
     1 ≤ H → (j + 1) * H ≤ L → 0 ≤ W →
@@ -265,14 +255,11 @@ theorem exists_iterated_vdc (j : ℕ) : ∃ c : ℝ, 0 < c ∧ ∀ (g : ℕ → 
             ((L : ℝ) ^ (2 ^ (j + 1)) * u + (L : ℝ) ^ (2 ^ (j + 1) - 1) * W) := by
           have h2p : (0 : ℝ) ≤ 2 ^ p := by positivity
           nlinarith [mul_nonneg h2p hLW, mul_nonneg (mul_nonneg h2p h2p) hLW]
-
 /-! ## Differences of a real function -/
-
 /-- Δ_{h₁}⋯Δ_{h_j} φ for φ : ℝ → ℝ and natural shifts. -/
 def iterDiffR : List ℕ → (ℝ → ℝ) → ℝ → ℝ
   | [], φ => φ
   | h :: hs, φ => iterDiffR hs (fun x => φ (x + h) - φ x)
-
 theorem iterDiff_comp (hs : List ℕ) (φ : ℝ → ℝ) (a : ℝ) (n : ℕ) :
     iterDiff hs (fun m => φ (a + m)) n = iterDiffR hs φ (a + n) := by
   induction hs generalizing φ with
@@ -286,7 +273,6 @@ theorem iterDiff_comp (hs : List ℕ) (φ : ℝ → ℝ) (a : ℝ) (n : ℕ) :
       iterDiffR hs (fun x => φ (x + h) - φ x) (a + n)
     rw [e]
     exact ih (fun x => φ (x + h) - φ x)
-
 theorem iterDiff_diffSeq (hs : List ℕ) (h : ℕ) (g : ℕ → ℝ) :
     iterDiff hs (diffSeq h g) = diffSeq h (iterDiff hs g) := by
   induction hs generalizing g with
@@ -298,7 +284,6 @@ theorem iterDiff_diffSeq (hs : List ℕ) (h : ℕ) (g : ℕ → ℝ) :
       simp only [diffSeq]
       ring_nf
     rw [e, ih]
-
 /-- The second difference of a j-fold difference is a (j + 2)-fold difference. -/
 theorem second_diff_iterDiff (hs : List ℕ) (g : ℕ → ℝ) (n : ℕ) :
     iterDiff hs g (n + 2) - 2 * iterDiff hs g (n + 1) + iterDiff hs g n =
@@ -307,11 +292,9 @@ theorem second_diff_iterDiff (hs : List ℕ) (g : ℕ → ℝ) (n : ℕ) :
   rw [iterDiff_diffSeq, iterDiff_diffSeq]
   simp only [diffSeq]
   ring_nf
-
 /-- A chain of derivatives on (0, ∞): F_{k+1} is the derivative of F_k. -/
 def DerivChain (F : ℕ → ℝ → ℝ) : Prop :=
   ∀ k : ℕ, ∀ x : ℝ, 0 < x → HasDerivAt (F k) (F (k + 1) x) x
-
 private lemma sub_bounds_of_deriv {f f' : ℝ → ℝ} {y h lo hi : ℝ} (hy : 0 < y) (hh : 0 ≤ h)
     (hd : ∀ x, 0 < x → HasDerivAt f (f' x) x)
     (hb : ∀ x ∈ Set.Icc y (y + h), lo ≤ f' x ∧ f' x ≤ hi) :
@@ -325,7 +308,6 @@ private lemma sub_bounds_of_deriv {f f' : ℝ → ℝ} {y h lo hi : ℝ} (hy : 0
     rw [show y + h - y = h by ring, eq_div_iff hpos.ne'] at hcd
     obtain ⟨h1, h2⟩ := hb c ⟨hc.1.le, hc.2.le⟩
     constructor <;> nlinarith
-
 /-- The mean value theorem m times: Δ_{h₁}⋯Δ_{h_m} F₀(x) ∈ [h₁⋯h_m lo, h₁⋯h_m hi] when
 F_m ∈ [lo, hi] on [x, x + h₁ + ⋯ + h_m]. -/
 theorem iterDiffR_bounds (hs : List ℕ) : ∀ (F : ℕ → ℝ → ℝ), DerivChain F →
@@ -364,14 +346,11 @@ theorem iterDiffR_bounds (hs : List ℕ) : ∀ (F : ℕ → ℝ → ℝ), DerivC
         _ ≤ _ := h1
     · calc iterDiffR hs (G 0) x ≤ (hs.prod : ℝ) * (h * hi) := h2
         _ = (h : ℝ) * (hs.prod : ℝ) * hi := by ring
-
 /-! ## The phase of n^(−it) -/
-
 /-- F₀(x) = −(t/2π) log x and F_{k+1}(x) = −(t/2π)(−1)^k k! x^(−(k+1)), the derivatives of F₀. -/
 def logChain (t : ℝ) : ℕ → ℝ → ℝ
   | 0 => fun x => -(t / (2 * π)) * Real.log x
   | k + 1 => fun x => -(t / (2 * π)) * ((-1) ^ k * (k.factorial : ℝ)) * (x ^ (k + 1))⁻¹
-
 theorem logChain_derivChain (t : ℝ) : DerivChain (logChain t) := by
   intro k x hx
   have hx0 : x ≠ 0 := hx.ne'
@@ -394,32 +373,25 @@ theorem logChain_derivChain (t : ℝ) : DerivChain (logChain t) := by
     push_cast
     field_simp
     ring
-
 /-- κ_j = −(t/2π)(−1)^(j+1)(j+1)!, so that F_{j+2}(x) = κ_j x^(−(j+2)). -/
 def chainCoeff (t : ℝ) (j : ℕ) : ℝ := -(t / (2 * π)) * ((-1) ^ (j + 1) * ((j + 1).factorial : ℝ))
-
 theorem logChain_succ_succ (t : ℝ) (j : ℕ) (x : ℝ) :
     logChain t (j + 2) x = chainCoeff t j * (x ^ (j + 2))⁻¹ := rfl
-
 theorem abs_chainCoeff (t : ℝ) (j : ℕ) :
     |chainCoeff t j| = |t| / (2 * π) * ((j + 1).factorial : ℝ) := by
   simp only [chainCoeff, abs_mul, abs_neg, abs_pow, abs_one, one_pow, one_mul, abs_div,
     Nat.abs_cast, abs_two, abs_of_pos Real.pi_pos]
-
 private lemma inv_pow_bounds {N y : ℝ} (hN : 0 < N) (hy1 : N ≤ y) (hy2 : y ≤ 3 * N) (m : ℕ) :
     ((3 * N) ^ m)⁻¹ ≤ (y ^ m)⁻¹ ∧ (y ^ m)⁻¹ ≤ (N ^ m)⁻¹ := by
   have hy : 0 < y := by linarith
   constructor
   · exact inv_anti₀ (pow_pos hy m) (pow_le_pow_left₀ hy.le hy2 m)
   · exact inv_anti₀ (pow_pos hN m) (pow_le_pow_left₀ hN.le hy1 m)
-
 /-- The phase g(m) = −(t/2π) log(N + 1 + m) of n^(−it) at n = N + 1 + m. -/
 def blockPhase (t : ℝ) (N : ℕ) (m : ℕ) : ℝ := logChain t 0 ((N : ℝ) + 1 + m)
-
 /-- λ = h₁⋯h_j |κ_j| (3N)^(−(j+2)). -/
 def blockLambda (t : ℝ) (N : ℕ) (hs : List ℕ) : ℝ :=
   (hs.prod : ℝ) * (|chainCoeff t hs.length| * (((3 * N : ℝ)) ^ (hs.length + 2))⁻¹)
-
 /-- The second differences of a j-fold difference of the phase lie in [λ, 3^(j+2) λ], up to the
 sign of κ_j. -/
 theorem blockPhase_second_diff (t : ℝ) {N : ℕ} (hN : 1 ≤ N) (hs : List ℕ) {n : ℕ}
@@ -493,7 +465,6 @@ theorem blockPhase_second_diff (t : ℝ) {N : ℕ} (hN : 1 ≤ N) (hs : List ℕ
         _ = 3 ^ (j + 2) * ((hs.prod : ℝ) * (-κ * ((3 * N : ℝ) ^ (j + 2))⁻¹)) := by
           rw [← h3]
           ring
-
 /-- H5 on a j-fold difference of the phase. -/
 theorem norm_phaseSum_blockPhase_le (t : ℝ) {N L' : ℕ} (hN : 1 ≤ N) (hs : List ℕ)
     (hL : L' + hs.sum + 2 ≤ 2 * N) (hl0 : 0 < blockLambda t N hs)
@@ -508,16 +479,13 @@ theorem norm_phaseSum_blockPhase_le (t : ℝ) {N L' : ℕ} (hN : 1 ≤ N) (hs : 
   · refine second_derivative_test_neg hl0 hl1 fun n hn => ?_
     have h := (blockPhase_second_diff t hN hs (hb n hn)).2 hκ
     constructor <;> linarith [h.1, h.2]
-
 /-! ## H6 -/
-
 /-- H6: for every ε > 0 a power saving for ∑_{N<n≤R} n^(−it) on dyadic blocks with
 |t|^ε ≤ N ≤ |t|. No uniformity in ε. -/
 def DyadicSaving : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ δ C : ℝ, 0 < δ ∧ ∀ (t : ℝ) (N R : ℕ), 3 ≤ |t| → |t| ^ ε ≤ N →
     (N : ℝ) ≤ |t| → N < R → R ≤ 2 * N →
       ‖∑ n ∈ Ioc N R, (n : ℂ) ^ (-((t : ℂ) * Complex.I))‖ ≤ C * (N : ℝ) ^ (1 - δ)
-
 /-- ∑_{N<n≤R} n^(−it) is the phase sum of g(m) = −(t/2π) log(N + 1 + m) over m < R − N. -/
 theorem sum_Ioc_cpow_eq_phaseSum (t : ℝ) (N R : ℕ) :
     ∑ n ∈ Ioc N R, (n : ℂ) ^ (-((t : ℂ) * Complex.I)) = phaseSum (blockPhase t N) (R - N) := by
@@ -543,11 +511,9 @@ theorem sum_Ioc_cpow_eq_phaseSum (t : ℝ) (N R : ℕ) :
   first
     | (field_simp; ring)
     | field_simp
-
 private lemma q_pow_four (N : ℕ) : ((N : ℝ) ^ (1 / 4 : ℝ)) ^ 4 = N := by
   rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg N)]
   norm_num
-
 /-- With q = N^(1/4) and N ≤ |t| ≤ N^J, some j ≤ J has q^(4j+2) ≤ |t| < q^(4j+6). -/
 private lemma exists_block_index {N J : ℕ} (hN : 2 ≤ N) {t : ℝ} (htJ : |t| ≤ (N : ℝ) ^ J)
     (hNt : (N : ℝ) ≤ |t|) :
@@ -580,14 +546,12 @@ private lemma exists_block_index {N J : ℕ} (hN : 2 ≤ N) {t : ℝ} (htJ : |t|
     have e : 4 * (k + 1) + 2 = 4 * k + 6 := by ring
     rw [e]
     exact hk
-
 /-- For x ≥ 1, ⌊x⌋ ≥ 1 and ⌊x⌋ ≥ x/2. -/
 private lemma floor_bounds {x : ℝ} (hx : 1 ≤ x) : 1 ≤ ⌊x⌋₊ ∧ x / 2 ≤ (⌊x⌋₊ : ℝ) := by
   have h1 : 1 ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
   have h2 := Nat.lt_floor_add_one x
   have h3 : (1 : ℝ) ≤ ⌊x⌋₊ := by exact_mod_cast h1
   exact ⟨h1, by linarith⟩
-
 /-- The bound for H5 on the block: with A/q⁶ ≤ λ ≤ A/q² and X ≥ 1,
 10(αq⁴Xλ + 1)(λ^(−1/2) + 1) ≤ 10(α√A + αA + 1/√A + 1) X q³. -/
 private lemma block_bound {q A α X l : ℝ} (hq : 1 ≤ q) (hA : 0 < A) (hα : 0 ≤ α) (hX : 1 ≤ X)
@@ -655,7 +619,6 @@ private lemma block_bound {q A α X l : ℝ} (hq : 1 ≤ q) (hA : 0 < A) (hα : 
       ≤ 10 * (α * a * X * q ^ 3 + α * A * X * q ^ 3 + a⁻¹ * X * q ^ 3 + X * q ^ 3) := by
         linarith
     _ = 10 * (α * a + α * A + a⁻¹ + 1) * X * q ^ 3 := by ring
-
 /-- From x^p ≤ B M^p r to x ≤ (B + 1) M r^(1/p). -/
 private lemma root_bound {x B M r : ℝ} {p : ℕ} (hp : 1 ≤ p) (hx : 0 ≤ x) (hB : 0 ≤ B)
     (hM : 0 ≤ M) (hr : 0 ≤ r) (h : x ^ p ≤ B * M ^ p * r) :
@@ -685,7 +648,6 @@ private lemma root_bound {x B M r : ℝ} {p : ℕ} (hp : 1 ≤ p) (hx : 0 ≤ x)
     _ = B ^ (1 / p : ℝ) * (M * r ^ (1 / p : ℝ)) := by ring
     _ ≤ (B + 1) * (M * r ^ (1 / p : ℝ)) := mul_le_mul_of_nonneg_right h4 h5
     _ = (B + 1) * M * r ^ (1 / p : ℝ) := by ring
-
 /-- Bounds for a list of shifts in [1, H). -/
 private lemma list_shift_bounds (hs : List ℕ) (H : ℕ) (h : ∀ x ∈ hs, 1 ≤ x ∧ x < H) :
     1 ≤ hs.prod ∧ hs.prod ≤ H ^ hs.length ∧ hs.sum ≤ hs.length * H := by
@@ -701,7 +663,6 @@ private lemma list_shift_bounds (hs : List ℕ) (H : ℕ) (h : ∀ x ∈ hs, 1 �
     · rw [Nat.add_mul, one_mul, add_comm (xs.length * H)]
       generalize xs.length * H = m at h3 ⊢
       omega
-
 set_option maxHeartbeats 1600000 in
 /-- H6: the power saving on dyadic blocks. -/
 theorem dyadicSaving : DyadicSaving := by
@@ -1046,6 +1007,5 @@ theorem dyadicSaving : DyadicSaving := by
         have : (0 : ℝ) ≤ (Q ^ 4) ^ δ := by positivity
         rw [hCdef]
         linarith
-
 end
 end Farey

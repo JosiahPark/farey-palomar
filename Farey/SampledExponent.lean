@@ -1,4 +1,6 @@
-import Farey.Zeros
+module
+
+public import Farey.Zeros
 import Farey.Quadrature
 import Farey.Landau
 import Farey.Poles
@@ -9,19 +11,26 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
+@[expose] public section
+
+public import Farey.Zeros
+import Farey.Quadrature
+import Farey.Landau
+import Farey.Poles
+import Farey.Strip
+import Farey.Criterion
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 /-!
 # Theorem 4.3 and Corollary 4.4 · Exact sampled exponent (items D21–D25 and D4)
-
 Source: arXiv:2612.25953v1, Section 4, Theorem 4.3 and its proof. For 0 < a ≤ (9π²)^(1/3),
 Xₙ = e^(a n^(2/3)) and t₋ = max(0, −t), the paper proves unconditionally
-
   limsup_{n→∞} log(1 + (J_K(Xₙ))₋) / (a n^(2/3)) = Θ − 1/2,
-
 with Θ the supremum of the real parts of the nontrivial zeros of ζ, and the same identity for any
 real reconstruction J with J(X) + V*(X)/√X = O_η(X^η) for every η > 0.
-
 The proof here follows the paper. The roadmap splits it into:
-
 * D21 (analytic inputs): `riemannZeta_re_neg_of_mem_Ioo` and `riemannZeta_ne_zero_of_mem_Ioo`
   (Re ζ(σ) < 0, so ζ(σ) ≠ 0, for real 0 < σ < 1, from C6: ζ(σ) = σ/(σ − 1) − σ ∫₁^∞ {x} x^(−σ−1) dx),
   `regularZeta_ofReal_ne_zero` and `exists_strip_regularZeta_ne_zero` ((s − 1)ζ(s) ≠ 0 on a strip
@@ -49,25 +58,20 @@ The proof here follows the paper. The roadmap splits it into:
 * D25 (Corollary 4.4 for J_K): `corollary_4_4` (RH holds if and only if J_K(Xₙ) ≥ −C_ε Xₙ^ε for
   all n ≥ 1 and every ε > 0) and `corollary_4_4_violations` (if RH fails, a fixed ε is violated
   arbitrarily far out for every C), from Theorem 4.3 and the deduction in `Criterion.lean` (D6).
-
 The paper fixes K ≥ 1; Lean allows every K ≥ 0. The exponent is written as
 `negativePartExponent J (sampleScale a)`, log(1 + max(0, −J(n))) / log Xₙ with log Xₙ = a n^(2/3)
 for n ≥ 1 (`sampleScale` repeats X₁ at the unused index 0). The real-valued `limsup` is paired
 with the eventual upper boundedness of the exponent, which is also proved.
-
 Nothing in the paper was contradicted or weakened. The roadmap listed C3 (the full rate (3.5) of
 Theorem 3.1, which waits on the Vinogradov–Korobov bound) among the inputs of D4; as the paper's
 own variant shows, the proof needs only a subpower reconstruction, which C16 gives unconditionally,
 so C3 is not used.
 -/
-
 namespace Farey
 noncomputable section
 open MeasureTheory ProbabilityTheory Set Filter
 open scoped Topology
-
 /-! ## D21 · Analytic inputs -/
-
 /-- D21. For real 0 < σ < 1, Re ζ(σ) < 0: by C6, ζ(σ) = σ/(σ − 1) − σ ∫₁^∞ {x} x^(−σ−1) dx and
 the integral is nonnegative. -/
 theorem riemannZeta_re_neg_of_mem_Ioo {σ : ℝ} (h0 : 0 < σ) (h1 : σ < 1) :
@@ -98,14 +102,12 @@ theorem riemannZeta_re_neg_of_mem_Ioo {σ : ℝ} (h0 : 0 < σ) (h1 : σ < 1) :
   rw [e2]
   have h3 : σ / (σ - 1) < 0 := div_neg_of_pos_of_neg h0 (by linarith)
   nlinarith [mul_nonneg h0.le hFre]
-
 /-- D21. ζ has no zero on the real segment (0, 1). -/
 theorem riemannZeta_ne_zero_of_mem_Ioo {σ : ℝ} (h0 : 0 < σ) (h1 : σ < 1) :
     riemannZeta σ ≠ 0 := fun h => by
   have h' := riemannZeta_re_neg_of_mem_Ioo h0 h1
   rw [h, Complex.zero_re] at h'
   exact lt_irrefl _ h'
-
 /-- D21. (s − 1)ζ(s) (`regularZeta`, value 1 at s = 1) has no zero on the real ray (0, ∞). -/
 theorem regularZeta_ofReal_ne_zero {y : ℝ} (hy : 0 < y) : regularZeta y ≠ 0 := by
   rcases eq_or_ne (y : ℂ) 1 with h | h
@@ -117,7 +119,6 @@ theorem regularZeta_ofReal_ne_zero {y : ℝ} (hy : 0 < y) : regularZeta y ≠ 0 
     rcases lt_or_ge y 1 with h1 | h1
     · exact riemannZeta_ne_zero_of_mem_Ioo hy h1
     · exact riemannZeta_ne_zero_of_one_le_re (by rw [Complex.ofReal_re]; exact h1)
-
 /-- D21. For θ > 0 there is δ > 0 with (s − 1)ζ(s) ≠ 0 whenever Re s ≥ θ and |Im s| < δ. -/
 theorem exists_strip_regularZeta_ne_zero {θ : ℝ} (hθ : 0 < θ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ s : ℂ, θ ≤ s.re → |s.im| < δ → regularZeta s ≠ 0 := by
@@ -148,7 +149,6 @@ theorem exists_strip_regularZeta_ne_zero {θ : ℝ} (hθ : 0 < θ) :
     rw [regularZeta, Function.update_of_ne hne]
     show (s - 1) * riemannZeta s ≠ 0
     exact mul_ne_zero (sub_ne_zero.2 hne) (riemannZeta_ne_zero_of_one_le_re (by linarith))
-
 /-- The terms of a generalized Dirichlet series with wₙ, uₙ ≥ 0 are bounded on Re s ≥ σ₀ by their
 values at σ₀. -/
 private lemma norm_sampledTerm_le {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) (hu : ∀ n, 0 ≤ u n)
@@ -159,14 +159,12 @@ private lemma norm_sampledTerm_le {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) (h
   have e : (-s * (u n : ℂ)).re = -(s.re * u n) := by simp
   rw [e]
   nlinarith [mul_le_mul_of_nonneg_right hs (hu n)]
-
 /-- D21. A generalized Dirichlet series ∑ wₙ e^(−s uₙ) with wₙ, uₙ ≥ 0 that converges at the real
 point σ₀ converges absolutely on Re s ≥ σ₀. -/
 theorem summable_sampledSeries {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) (hu : ∀ n, 0 ≤ u n)
     {σ₀ : ℝ} (hσ : Summable fun n => w n * Real.exp (-σ₀ * u n)) {s : ℂ} (hs : σ₀ ≤ s.re) :
     Summable fun n => ‖(w n : ℂ) * Complex.exp (-s * (u n : ℂ))‖ :=
   Summable.of_nonneg_of_le (fun n => norm_nonneg _) (norm_sampledTerm_le hw hu hs) hσ
-
 /-- D21. A generalized Dirichlet series ∑ wₙ e^(−s uₙ) with wₙ, uₙ ≥ 0 that converges at the real
 point σ₀ is complex differentiable on Re s > σ₀. -/
 theorem differentiableOn_sampledSeries {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) (hu : ∀ n, 0 ≤ u n)
@@ -178,9 +176,7 @@ theorem differentiableOn_sampledSeries {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w 
     (fun n => Differentiable.differentiableOn
       (by fun_prop : Differentiable ℂ fun s : ℂ => (w n : ℂ) * Complex.exp (-s * (u n : ℂ)))) hU
     (fun n s hs => norm_sampledTerm_le hw hu (le_of_lt hs) n)
-
 /-! ## D22 · The sampled transform (4.4) -/
-
 /-- e^x · ((e^x)^(−s−1) · c) = c · e^(−sx). -/
 private lemma exp_smul_cpow_eq (s : ℂ) (x : ℝ) (c : ℂ) :
     Real.exp x • (((Real.exp x : ℝ) : ℂ) ^ (-s - 1) • c) = c * Complex.exp (-(s * x)) := by
@@ -191,13 +187,11 @@ private lemma exp_smul_cpow_eq (s : ℂ) (x : ℝ) (c : ℂ) :
     ← mul_assoc, ← Complex.exp_add, mul_comm _ c]
   congr 2
   ring
-
 /-- The convolution A of g(v) = V(eᵛ) is continuous on the real line. -/
 private lemma continuous_gaussConv_signedV :
     Continuous fun u : ℝ => gaussConv (fun v : ℝ => ((signedV (Real.exp v) : ℝ) : ℂ)) u :=
   (differentiable_gaussConv measurable_signedV_exp.aestronglyMeasurable
     norm_signedV_exp_le).continuous.comp Complex.continuous_ofReal
-
 /-- |A(u)| = |V*(eᵘ)| ≤ e^(B²/2) e^(Bu) for every B ≥ 1 (C1's small-X bound). -/
 private lemma norm_gaussConv_signedV_le (u : ℝ) {B : ℝ} (hB : 1 ≤ B) :
     ‖gaussConv (fun v : ℝ => ((signedV (Real.exp v) : ℝ) : ℂ)) u‖ ≤
@@ -206,7 +200,6 @@ private lemma norm_gaussConv_signedV_le (u : ℝ) {B : ℝ} (hB : 1 ≤ B) :
   have h := (smoothV_majorant (Real.exp_pos u) hB).2
   rw [← Real.exp_mul, mul_comm u B] at h
   exact h.trans (le_of_eq (mul_comm _ _))
-
 /-- D22. For every complex s, u ↦ A(u) e^(−su) is integrable on (−∞, 0], where A is the
 convolution of g(v) = V(eᵛ): there |A(u)| ≤ e^(B²/2) e^(Bu) for every B ≥ 1. -/
 theorem integrableOn_negativeSample (s : ℂ) :
@@ -232,12 +225,10 @@ theorem integrableOn_negativeSample (s : ℂ) :
         have h1 : s.re ≤ |s.re| := le_abs_self _
         rw [hB]
         nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ |s.re| + 1 - s.re) (neg_nonneg.2 hu0)]
-
 /-- The integral of A(u) e^(−su) over (−∞, 0] for g(v) = V(eᵛ). -/
 def negativeSampleIntegral (s : ℂ) : ℂ :=
   ∫ u in Iic (0 : ℝ), gaussConv (fun v : ℝ => ((signedV (Real.exp v) : ℝ) : ℂ)) u *
     Complex.exp (-(s * u))
-
 /-- D22. The integral of A(u) e^(−su) over (−∞, 0] is an entire function of s. -/
 theorem differentiable_negativeSampleIntegral : Differentiable ℂ negativeSampleIntegral := by
   intro s₀
@@ -297,7 +288,6 @@ theorem differentiable_negativeSampleIntegral : Differentiable ℂ negativeSampl
       ((hasDerivAt_mul_const (u : ℂ)).fun_neg.cexp).const_mul
         (gaussConv (fun v : ℝ => ((signedV (Real.exp v) : ℝ) : ℂ)) u))
   exact key.2.differentiableAt
-
 /-- D22. Gaussian smoothing multiplies the Mellin transform by e^(s²/2): for Re s > 1,
 ∫_ℝ A(u) e^(−su) du = e^(s²/2) · (signed transform)(s), where A(u) = V*(eᵘ) is the convolution of
 g(v) = V(eᵛ) and the signed transform is W(s)ζ(s+1)/(sζ(s)) (B4, B9). -/
@@ -380,19 +370,16 @@ theorem integral_gaussConv_signedV_mul_exp {s : ℂ} (hs : 1 < s.re) :
         rw [integral_mul_const, hmgf]
         congr 2
         simp
-
 /-- The correction E(s) in (4.4) for g(v) = V(eᵛ): the telescoped contour continuation of
 Lemma 4.1 minus the integral of A(u) e^(−su) over (−∞, 0]. -/
 def sampledCorrection (a : ℝ) (s : ℂ) : ℂ :=
   quadratureContinuation a (fun v : ℝ => ((signedV (Real.exp v) : ℝ) : ℂ)) s -
     negativeSampleIntegral s
-
 /-- D22. For a > 0 the correction E(s) is holomorphic on Re s > 1 − 9π²/(2a³). -/
 theorem differentiableOn_sampledCorrection {a : ℝ} (ha : 0 < a) :
     DifferentiableOn ℂ (sampledCorrection a) {s : ℂ | 1 - 9 * Real.pi ^ 2 / (2 * a ^ 3) < s.re} :=
   (differentiableOn_quadratureContinuation ha measurable_signedV_exp.aestronglyMeasurable
     norm_signedV_exp_le).fun_sub differentiable_negativeSampleIntegral.differentiableOn
-
 /-- D22, equation (4.4). For a > 0 and Re s > 1, with uₙ = a n^(2/3), wₙ = (2a/3) n^(−1/3) and
 A(u) = V*(eᵘ): ∑_{n ≥ 1} wₙ A(uₙ) e^(−s uₙ) = e^(s²/2) · W(s)ζ(s+1)/(sζ(s)) + E(s). -/
 theorem sampled_transform_eq {a : ℝ} (ha : 0 < a) {s : ℂ} (hs : 1 < s.re) :
@@ -409,9 +396,7 @@ theorem sampled_transform_eq {a : ℝ} (ha : 0 < a) {s : ℂ} (hs : 1 < s.re) :
   have h3 := integral_gaussConv_signedV_mul_exp hs
   rw [sampledCorrection, negativeSampleIntegral]
   linear_combination h1 + h2 + h3
-
 /-! ## D23 · The positivity step -/
-
 /-- e^(−v) ≤ 6/v³ for v > 0. -/
 private lemma exp_neg_le_six_div' {v : ℝ} (hv : 0 < v) : Real.exp (-v) ≤ 6 / v ^ 3 := by
   have h := Real.pow_div_factorial_le_exp v hv.le 3
@@ -419,7 +404,6 @@ private lemma exp_neg_le_six_div' {v : ℝ} (hv : 0 < v) : Real.exp (-v) ≤ 6 /
   rw [h6] at h
   rw [Real.exp_neg, inv_eq_one_div, div_le_div_iff₀ (Real.exp_pos v) (pow_pos hv 3)]
   linarith
-
 /-- ∑_{n ≥ 0} exp(−μ (n + 1)^(2/3)) converges for μ > 0. -/
 private lemma summable_exp_neg_rpow {μ : ℝ} (hμ : 0 < μ) :
     Summable fun n : ℕ => Real.exp (-(μ * ((n + 1 : ℕ) : ℝ) ^ (2 / 3 : ℝ))) := by
@@ -433,7 +417,6 @@ private lemma summable_exp_neg_rpow {μ : ℝ} (hμ : 0 < μ) :
     norm_num
   refine (exp_neg_le_six_div' (mul_pos hμ hu)).trans (le_of_eq ?_)
   rw [mul_pow, hcube, div_mul_div_comm, mul_one]
-
 /-- (1 − 2^(1−s)) ζ(s+1)/s is analytic on Re s > 0. -/
 private lemma analyticAt_signedNum {s : ℂ} (hs : 0 < s.re) :
     AnalyticAt ℂ (fun z : ℂ => (1 - (2 : ℂ) ^ (1 - z)) * riemannZeta (z + 1) / z) s := by
@@ -445,12 +428,10 @@ private lemma analyticAt_signedNum {s : ℂ} (hs : 0 < s.re) :
     simp only [Complex.cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0)]
     fun_prop
   exact (hw.mul hz).div analyticAt_id hs0
-
 /-- The signed transform is the quotient of (1 − 2^(1−s)) ζ(s+1)/s by (s − 1)ζ(s). -/
 private lemma signedTransform_eq_div (s : ℂ) :
     signedTransform s = (1 - (2 : ℂ) ^ (1 - s)) * riemannZeta (s + 1) / s / regularZeta s :=
   rfl
-
 /-- (1 − 2^(1−ρ)) ζ(ρ+1)/ρ ≠ 0 for 0 < Re ρ < 1. -/
 private lemma signedNum_ne_zero {ρ : ℂ} (h0 : 0 < ρ.re) (h1 : ρ.re < 1) :
     (1 - (2 : ℂ) ^ (1 - ρ)) * riemannZeta (ρ + 1) / ρ ≠ 0 := by
@@ -465,16 +446,13 @@ private lemma signedNum_ne_zero {ρ : ℂ} (h0 : 0 < ρ.re) (h1 : ρ.re < 1) :
     have hgt : (1 : ℝ) < (2 : ℝ) ^ (1 - ρ.re) := Real.one_lt_rpow (by norm_num) (by linarith)
     linarith
   exact div_ne_zero (mul_ne_zero hw hz) hρ0
-
 /-- Every element of `zeroRealParts` is less than 1. -/
 private lemma lt_one_of_mem_zeroRealParts {x : ℝ} (hx : x ∈ zeroRealParts) : x < 1 := by
   obtain ⟨s, hz, -, -, rfl⟩ := hx
   exact lt_of_not_ge fun h => riemannZeta_ne_zero_of_one_le_re h hz
-
 /-- Θ ≤ 1. -/
 private lemma sSup_zeroRealParts_le_one : sSup zeroRealParts ≤ 1 :=
   csSup_le zeroRealParts_nonempty fun _ hx => (lt_one_of_mem_zeroRealParts hx).le
-
 /-- D23, the positivity step of Theorem 4.3. Let a > 0 with a³ ≤ 9π², 1/2 < θ and C real. If
 V*(Xₙ) ≤ C Xₙ^θ for every n ≥ 1, with Xₙ = e^(a n^(2/3)) (stated with n + 1 for n : ℕ), then every
 nontrivial zero of ζ has real part at most θ: Θ ≤ θ. -/
@@ -785,9 +763,7 @@ theorem sSup_zeroRealParts_le_of_sampled_bound {a θ C : ℝ} (ha : 0 < a)
     rw [hz, mul_zero]
   simp only [hreg, mul_zero] at h
   exact signedNum_ne_zero (by linarith) hρlt h.symm
-
 /-! ## D24 · Assembly of the exponent -/
-
 /-- From a bound for the negative part, the exponent is eventually at most m + ε. -/
 private lemma eventually_exponent_le {J X : ℕ → ℝ} (hX : ∀ n, 1 < X n)
     (hXtop : Tendsto X atTop atTop) {m C : ℝ} (hm : 0 ≤ m) (hC : 0 ≤ C)
@@ -808,7 +784,6 @@ private lemma eventually_exponent_le {J X : ℕ → ℝ} (hX : ∀ n, 1 < X n)
   unfold negativePartExponent
   rw [div_le_iff₀ hL]
   nlinarith
-
 /-- D24. C16 gives a subpower reconstruction: for K ≥ 0 and η > 0 there is C such that
 |J_K(X) + V*(X)/√X| ≤ C X^η for every X with log X ≥ 1. -/
 theorem abs_reconstruction_le_rpow {K η : ℝ} (hK : 0 ≤ K) (hη : 0 < η) :
@@ -918,7 +893,6 @@ theorem abs_reconstruction_le_rpow {K η : ℝ} (hK : 0 ≤ K) (hη : 0 < η) :
           40 * Real.exp (-(K * Real.log L)) / Real.sqrt L := h
     _ ≤ (4 * (4 / η + 2) * Real.exp c₀ + 4 * Real.exp (1 / 2) + 40) * X ^ η := by
         nlinarith
-
 /-- The cube bound a³ ≤ 9π² from a ≤ (9π²)^(1/3). -/
 private lemma cube_le_of_le_cbrt {a : ℝ} (ha : 0 < a) (h : a ≤ (9 * Real.pi ^ 2) ^ (1 / 3 : ℝ)) :
     a ^ 3 ≤ 9 * Real.pi ^ 2 := by
@@ -927,7 +901,6 @@ private lemma cube_le_of_le_cbrt {a : ℝ} (ha : 0 < a) (h : a ≤ (9 * Real.pi 
     rw [← Real.rpow_mul_natCast (by positivity)]
     norm_num
   rwa [e] at h3
-
 /-- D24. Theorem 4.3 for a general reconstruction. Let 0 < a ≤ (9π²)^(1/3), Xₙ = `sampleScale a n`
 (e^(a n^(2/3)) for n ≥ 1) and let J : ℕ → ℝ satisfy J(n) + V*(Xₙ)/√Xₙ = O_η(Xₙ^η) for every
 η > 0. Then the exponent log(1 + max(0, −J(n)))/log Xₙ is eventually bounded above and its limsup
@@ -1068,19 +1041,14 @@ theorem exact_exponent_of_subpower {a : ℝ} (ha : 0 < a)
       linarith
     have := sSup_zeroRealParts_le_of_sampled_bound ha ha3' hθ1 hbound
     linarith
-
 /-! ## D4 · Theorem 4.3 -/
-
 /-- The sampled reconstruction J_K(Xₙ) = J_{H_K, T_K}(Xₙ) of Theorem 4.3, with Xₙ =
 `sampleScale a n` and the cutoffs (3.4). -/
 def sampledJ (a K : ℝ) (n : ℕ) : ℝ :=
   quadJ (sampleScale a n) (cutoffH K (sampleScale a n)) (cutoffT K (sampleScale a n))
-
 /-- D4, Theorem 4.3 (exact sampled exponent), unconditionally. Let K ≥ 0, 0 < a ≤ (9π²)^(1/3) and
 Xₙ = e^(a n^(2/3)). Then log(1 + max(0, −J_K(Xₙ)))/(a n^(2/3)) is eventually bounded above and
-
   limsup_{n→∞} log(1 + max(0, −J_K(Xₙ))) / log Xₙ = Θ − 1/2,
-
 with Θ the supremum of the real parts of the nontrivial zeros of ζ. -/
 theorem theorem_4_3 {a K : ℝ} (ha : 0 < a) (ha3 : a ≤ (9 * Real.pi ^ 2) ^ (1 / 3 : ℝ))
     (hK : 0 ≤ K) :
@@ -1094,7 +1062,6 @@ theorem theorem_4_3 {a K : ℝ} (ha : 0 < a) (ha3 : a ≤ (9 * Real.pi ^ 2) ^ (1
     Real.tendsto_log_atTop.comp (tendsto_sampleScale ha)
   filter_upwards [hlog.eventually_ge_atTop 1] with n hn
   exact hC _ (lt_trans zero_lt_one (one_lt_sampleScale ha n)) hn
-
 /-- D4, Theorem 4.3, variant for a general reconstruction: for 0 < a ≤ (9π²)^(1/3) and any real
 J with J(n) + V*(Xₙ)/√Xₙ = O_η(Xₙ^η) for every η > 0, the same limsup identity holds, with
 eventual upper boundedness of the exponent. -/
@@ -1106,9 +1073,7 @@ theorem theorem_4_3_of_subpower {a : ℝ} (ha : 0 < a)
     IsBoundedUnder (· ≤ ·) atTop (negativePartExponent J (sampleScale a)) ∧
       limsup (negativePartExponent J (sampleScale a)) atTop = sSup zeroRealParts - 1 / 2 :=
   exact_exponent_of_subpower ha ha3 J hJ
-
 /-! ## D25 · Corollary 4.4 for the sampled values -/
-
 /-- D25, Corollary 4.4 (one-sided sampled criterion), unconditionally: for K ≥ 0 and
 0 < a ≤ (9π²)^(1/3), RH holds if and only if for every ε > 0 there is C ≥ 0 with
 J_K(Xₙ) ≥ −C Xₙ^ε for all n ≥ 1. -/
@@ -1118,7 +1083,6 @@ theorem corollary_4_4 {a K : ℝ} (ha : 0 < a) (ha3 : a ≤ (9 * Real.pi ^ 2) ^ 
       ∀ n ≥ 1, -(C * (sampleScale a n) ^ ε) ≤ sampledJ a K n :=
   rh_iff_sparse_of_exact_exponent (sampledJ a K) a ha (theorem_4_3 ha ha3 hK).1
     (theorem_4_3 ha ha3 hK).2
-
 /-- D25, Corollary 4.4, failure of RH: if RH fails, one fixed ε > 0 gives violations
 J_K(Xₙ) < −C Xₙ^ε arbitrarily far out, for every C. -/
 theorem corollary_4_4_violations {a K : ℝ} (ha : 0 < a)
@@ -1127,6 +1091,5 @@ theorem corollary_4_4_violations {a K : ℝ} (ha : 0 < a)
       sampledJ a K n < -(C * (sampleScale a n) ^ ε) :=
   frequent_violations_of_not_rh (sampledJ a K) a ha (theorem_4_3 ha ha3 hK).1
     (theorem_4_3 ha ha3 hK).2 hoff
-
 end
 end Farey

@@ -1,4 +1,6 @@
-import Farey.Discrepancy
+module
+
+public import Farey.Discrepancy
 import Farey.Nodes
 import Farey.Sampling
 import Farey.Subpower
@@ -48,3 +50,11 @@ import Farey.GrowthNearOne
 import Farey.WeightSums
 import Farey.Density
 import Farey.Applications
+
+@[expose] public section
+
+/-!
+# Farey discrepancy formalization
+
+Main entry point.
+-/

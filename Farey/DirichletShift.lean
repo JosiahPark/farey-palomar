@@ -1,16 +1,14 @@
 module
 
 public import Farey.DirichletLogDeriv
-import Farey.ResidueRect
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+public import Farey.ResidueRect
+public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 
 @[expose] public section
 
-public import Farey.DirichletLogDeriv
-import Farey.ResidueRect
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 /-!
 # E19–E21, E27 · Good heights, zero sum, the line Re s = 9/20 and the residues for E9
+
 Source: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero
 boundary*, arXiv:2612.25953v1 [math.NT], Section 6, proof of Theorem 6.1. The proof moves each
 contour integral of (6.7) from Re s = 2 to a line left of Re s = 1/2 along heights T_j that stay
@@ -21,11 +19,15 @@ zeros), E21 (the line Re s = 9/20), E22 (the shift for one character) and the as
 split further into E27 (the residues of the integrand), E28 (the rectangle identity), E29 (the
 horizontal sides) and the limit E22. E19–E22 and E27–E29 are planned for this file and
 proved here.
+
 ## Proved here (E19)
+
 Let χ be a Dirichlet character modulo N ≥ 1 and ℓ = log(|T| + 2).
+
 * `exists_good_height_of_grh`: under `DirichletGRH` (E12) there is B > 0, depending only on N,
   such that for every χ modulo N and every real T with |T| ≥ 4 some T′ ∈ [T, T + 1] has
   L(σ + iT′, χ) ≠ 0 and |L′/L(σ + iT′, χ)| ≤ Bℓ² for 9/20 ≤ σ ≤ 2.
+
 Proof. The zeros ρ with 0 < Re ρ < 1 and |Im ρ − T′| ≤ 1 lie in the windows of E18
 (`exists_zeros_window_of_grh`) at heights T and T + 1, whose union Z has K ≤ 3A₃ℓ points
 (log(|T + 1| + 2) ≤ 2ℓ). Each ordinate Im ρ is within distance less than 1/(2K + 2) of at most
@@ -34,8 +36,11 @@ j = round((Im ρ − T)(K + 1)); these K values of j miss some j, and T′ = T +
 distance at least δ = 1/(2K + 2) from every ordinate. E14 (`exists_logDeriv_bound_of_grh`) at
 height T′ (|T′| ≥ 3) with this δ gives |L′/L(σ + iT′, χ)| ≤ A log(|T′| + 2)/δ
 ≤ 2Aℓ · 2(3A₃ + 1)ℓ, using ℓ ≥ 1; so B = 4A(3A₃ + 1).
+
 ## Proved here (E20)
+
 Let m_ρ = `analyticOrderNatAt` (L(·, χ)) ρ be the multiplicity of a zero ρ.
+
 * `exists_zero_sum_bound_of_grh`: under `DirichletGRH`, for every χ modulo N ≥ 1 there is
   Z₀ ≥ 0 with ∑_{ρ ∈ S} m_ρ/|ρ(ρ − 1)| ≤ Z₀ for every finite set S of zeros of L(s, χ) with
   0 < Re ρ < 1. Z₀ depends on χ (through the finitely many zeros with |Im ρ| ≤ 3).
@@ -43,6 +48,7 @@ Let m_ρ = `analyticOrderNatAt` (L(·, χ)) ρ be the multiplicity of a zero ρ.
   zeros, i.e. the zero sum (6.8) converges absolutely.
 * `exists_zero_sum_cpow_bound_of_grh`: for every such finite S and every y > 0,
   |∑_{ρ ∈ S} m_ρ y^(ρ−1)/(ρ(ρ − 1))| ≤ Z₀ y^(−1/2), since |y^(ρ−1)| = y^(−1/2) on Re ρ = 1/2.
+
 Proof. The zeros with |Im ρ| ≤ 3 are zeros s ≠ 1 in the disc |s| ≤ 4, finitely many by E12
 (`finite_zeros_LFunction`); their part of the sum is at most the sum over that finite set. For
 |Im ρ| > 3 put k = round(Im ρ), so |k| ≥ 3 and |Im ρ − k| ≤ 1/2: ρ lies in the window of E18 at
@@ -50,8 +56,11 @@ height k, and |ρ(ρ − 1)| = |ρ||ρ − 1| ≥ (Im ρ)² ≥ k²/4. Splitting
 E18 (`exists_zero_count_window_of_grh`, ∑ m_ρ ≤ A log(|k| + 2)) gives at most
 4A ∑_{k ∈ ℤ} log(|k| + 2)/k², a convergent series since log(|k| + 2) ≤ 4|k|^(1/2)
 (`Real.log_le_rpow_div`) and ∑ |k|^(−3/2) converges (`Real.summable_abs_int_rpow`).
+
 ## Proved here (E21)
+
 Let χ be a Dirichlet character modulo N ≥ 1 and s = 9/20 + it (`contourPoint (9 / 20) t`).
+
 * `LFunction_ne_zero_line_of_grh`: under `DirichletGRH`, L(s, χ) ≠ 0 on the line.
 * `continuous_logDeriv_line_of_grh`: t ↦ L′/L(s, χ) is continuous on ℝ.
 * `exists_logDeriv_line_bound_of_grh`: there is A > 0, depending only on N, with
@@ -64,6 +73,7 @@ Let χ be a Dirichlet character modulo N ≥ 1 and s = 9/20 + it (`contourPoint 
 * `exists_line_integral_bound_of_grh`: there is V₀ ≥ 0, namely (2π)⁻¹ ∫ |L′/L(s, χ)/(s(s − 1))| dt,
   such that for every y > 0 that integrand is integrable and
   |(2π)⁻¹ ∫ −L′/L(s, χ) y^(s−1)/(s(s − 1)) dt| ≤ V₀ y^(−11/20).
+
 Proof. A zero on the line would have 0 < Re s < 1 and so Re s = 1/2 under GRH. L(·, χ) and its
 derivative are holomorphic at s ≠ 1 (E12), so L′/L is continuous on the line. For |t| ≥ 3 the
 local formula of E14 (`exists_local_formula_of_grh`, constant A₀) applies at σ = 9/20: every zero
@@ -72,10 +82,13 @@ so A = 21A₀. On |t| ≤ 3 continuity bounds L′/L on a compact segment, and l
 Since |s − 1| ≥ |s|, |s(s − 1)| ≥ (9/20)² + t², and log(|t| + 2) ≤ 4(1 + |t|)^(1/2) with
 (1 + |t|)² ≤ 10((9/20)² + t²) give the integrable majorant 40C(1 + |t|)^(−3/2)
 (`integrable_one_add_norm`). Finally |y^(s−1)| = y^(−11/20).
+
 ## Proved here (E27)
+
 Let χ be a Dirichlet character modulo N ≥ 1, y > 0 and
 g(s) = −L′/L(s, χ) y^(s−1)/(s(s − 1)) (`shiftIntegrand χ y`, the integrand of E8 and E21). Nothing
 in E27 assumes GRH.
+
 * `analyticAt_shiftIntegrand`, `differentiableAt_shiftIntegrand`: g is holomorphic at every
   s ≠ 0, 1 with L(s, χ) ≠ 0.
 * `shiftIntegrand_eq_residue_add`: at every ρ ≠ 0, 1, with m the order of L(s, χ) at ρ
@@ -86,8 +99,10 @@ in E27 assumes GRH.
 * `shiftIntegrand_eq_residue_add_one`: for the principal character χ₀,
   g(s) = r/(s − 1) + 1/(s − 1)² + G(s) near 1 with r = log y − 1 − L₁′/L₁(1), where
   L₁(s) = (s − 1)L(s, χ₀) is Mathlib's `DirichletCharacter.LFunctionTrivChar₁`.
+
 These are the hypotheses of E15 (`rectIntegral_eq_residues`) at the poles of g, in its form
 f(s) = r/(s − ρ) + r′/(s − ρ)² + G(s).
+
 Proof. Write v(s) = v(ρ) + (s − ρ) dslope v ρ s; dslope v ρ is analytic at ρ when v is
 (`HasFPowerSeriesAt.has_fpower_series_dslope_fslope`). At a zero, −L′/L(s, χ) = −m/(s − ρ) + h(s)
 with h holomorphic at ρ (E12, `neg_logDeriv_LFunction_eq_residue_add`) and the kernel
@@ -97,17 +112,21 @@ w = −(L′/L) u is holomorphic at 1 (L(1, χ) ≠ 0) and w(1) = r. For χ₀, 
 −L′/L(s, χ₀) = 1/(s − 1) + h(s) with h = −L₁′/L₁ holomorphic at 1 (E12), u(1) = 1 and
 u′(1) = log y − 1, so u(s) = 1 + (s − 1)(log y − 1) + (s − 1)² dslope (dslope u 1) 1 s and
 g(s) = u(s)/(s − 1)² + h(s)u(s)/(s − 1).
+
 ## Proved here (E28)
+
 Assume `DirichletGRH`, let χ be a Dirichlet character modulo N ≥ 1, y > 0 and g as in E27, and let
 T₁ < 0 < T₂ be heights with L(σ + iT_j, χ) ≠ 0 for 9/20 ≤ σ ≤ 2 (as at the good heights of E19).
 Let R = `shiftResidueOne χ y` be the residue of g at 1 (E27): log y − 1 − L₁′/L₁(1) for the
 principal character and −L′/L(1, χ) otherwise.
+
 * `rectIntegral_shiftIntegrand_of_grh`: the zeros ρ of L(s, χ) with 0 < Re ρ < 1 and
   T₁ < Im ρ < T₂ form a finite set S, all on Re ρ = 1/2, and the boundary integral of g over the
   rectangle [9/20, 2] × [T₁, T₂] (`rectIntegral`) equals 2πi (R − ∑_{ρ∈S} m_ρ y^(ρ−1)/(ρ(ρ − 1))).
 * `shiftIntegrand_vertical_sub_of_grh`: equivalently, (2π)⁻¹ ∫_{T₁}^{T₂} g(2 + it) dt −
   (2π)⁻¹ ∫_{T₁}^{T₂} g(9/20 + it) dt = R − ∑_{ρ∈S} m_ρ y^(ρ−1)/(ρ(ρ − 1)) +
   (2πi)⁻¹ (∫_{9/20}^{2} g(x + iT₂) dx − ∫_{9/20}^{2} g(x + iT₁) dx).
+
 Proof. S is finite by E12 (`finite_zeros_LFunction`, the zeros lie in the compact rectangle
 [0, 1] × [T₁, T₂]) and lies on Re ρ = 1/2 by GRH, so inside the open rectangle. In the closed
 rectangle g is complex differentiable off S ∪ {1} (E27; s ≠ 0 since Re s ≥ 9/20): a zero s there
@@ -115,7 +134,9 @@ has 0 < Re s < 1 (no zeros on Re s ≥ 1), hence Re s = 1/2, and Im s ≠ T₁, 
 s ∈ S. E15 (`rectIntegral_eq_residues`) with the poles of E27 (`shiftIntegrand_eq_residue_add` at
 ρ ∈ S; at 1 a simple pole for χ ≠ 1 and a double pole with 1/(s − 1)² for χ₀) gives the identity;
 dividing by 2πi gives the second form.
+
 ## Proved here (E29)
+
 * `norm_shiftIntegrand_le_of_logDeriv_le`: for y ≥ 1, σ ≤ 2 and T′ ≠ 0, if
   |L′/L(σ + iT′, χ)| ≤ K then |g(σ + iT′)| ≤ K y/T′², since |y^(s−1)| = y^(σ−1) ≤ y and
   |s(s − 1)| ≥ |s||s − 1| ≥ T′².
@@ -128,27 +149,34 @@ dividing by 2πi gives the second form.
 * `tendsto_log_sq_div_sq`: log²(|T| + 2)/T² → 0 as |T| → ∞ (along `cocompact ℝ`), since
   log(|T| + 2) ≤ 4|T|^(1/2) for |T| ≥ 1; so the horizontal integrals tend to zero along good
   heights.
+
 ## Proved here (E22)
+
 * `exists_shift_bound_of_grh`: under `DirichletGRH`, for every character χ modulo N ≥ 1 there is
   C ≥ 0 with |(2π)⁻¹ ∫ g(2 + it) dt − R(y)| ≤ C y^(−1/2) for every y ≥ 1, where g is the
   integrand of E8 and R(y) = `shiftResidueOne χ y` (E28).
 * `exists_shift_log_bound_of_grh`: equivalently there are c_χ and C with
   |(2π)⁻¹ ∫ g(2 + it) dt − κ log y − c_χ| ≤ C y^(−1/2) for y ≥ 1, κ = 1 for the principal
   character and 0 otherwise (c_χ = R(1)).
+
 Proof. At good heights T₁(k) ∈ [−k − 4, −k − 3] and T₂(k) ∈ [k + 4, k + 5] (E19, E29), E28 gives
 (2π)⁻¹ ∫_{T₁}^{T₂} g(2 + it) dt − (2π)⁻¹ ∫_{T₁}^{T₂} g(9/20 + it) dt = R − Σ_k + H_k with Σ_k the
 sum over the zeros between the heights and H_k the horizontal sides. As k → ∞ the vertical
 integrals converge (E8, E21; `intervalIntegral_tendsto_integral`) and H_k → 0 (E29), so Σ_k
 converges, to a limit of norm at most Z₀ y^(−1/2) because every |Σ_k| is (E20). With
 |(2π)⁻¹ ∫ g(9/20 + it) dt| ≤ V₀ y^(−11/20) ≤ V₀ y^(−1/2) (E21), C = Z₀ + V₀.
+
 ## Not proved here
+
 E9 (the assembly over the characters of E8) and Theorem 6.1 remain open. Only the statements with `DirichletGRH` as a hypothesis are
 conditional. The paper shifts to Re s = 1/4 (or any a < 1/2);
 the line Re s = 9/20 is used here because the local formula of E14 is proved for 9/20 ≤ σ ≤ 2.
 -/
+
 namespace Farey
 noncomputable section
 open Complex Set
+
 /-- For |T| ≥ 4 and u ∈ [T, T + 1], |u| ≥ 3. -/
 private lemma three_le_abs_of_mem_Icc {T u : ℝ} (hT : 4 ≤ |T|) (hu : u ∈ Icc T (T + 1)) :
     3 ≤ |u| := by
@@ -158,6 +186,7 @@ private lemma three_le_abs_of_mem_Icc {T u : ℝ} (hT : 4 ≤ |T|) (hu : u ∈ I
     linarith [le_abs_self u]
   · rw [h] at hT
     linarith [neg_le_abs u]
+
 /-- For u ∈ [T, T + 1], log(|u| + 2) ≤ 2 log(|T| + 2). -/
 private lemma log_abs_add_two_le {T u : ℝ} (hu : u ∈ Icc T (T + 1)) :
     Real.log (|u| + 2) ≤ 2 * Real.log (|T| + 2) := by
@@ -169,10 +198,12 @@ private lemma log_abs_add_two_le {T u : ℝ} (hu : u ∈ Icc T (T + 1)) :
   have hle : |u| + 2 ≤ (|T| + 2) ^ 2 := by nlinarith
   calc Real.log (|u| + 2) ≤ Real.log ((|T| + 2) ^ 2) := Real.log_le_log hpos hle
     _ = 2 * Real.log (|T| + 2) := by rw [Real.log_pow, Nat.cast_ofNat]
+
 /-- 1 ≤ log(|T| + 2) for |T| ≥ 1, since e < 3. -/
 private lemma one_le_log_abs_add_two {T : ℝ} (hT : 1 ≤ |T|) : 1 ≤ Real.log (|T| + 2) := by
   rw [Real.le_log_iff_exp_le (by positivity)]
   linarith [Real.exp_one_lt_three]
+
 /-- Pigeonhole. For a finite set Z and h : ℂ → ℝ, one of the #Z + 2 points T + j/(#Z + 1),
 0 ≤ j ≤ #Z + 1, of [T, T + 1] has distance at least 1/(2(#Z + 1)) from every h(ρ), ρ ∈ Z:
 a value h(ρ) closer than that to T + j/(#Z + 1) forces j = round((h(ρ) − T)(#Z + 1)), and these
@@ -221,6 +252,7 @@ private lemma exists_far_point (Z : Finset ℂ) (h : ℂ → ℝ) (T : ℝ) :
     rw [round_eq_iff, Set.mem_Ico]
     push_cast
     constructor <;> linarith
+
 /-- E19. Good heights under Dirichlet GRH. There is B > 0, depending only on N, such that for
 every character χ modulo N and every real T with |T| ≥ 4 some T′ ∈ [T, T + 1] has
 L(σ + iT′, χ) ≠ 0 and |L′/L(σ + iT′, χ)| ≤ B log²(|T| + 2) for 9/20 ≤ σ ≤ 2: T′ keeps distance
@@ -280,7 +312,9 @@ theorem exists_good_height_of_grh (hGRH : DirichletGRH) (N : ℕ) [NeZero N] :
       ≤ A * (2 * Real.log (|T| + 2)) * (2 * ((3 * A₃ + 1) * Real.log (|T| + 2))) :=
         mul_le_mul h1 h2 (by positivity) (mul_nonneg hA.le (by linarith))
     _ = 4 * A * (3 * A₃ + 1) * Real.log (|T| + 2) ^ 2 := by ring
+
 /-! ## E20 · The sum over zeros -/
+
 /-- log(x + 2) ≤ 4 x^(1/2) for x ≥ 1: log(x + 2) ≤ log 3 + log x, log 3 ≤ 2, and
 log x ≤ 2 x^(1/2) (`Real.log_le_rpow_div`). -/
 private lemma log_add_two_le_rpow {x : ℝ} (hx : 1 ≤ x) :
@@ -295,9 +329,11 @@ private lemma log_add_two_le_rpow {x : ℝ} (hx : 1 ≤ x) :
   have h5 : 1 ≤ x ^ (1 / 2 : ℝ) := Real.one_le_rpow hx (by norm_num)
   have h6 : x ^ (1 / 2 : ℝ) / (1 / 2) = 2 * x ^ (1 / 2 : ℝ) := by ring
   linarith
+
 /-- The weights log(|k| + 2)/k², k ∈ ℤ, are nonnegative. -/
 private lemma log_div_sq_nonneg (k : ℤ) : 0 ≤ Real.log (|(k : ℝ)| + 2) / (k : ℝ) ^ 2 :=
   div_nonneg (Real.log_nonneg (by linarith [abs_nonneg (k : ℝ)])) (sq_nonneg _)
+
 /-- The weights log(|k| + 2)/k² are summable over ℤ (the term k = 0 is 0): for k ≠ 0 they are at
 most 4|k|^(−3/2). -/
 private lemma summable_log_div_sq :
@@ -318,6 +354,7 @@ private lemma summable_log_div_sq :
     rw [← sq_abs (k : ℝ), hpow, ← mul_div_assoc]
     gcongr
     exact log_add_two_le_rpow hx
+
 /-- If |γ| > 3, the nearest integer k = round γ has |k| ≥ 3. -/
 private lemma three_le_abs_round {γ : ℝ} (h : 3 < |γ|) : (3 : ℝ) ≤ |((round γ : ℤ) : ℝ)| := by
   obtain ⟨h1, h2⟩ := abs_le.mp (abs_sub_round γ)
@@ -334,6 +371,7 @@ private lemma three_le_abs_round {γ : ℝ} (h : 3 < |γ|) : (3 : ℝ) ≤ |((ro
       have h3 : round γ ≤ (-3 : ℤ) := by omega
       exact_mod_cast h3
     linarith [neg_le_abs ((round γ : ℤ) : ℝ)]
+
 /-- The zeros above height 3. Suppose every finite set of zeros ρ with 0 < Re ρ < 1 and
 |Im ρ − t| ≤ 1, |t| ≥ 3, carries at most A log(|t| + 2) zeros counted with multiplicity (E18).
 Then a finite set T of zeros with 0 < Re ρ < 1 and |Im ρ| > 3 has
@@ -422,6 +460,7 @@ private lemma sum_high_zeros_le {N : ℕ} [NeZero N] (χ : DirichletCharacter �
         mul_le_mul_of_nonneg_left
           (Summable.sum_le_tsum _ (fun k _ => log_div_sq_nonneg k) summable_log_div_sq)
           (by linarith)
+
 /-- E20. The sum over zeros under Dirichlet GRH. For every character χ modulo N ≥ 1 there is
 Z₀ ≥ 0 such that ∑_{ρ ∈ S} m_ρ/|ρ(ρ − 1)| ≤ Z₀, m_ρ = `analyticOrderNatAt`, for every finite set
 S of zeros ρ of L(s, χ) with 0 < Re ρ < 1. The zeros with |Im ρ| ≤ 3 form a finite set (E12); a
@@ -466,6 +505,7 @@ theorem exists_zero_sum_bound_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
   · obtain ⟨hρS, hlt⟩ := Finset.mem_filter.mp hρ
     obtain ⟨h0, h1, hz⟩ := hS ρ hρS
     exact ⟨h0, h1, not_le.mp hlt, hz⟩
+
 /-- E20. Under Dirichlet GRH the zero sum (6.8) converges absolutely: for every character χ
 modulo N ≥ 1, ρ ↦ m_ρ/|ρ(ρ − 1)| is summable over the zeros ρ of L(s, χ) with 0 < Re ρ < 1,
 since its finite partial sums are bounded (`exists_zero_sum_bound_of_grh`). -/
@@ -482,6 +522,7 @@ theorem summable_zero_sum_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
     exact x.2
   rw [Finset.sum_map] at h
   exact h
+
 /-- E20. Under Dirichlet GRH, for every character χ modulo N ≥ 1 there is Z₀ ≥ 0 such that for
 every finite set S of zeros ρ of L(s, χ) with 0 < Re ρ < 1 and every y > 0,
 |∑_{ρ ∈ S} m_ρ y^(ρ−1)/(ρ(ρ − 1))| ≤ Z₀ y^(−1/2): each such zero has Re ρ = 1/2, so
@@ -514,20 +555,26 @@ theorem exists_zero_sum_cpow_bound_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZer
         rw [Finset.sum_congr rfl hterm, Finset.sum_mul]
     _ ≤ Z₀ * y ^ (-(1 / 2 : ℝ)) :=
         mul_le_mul_of_nonneg_right (hb S hS) (Real.rpow_nonneg hy.le _)
+
 /-! ## E21 · The line Re s = 9/20 -/
+
 open MeasureTheory
+
 /-- The real part of c + it. -/
 private lemma line_re' (c t : ℝ) : (contourPoint c t).re = c := by
   simp [contourPoint]
+
 /-- The real part of 9/20 + it. -/
 private lemma line_re (t : ℝ) : (contourPoint (9 / 20) t).re = 9 / 20 :=
   line_re' _ _
+
 /-- 9/20 + it ≠ 1. -/
 private lemma line_ne_one (t : ℝ) : contourPoint (9 / 20) t ≠ 1 := by
   intro h
   have h' := congrArg Complex.re h
   rw [line_re, Complex.one_re] at h'
   norm_num at h'
+
 /-- s(s − 1) ≠ 0 for s = 9/20 + it. -/
 private lemma line_denom_ne_zero (t : ℝ) :
     contourPoint (9 / 20) t * (contourPoint (9 / 20) t - 1) ≠ 0 := by
@@ -538,10 +585,12 @@ private lemma line_denom_ne_zero (t : ℝ) :
   · have h' := congrArg Complex.re h
     rw [Complex.sub_re, line_re, Complex.one_re, Complex.zero_re] at h'
     norm_num at h'
+
 /-- t ↦ 9/20 + it is continuous. -/
 private lemma continuous_line : Continuous (fun t : ℝ => contourPoint (9 / 20) t) := by
   unfold contourPoint
   fun_prop
+
 /-- |s(s − 1)| ≥ |s|² = (9/20)² + t² for s = 9/20 + it, since |s − 1| ≥ |s| when Re s ≤ 1/2. -/
 private lemma line_norm_mul_ge (t : ℝ) :
     (9 / 20 : ℝ) ^ 2 + t ^ 2 ≤ ‖contourPoint (9 / 20) t * (contourPoint (9 / 20) t - 1)‖ := by
@@ -559,6 +608,7 @@ private lemma line_norm_mul_ge (t : ℝ) :
       nlinarith)
   rw [norm_mul, ← h1, sq]
   exact mul_le_mul_of_nonneg_left hle (norm_nonneg _)
+
 /-- log(|t| + 2)/((9/20)² + t²) ≤ 40 (1 + |t|)^(−3/2) for every real t: log(|t| + 2) ≤
 4 (1 + |t|)^(1/2) and (1 + |t|)² ≤ 10 ((9/20)² + t²). -/
 private lemma log_div_line_le (t : ℝ) :
@@ -584,6 +634,7 @@ private lemma log_div_line_le (t : ℝ) :
     _ ≤ 4 * (1 + |t|) ^ (1 / 2 : ℝ) / (1 + |t|) ^ 2 * (10 * ((9 / 20 : ℝ) ^ 2 + t ^ 2)) :=
         mul_le_mul_of_nonneg_left hden hr
     _ = 40 * ((1 + |t|) ^ (1 / 2 : ℝ) / (1 + |t|) ^ 2) * ((9 / 20 : ℝ) ^ 2 + t ^ 2) := by ring
+
 /-- E21. Under Dirichlet GRH, L(s, χ) ≠ 0 on the line Re s = 9/20, for every character χ modulo
 N ≥ 1: a zero s there has 0 < Re s < 1, so Re s = 1/2, which is false. -/
 theorem LFunction_ne_zero_line_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
@@ -593,6 +644,7 @@ theorem LFunction_ne_zero_line_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
   have h1 := hGRH N χ _ (by rw [line_re]; norm_num) (by rw [line_re]; norm_num) h
   rw [line_re] at h1
   norm_num at h1
+
 /-- E21. Under Dirichlet GRH, t ↦ L′/L(9/20 + it, χ) is continuous on ℝ for every character χ
 modulo N ≥ 1: L(·, χ) is holomorphic at s ≠ 1 (E12), hence so is its derivative, and L does not
 vanish on the line. -/
@@ -607,6 +659,7 @@ theorem continuous_logDeriv_line_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero 
       DirichletCharacter.LFunction χ s) (contourPoint (9 / 20) t) :=
     hA.deriv.continuousAt.div₀ hA.continuousAt (LFunction_ne_zero_line_of_grh hGRH χ t)
   exact hc.comp continuous_line.continuousAt
+
 /-- E21. Under Dirichlet GRH there is A > 0, depending only on N, such that for every character
 χ modulo N and every |t| ≥ 3, |L′/L(9/20 + it, χ)| ≤ A log(|t| + 2). In the local formula of E14
 (`exists_local_formula_of_grh`, constant A₀) every zero ρ of the window has Re ρ = 1/2, so
@@ -655,6 +708,7 @@ theorem exists_logDeriv_line_bound_of_grh (hGRH : DirichletGRH) (N : ℕ) [NeZer
     (∑ ρ ∈ Z, (analyticOrderNatAt (DirichletCharacter.LFunction χ) ρ : ℂ) /
       (contourPoint (9 / 20) t - ρ))
   linarith
+
 /-- E21. Under Dirichlet GRH, for every character χ modulo N ≥ 1 there is C ≥ 0 with
 |L′/L(9/20 + it, χ)| ≤ C log(|t| + 2) for every real t: for |t| ≥ 3 by
 `exists_logDeriv_line_bound_of_grh`, and on the compact segment |t| ≤ 3 by continuity
@@ -687,6 +741,7 @@ theorem exists_logDeriv_line_le_log_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZe
       mul_le_mul (le_max_right _ _) hℓ2 hlog2.le (hK.trans (le_max_right _ _))
     rw [div_mul_cancel₀ _ hlog2.ne'] at h2
     exact h1.trans h2
+
 /-- E21. Under Dirichlet GRH, for every character χ modulo N ≥ 1, t ↦ L′/L(s, χ)/(s(s − 1)) with
 s = 9/20 + it is integrable on ℝ: it is continuous, and by `exists_logDeriv_line_le_log_of_grh`
 and |s(s − 1)| ≥ |s|² = (9/20)² + t² its norm is at most 40C(1 + |t|)^(−3/2), which is
@@ -725,6 +780,7 @@ theorem integrable_logDeriv_line_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero 
       _ = 40 * C * (1 + |t|) ^ (-(3 / 2 : ℝ)) := by ring
   exact (hint.const_mul (40 * C)).mono' hcont.aestronglyMeasurable
     (Filter.Eventually.of_forall hnorm)
+
 /-- On s = 9/20 + it, |−L′/L(s, χ) y^(s−1)/(s(s − 1))| = |L′/L(s, χ)/(s(s − 1))| y^(−11/20) for
 y > 0. -/
 private lemma line_integrand_norm_eq {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {y : ℝ}
@@ -742,6 +798,7 @@ private lemma line_integrand_norm_eq {N : ℕ} [NeZero N] (χ : DirichletCharact
   simp only [norm_mul, norm_neg, norm_div]
   rw [Complex.norm_cpow_eq_rpow_re_of_pos hy, hre]
   ring
+
 /-- E21. Under Dirichlet GRH, for every character χ modulo N ≥ 1 and every y > 0 the integrand
 −L′/L(s, χ) y^(s−1)/(s(s − 1)) of the contour integrals of E8 is integrable on the line
 s = 9/20 + it: its norm is y^(−11/20) times that of `integrable_logDeriv_line_of_grh`. -/
@@ -772,6 +829,7 @@ theorem integrable_logDeriv_line_integrand_of_grh (hGRH : DirichletGRH) {N : ℕ
     fun t => (line_integrand_norm_eq χ hy t).le
   exact ((integrable_logDeriv_line_of_grh hGRH χ).norm.mul_const _).mono'
     hcont.aestronglyMeasurable (Filter.Eventually.of_forall hnorm)
+
 /-- E21. Under Dirichlet GRH, for every character χ modulo N ≥ 1 there is V₀ ≥ 0, namely (2π)⁻¹
 times the integral of |L′/L(s, χ)/(s(s − 1))| over the line s = 9/20 + it, such that for every
 y > 0 the integrand −L′/L(s, χ) y^(s−1)/(s(s − 1)) is integrable on the line and the vertical
@@ -808,8 +866,11 @@ theorem exists_line_integral_bound_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZer
   refine mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans (le_of_eq ?_)) hπ0
   rw [hI₀, ← integral_mul_const]
   exact integral_congr_ae (ae_of_all _ fun t => line_integrand_norm_eq χ hy t)
+
 /-! ## E27 · Residues of the integrand -/
+
 open Filter Topology
+
 /-- E27. The integrand of the contour integrals of E8 for one character χ:
 g(s) = −L′/L(s, χ) y^(s−1)/(s(s − 1)). On s = c + it it is the integrand of
 `integrable_logDeriv_contour_integrand` (c = 2) and of `exists_line_integral_bound_of_grh`
@@ -817,6 +878,7 @@ g(s) = −L′/L(s, χ) y^(s−1)/(s(s − 1)). On s = c + it it is the integran
 def shiftIntegrand {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) (y : ℝ) (s : ℂ) : ℂ :=
   -(deriv (DirichletCharacter.LFunction χ) s / DirichletCharacter.LFunction χ s) *
     ((y : ℂ) ^ (s - 1) / (s * (s - 1)))
+
 /-- w(s) = w(ρ) + (s − ρ) dslope w ρ s. -/
 private lemma eq_add_mul_dslope (w : ℂ → ℂ) (ρ s : ℂ) :
     w s = w ρ + (s - ρ) * dslope w ρ s := by
@@ -824,19 +886,23 @@ private lemma eq_add_mul_dslope (w : ℂ → ℂ) (ρ s : ℂ) :
   rw [smul_eq_mul] at h
   rw [h]
   ring
+
 /-- dslope w ρ is analytic at ρ when w is. -/
 private lemma analyticAt_dslope_self {w : ℂ → ℂ} {ρ : ℂ} (hw : AnalyticAt ℂ w ρ) :
     AnalyticAt ℂ (dslope w ρ) ρ := by
   obtain ⟨p, hp⟩ := hw
   exact hp.has_fpower_series_dslope_fslope.analyticAt
+
 /-- s ↦ y^(s−1) is analytic for y > 0. -/
 private lemma analyticAt_cpow_sub_one {y : ℝ} (hy : 0 < y) (s : ℂ) :
     AnalyticAt ℂ (fun z : ℂ => (y : ℂ) ^ (z - 1)) s :=
   analyticAt_const.cpow (by fun_prop) (Complex.ofReal_mem_slitPlane.mpr hy)
+
 /-- The kernel y^(s−1)/(s(s − 1)) is analytic at every s ≠ 0, 1 for y > 0. -/
 private lemma analyticAt_shiftKernel {y : ℝ} (hy : 0 < y) {s : ℂ} (hs0 : s ≠ 0)
     (hs1 : s ≠ 1) : AnalyticAt ℂ (fun z : ℂ => (y : ℂ) ^ (z - 1) / (z * (z - 1))) s :=
   (analyticAt_cpow_sub_one hy s).fun_div (by fun_prop) (mul_ne_zero hs0 (sub_ne_zero.mpr hs1))
+
 /-- A simple pole times a holomorphic function: if F(s) = r/(s − ρ) + h(s) for s ≠ ρ near ρ with h
 analytic at ρ, and v is analytic at ρ, then F(s)v(s) = r v(ρ)/(s − ρ) + g(s) near ρ, with
 g = r · dslope v ρ + h v complex differentiable at ρ. -/
@@ -856,6 +922,7 @@ private lemma simple_pole_mul {F h v : ℂ → ℂ} {ρ r : ℂ} (hh : AnalyticA
       = r / (s - ρ) * (v ρ + (s - ρ) * dslope v ρ s) + h s * v s := by rw [← hw]; ring
     _ = r * v ρ / (s - ρ) + (r * ((s - ρ) / (s - ρ)) * dslope v ρ s + h s * v s) := by ring
     _ = r * v ρ / (s - ρ) + (r * dslope v ρ s + h s * v s) := by rw [div_self hsρ', mul_one]
+
 /-- E27. For a Dirichlet character χ modulo N ≥ 1 and y > 0, g(s) = −L′/L(s, χ) y^(s−1)/(s(s − 1))
 is holomorphic at every s ≠ 0, 1 with L(s, χ) ≠ 0. -/
 theorem analyticAt_shiftIntegrand {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {y : ℝ}
@@ -863,11 +930,13 @@ theorem analyticAt_shiftIntegrand {N : ℕ} [NeZero N] (χ : DirichletCharacter 
     (hL : DirichletCharacter.LFunction χ s ≠ 0) : AnalyticAt ℂ (shiftIntegrand χ y) s := by
   have hA := analyticAt_LFunction χ (Or.inr hs1)
   exact (hA.deriv.fun_div hA hL).fun_neg.fun_mul (analyticAt_shiftKernel hy hs0 hs1)
+
 /-- E27. g is complex differentiable at every s ≠ 0, 1 with L(s, χ) ≠ 0. -/
 theorem differentiableAt_shiftIntegrand {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
     {y : ℝ} (hy : 0 < y) {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1)
     (hL : DirichletCharacter.LFunction χ s ≠ 0) : DifferentiableAt ℂ (shiftIntegrand χ y) s :=
   (analyticAt_shiftIntegrand χ hy hs0 hs1 hL).differentiableAt
+
 /-- E27. The poles at ρ ≠ 0, 1 (the zeros of L(s, χ)): for a Dirichlet character χ modulo N ≥ 1
 and y > 0, with m the order of L(s, χ) at ρ, g(s) − r/(s − ρ) with
 r = −m y^(ρ−1)/(ρ(ρ − 1)) agrees for s ≠ ρ near ρ with a function complex differentiable at ρ:
@@ -884,6 +953,7 @@ theorem shiftIntegrand_eq_residue_add {N : ℕ} [NeZero N] (χ : DirichletCharac
   filter_upwards [hgev] with s hs
   rw [shiftIntegrand, hs]
   ring
+
 /-- E27. The simple pole at s = 1 for a nonprincipal character χ modulo N ≥ 1: for y > 0,
 g(s) − r/(s − 1) with r = −L′/L(1, χ) agrees for s ≠ 1 near 1 with a function complex
 differentiable at 1. Here g(s) = w(s)/(s − 1) with w(s) = −L′/L(s, χ) y^(s−1)/s holomorphic at 1
@@ -916,6 +986,7 @@ theorem shiftIntegrand_eq_residue_add_one_of_ne_one {N : ℕ} [NeZero N]
   calc w s / (s - 1) = (w 1 + (s - 1) * dslope w 1 s) / (s - 1) := by rw [← he]
     _ = w 1 / (s - 1) + (s - 1) / (s - 1) * dslope w 1 s := by ring
     _ = w 1 / (s - 1) + dslope w 1 s := by rw [div_self hs1', one_mul]
+
 /-- E27. The double pole at s = 1 for the principal character χ₀ modulo N ≥ 1: for y > 0,
 g(s) − r/(s − 1) − 1/(s − 1)² with r = log y − 1 − L₁′/L₁(1), L₁(s) = (s − 1)L(s, χ₀) (Mathlib's
 `DirichletCharacter.LFunctionTrivChar₁`), agrees for s ≠ 1 near 1 with a function complex
@@ -998,8 +1069,12 @@ theorem shiftIntegrand_eq_residue_add_one (N : ℕ) [NeZero N] {y : ℝ} (hy : 0
   generalize s - 1 = a at ha ⊢
   field_simp
   ring
+
+
 /-! ## E28 · The rectangle identity -/
+
 open scoped Interval
+
 open scoped Classical in
 /-- E28. The residue of g = `shiftIntegrand χ y` at s = 1 (E27): log y − 1 − L₁′/L₁(1) for the
 principal character, with L₁(s) = (s − 1)L(s, χ₀) (`DirichletCharacter.LFunctionTrivChar₁`), and
@@ -1008,10 +1083,12 @@ def shiftResidueOne {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) (y : �
   if χ = 1 then (Real.log y : ℂ) - 1 - deriv (DirichletCharacter.LFunctionTrivChar₁ N) 1 /
       DirichletCharacter.LFunctionTrivChar₁ N 1
   else -(deriv (DirichletCharacter.LFunction χ) 1 / DirichletCharacter.LFunction χ 1)
+
 open scoped Classical in
 /-- The coefficient of 1/(s − 1)² in g at s = 1: 1 for the principal character, 0 otherwise. -/
 private def shiftDoublePoleOne {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) : ℂ :=
   if χ = 1 then 1 else 0
+
 /-- The pole of g at s = 1 in the form of E15, from E27. -/
 private lemma shiftIntegrand_pole_one {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {y : ℝ}
     (hy : 0 < y) :
@@ -1027,6 +1104,7 @@ private lemma shiftIntegrand_pole_one {N : ℕ} [NeZero N] (χ : DirichletCharac
     refine ⟨g, hg, hev.mono fun s hs => ?_⟩
     rw [hs, shiftResidueOne, shiftDoublePoleOne, ite_eq_right hχ, ite_eq_right hχ, zero_div,
       add_zero]
+
 /-- E28. The rectangle identity at finite height. Assume `DirichletGRH`, let χ be a Dirichlet
 character modulo N ≥ 1, y > 0, and let T₁ < 0 < T₂ be heights with L(σ + iT_j, χ) ≠ 0 for
 9/20 ≤ σ ≤ 2 (as at the good heights of E19). Let S be the finite set (E12) of zeros ρ of
@@ -1143,6 +1221,7 @@ theorem rectIntegral_shiftIntegrand_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZe
   refine Finset.sum_congr rfl fun ρ hρ => ?_
   have hρ1 : ρ ≠ 1 := fun h => h1S (h ▸ hρ)
   rw [ite_eq_right hρ1]
+
 /-- E28 in the form of the paper: with S and R as in `rectIntegral_shiftIntegrand_of_grh`,
 (2π)⁻¹ ∫_{T₁}^{T₂} g(2 + it) dt − (2π)⁻¹ ∫_{T₁}^{T₂} g(9/20 + it) dt
 = R − ∑_{ρ∈S} m_ρ y^(ρ−1)/(ρ(ρ − 1)) + (2πi)⁻¹ (∫_{9/20}^{2} g(x + iT₂) dx − ∫_{9/20}^{2} g(x + iT₁) dx). -/
@@ -1171,7 +1250,9 @@ theorem shiftIntegrand_vertical_sub_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZe
   have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have hI : I ≠ 0 := Complex.I_ne_zero
   linear_combination (norm := (field_simp; ring_nf)) (2 * (Real.pi : ℂ) * I)⁻¹ * h
+
 /-! ## E29 · The horizontal sides -/
+
 /-- (Im s)² ≤ |s(s − 1)|. -/
 private lemma sq_im_le_norm_mul_sub_one (s : ℂ) : s.im ^ 2 ≤ ‖s * (s - 1)‖ := by
   have h1 := Complex.abs_im_le_norm s
@@ -1179,6 +1260,7 @@ private lemma sq_im_le_norm_mul_sub_one (s : ℂ) : s.im ^ 2 ≤ ‖s * (s - 1)�
   rw [Complex.sub_im, Complex.one_im, sub_zero] at h2
   rw [norm_mul, ← sq_abs, sq]
   exact mul_le_mul h1 h2 (abs_nonneg _) (norm_nonneg _)
+
 /-- For |T| ≥ 4 and T′ ∈ [T, T + 1], T² ≤ 2T′². -/
 private lemma sq_le_two_mul_sq_of_mem_Icc {T u : ℝ} (hT : 4 ≤ |T|) (hu : u ∈ Icc T (T + 1)) :
     T ^ 2 ≤ 2 * u ^ 2 := by
@@ -1191,6 +1273,7 @@ private lemma sq_le_two_mul_sq_of_mem_Icc {T u : ℝ} (hT : 4 ≤ |T|) (hu : u �
     have hB : 0 ≤ -T - 1 := by linarith
     have hC : (2 : ℝ) ≤ -T - 2 := by linarith
     nlinarith [mul_le_mul hA hA hB (by linarith), mul_le_mul hC hC (by norm_num) (by linarith)]
+
 /-- E29. A pointwise bound on a horizontal segment: for y ≥ 1, σ ≤ 2 and T′ ≠ 0, if
 |L′/L(σ + iT′, χ)| ≤ K then |g(σ + iT′)| ≤ K y/T′², since |y^(s−1)| = y^(σ−1) ≤ y and
 |s(s − 1)| ≥ T′². -/
@@ -1218,6 +1301,7 @@ theorem norm_shiftIntegrand_le_of_logDeriv_le {N : ℕ} [NeZero N] (χ : Dirichl
   rw [shiftIntegrand, norm_mul, norm_neg]
   refine (mul_le_mul hK hq (norm_nonneg _) hK0).trans (le_of_eq ?_)
   ring
+
 /-- E29. The horizontal sides at a good height of E19: for y ≥ 1, |T| ≥ 4 and T′ ∈ [T, T + 1]
 with |L′/L(σ + iT′, χ)| ≤ B log²(|T| + 2) for 9/20 ≤ σ ≤ 2,
 |∫_{9/20}^{2} g(x + iT′) dx| ≤ 4By log²(|T| + 2)/T², using T′² ≥ T²/2 and 2 − 9/20 < 2. -/
@@ -1255,6 +1339,7 @@ theorem norm_horizontal_integral_le {N : ℕ} [NeZero N] (χ : DirichletCharacte
   have hP0 : 0 ≤ B * Real.log (|T| + 2) ^ 2 * y := mul_nonneg hK0 hy0
   rw [div_mul_eq_mul_div, div_le_div_iff₀ hT'2 hT2]
   nlinarith [mul_le_mul_of_nonneg_left hsq hP0, mul_nonneg hP0 (sq_nonneg T')]
+
 /-- E29 at the good heights of E19: under `DirichletGRH` there is B > 0, depending only on N, such
 that for every χ modulo N and every T with |T| ≥ 4 some T′ ∈ [T, T + 1] has L(σ + iT′, χ) ≠ 0
 for 9/20 ≤ σ ≤ 2 and |∫_{9/20}^{2} g(x + iT′) dx| ≤ 4By log²(|T| + 2)/T² for every y ≥ 1. -/
@@ -1270,6 +1355,7 @@ theorem exists_good_height_horizontal_of_grh (hGRH : DirichletGRH) (N : ℕ) [Ne
   obtain ⟨T', hT', h⟩ := hgood χ T hT
   exact ⟨T', hT', fun σ h1 h2 => (h σ h1 h2).1, fun y hy =>
     norm_horizontal_integral_le χ hy hT hT' fun σ h1 h2 => (h σ h1 h2).2⟩
+
 /-- log²(|f| + 2)/f² → 0 along any filter on which |f| → ∞, since log(|T| + 2) ≤ 4|T|^(1/2) for
 |T| ≥ 1. -/
 private lemma tendsto_log_sq_div_sq_of_abs {α : Type*} {l : Filter α} {f : α → ℝ}
@@ -1296,13 +1382,16 @@ private lemma tendsto_log_sq_div_sq_of_abs {α : Type*} {l : Filter α} {f : α 
     _ = 16 * |f a|⁻¹ * |f a| ^ 2 := by
       rw [show 16 * |f a|⁻¹ * |f a| ^ 2 = 16 * (|f a|⁻¹ * |f a|) * |f a| by ring,
         inv_mul_cancel₀ hTpos.ne', mul_one]
+
 /-- E29. log²(|T| + 2)/T² → 0 as |T| → ∞, since log(|T| + 2) ≤ 4|T|^(1/2) for |T| ≥ 1: the
 horizontal integrals tend to zero along good heights. -/
 theorem tendsto_log_sq_div_sq :
     Tendsto (fun T : ℝ => Real.log (|T| + 2) ^ 2 / T ^ 2) (cocompact ℝ) (𝓝 0) := by
   have h0 : Tendsto (fun x : ℝ => ‖x‖) (cocompact ℝ) atTop := tendsto_norm_cocompact_atTop
   exact tendsto_log_sq_div_sq_of_abs (f := fun T : ℝ => T) (by simpa only [Real.norm_eq_abs] using h0)
+
 /-! ## E22 · The shift for one character -/
+
 /-- E22. The contour shift for one character. Assume `DirichletGRH` and let χ be a Dirichlet
 character modulo N ≥ 1. There is C ≥ 0 such that for every y ≥ 1
 |(2π)⁻¹ ∫ g(2 + it) dt − R(y)| ≤ C y^(−1/2), with g = `shiftIntegrand χ y` (the integrand of E8)
@@ -1418,6 +1507,7 @@ theorem exists_shift_bound_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
       _ ≤ (Z₀ + V₀) * y ^ (-(1 / 2 : ℝ)) := by
         nlinarith [mul_le_mul_of_nonneg_left hpow hV₀]
   exact hfin
+
 open scoped Classical in
 /-- E22 in the form of the paper: under `DirichletGRH`, for a Dirichlet character χ modulo
 N ≥ 1 there are constants c_χ and C with
@@ -1440,5 +1530,7 @@ theorem exists_shift_log_bound_of_grh (hGRH : DirichletGRH) {N : ℕ} [NeZero N]
         ite_eq_right hχ, zero_add]
   have h' := h y hy
   rwa [hR, ← sub_sub] at h'
+
 end
+
 end Farey

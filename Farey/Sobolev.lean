@@ -1,33 +1,36 @@
 module
 
 public import Farey.Parseval
-import Farey.Transport
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+public import Farey.Transport
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 @[expose] public section
 
-public import Farey.Parseval
-import Farey.Transport
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 /-!
 # B6 · Equation (1.2): the worst-case Sobolev quadrature error
+
 Statements follow arXiv:2612.25953v1, Section 1.3. The continuous representatives of
 `H¹(0,1)` are the absolutely continuous functions on `[0, 1]` whose derivative is square
 integrable. For such `f` with `‖f'‖₂ ≤ 1` the equal-weight Farey rule satisfies
+
   `sup |I_n(f) - ∫₀¹ f| = W₂(νₙ, λ)`,
+
 and the supremum is attained. Here `W₂(νₙ, λ)² = E(n)/m + 1/(3m²)` is the least transport cost
 of A6 (`transport_formula`).
+
 The proof follows the paper: integration by parts writes the error as `-∫₀¹ f'(t) K(t) dt`
 with `K(t) = N(t)/m - t`, Cauchy–Schwarz bounds it by `‖K‖₂`, the derivative proportional to
 `K` attains the bound, and `∫₀¹ K² = E/m + 1/(3m²)` follows from `∫₀¹ D² = mE + 1/12`
 (B2) and the zero mean of the centered discrepancy.
 -/
+
 namespace Farey
 noncomputable section
 open Finset MeasureTheory
+
 /-! ### Integrability on `[0, 1]` -/
+
 theorem intervalIntegrable_of_bdd {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
     (hC : ∀ x ∈ Set.Icc (0 : ℝ) 1, |f x| ≤ C) : IntervalIntegrable f volume 0 1 := by
   rw [intervalIntegrable_iff, Set.uIoc_of_le zero_le_one]
@@ -37,6 +40,7 @@ theorem intervalIntegrable_of_bdd {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ
   · refine (ae_restrict_iff' measurableSet_Ioc).mpr (Filter.Eventually.of_forall fun x hx => ?_)
     rw [Real.norm_eq_abs]
     exact hC x ⟨hx.1.le, hx.2⟩
+
 theorem measurable_countBelow (n : ℕ) : Measurable fun x => (countBelow n x : ℝ) := by
   have h : (fun x => (countBelow n x : ℝ)) = fun x =>
       ∑ k ∈ Icc 1 (positiveNodes n).card, if node n k ≤ x then (1 : ℝ) else 0 := by
@@ -45,12 +49,15 @@ theorem measurable_countBelow (n : ℕ) : Measurable fun x => (countBelow n x : 
   rw [h]
   exact Finset.measurable_sum _ fun k _ =>
     Measurable.ite measurableSet_Ici measurable_const measurable_const
+
 theorem countBelow_le (n : ℕ) (x : ℝ) : (countBelow n x : ℝ) ≤ (positiveNodes n).card := by
   have h : countBelow n x ≤ (positiveNodes n).card := by
     calc countBelow n x ≤ (Icc 1 (positiveNodes n).card).card := card_filter_le _ _
       _ = (positiveNodes n).card := by rw [Nat.card_Icc, Nat.add_sub_cancel]
   exact_mod_cast h
+
 /-! ### The zero mean of the centered discrepancy -/
+
 theorem intervalIntegrable_saw_comp {φ : ℝ → ℝ} (hφ : Measurable φ) (u v : ℝ) :
     IntervalIntegrable (fun y => saw (φ y)) volume u v := by
   rw [intervalIntegrable_iff]
@@ -59,6 +66,7 @@ theorem intervalIntegrable_saw_comp {φ : ℝ → ℝ} (hφ : Measurable φ) (u 
     (Filter.Eventually.of_forall fun y => by rw [Real.norm_eq_abs]; exact abs_saw_le _)
   rw [Real.volume_uIoc]
   exact ENNReal.ofReal_ne_top
+
 private lemma integral_saw : ∫ y in (0 : ℝ)..1, saw y = 0 := by
   have hcongr : ∫ y in (0 : ℝ)..1, saw y = ∫ y in (0 : ℝ)..1, (y - 1 / 2) := by
     refine intervalIntegral.integral_congr_ae ?_
@@ -74,6 +82,7 @@ private lemma integral_saw : ∫ y in (0 : ℝ)..1, saw y = 0 := by
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
     ((by fun_prop : Continuous fun y : ℝ => y - 1 / 2).intervalIntegrable 0 1)]
   norm_num
+
 theorem integral_saw_natCast_mul {d : ℕ} (hd : 0 < d) : ∫ x in (0 : ℝ)..1, saw (d * x) = 0 := by
   have hH : ∀ u v : ℝ, IntervalIntegrable saw volume u v :=
     fun u v => intervalIntegrable_saw_comp (φ := fun y => y) measurable_id u v
@@ -83,6 +92,7 @@ theorem integral_saw_natCast_mul {d : ℕ} (hd : 0 < d) : ∫ x in (0 : ℝ)..1,
     simp only [saw_add_natCast]
     exact integral_saw
   rw [sum_eq_zero hk, mul_zero]
+
 /-- The centered discrepancy has zero mean: `∫₀¹ D = 0`. -/
 theorem integral_discrepancy (n : ℕ) (hn : 0 < n) : ∫ x in (0 : ℝ)..1, discrepancy n x = 0 := by
   have hcongr : ∫ x in (0 : ℝ)..1, discrepancy n x =
@@ -97,11 +107,15 @@ theorem integral_discrepancy (n : ℕ) (hn : 0 < n) : ∫ x in (0 : ℝ)..1, dis
   rw [sum_eq_zero fun d hd => by
     rw [intervalIntegral.integral_const_mul, integral_saw_natCast_mul (mem_Icc.mp hd).1, mul_zero],
     neg_zero]
+
 /-! ### The kernel `K(t) = N(t)/m - t` -/
+
 /-- `K(t) = N(t)/m - t`, the integration-by-parts kernel of the quadrature error. -/
 def kernel (n : ℕ) (t : ℝ) : ℝ := (countBelow n t : ℝ) / (positiveNodes n).card - t
+
 theorem measurable_kernel (n : ℕ) : Measurable (kernel n) :=
   ((measurable_countBelow n).div_const _).sub measurable_id
+
 theorem abs_kernel_le (n : ℕ) (hn : 0 < n) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     |kernel n x| ≤ 1 := by
   have hm : (0 : ℝ) < (positiveNodes n).card := by exact_mod_cast positiveNodes_card_pos n hn
@@ -111,15 +125,18 @@ theorem abs_kernel_le (n : ℕ) (hn : 0 < n) {x : ℝ} (hx : x ∈ Set.Icc (0 : 
     exact countBelow_le n x
   rw [kernel, abs_le]
   constructor <;> linarith [hx.1, hx.2]
+
 theorem intervalIntegrable_kernel (n : ℕ) (hn : 0 < n) :
     IntervalIntegrable (kernel n) volume 0 1 :=
   intervalIntegrable_of_bdd (measurable_kernel n) fun _ hx => abs_kernel_le n hn hx
+
 theorem intervalIntegrable_kernel_sq (n : ℕ) (hn : 0 < n) :
     IntervalIntegrable (fun x => kernel n x ^ 2) volume 0 1 := by
   refine intervalIntegrable_of_bdd ((measurable_kernel n).pow_const 2) (C := 1) fun x hx => ?_
   rw [abs_pow]
   have h := abs_kernel_le n hn hx
   nlinarith [abs_nonneg (kernel n x)]
+
 private lemma intervalIntegrable_discrepancy (n : ℕ) (hn : 0 < n) :
     IntervalIntegrable (discrepancy n) volume 0 1 := by
   have hm : ((positiveNodes n).card : ℝ) ≠ 0 := by
@@ -130,6 +147,7 @@ private lemma intervalIntegrable_discrepancy (n : ℕ) (hn : 0 < n) :
     field_simp
   rw [h]
   exact ((intervalIntegrable_kernel n hn).const_mul _).add intervalIntegrable_const
+
 private lemma intervalIntegrable_discrepancy_sq (n : ℕ) (hn : 0 < n) :
     IntervalIntegrable (fun x => discrepancy n x ^ 2) volume 0 1 := by
   have hm : ((positiveNodes n).card : ℝ) ≠ 0 := by
@@ -144,6 +162,7 @@ private lemma intervalIntegrable_discrepancy_sq (n : ℕ) (hn : 0 < n) :
   rw [h]
   exact (((intervalIntegrable_kernel_sq n hn).const_mul _).add
     ((intervalIntegrable_kernel n hn).const_mul _)).add intervalIntegrable_const
+
 /-- `∫₀¹ K² = E(n)/m + 1/(3m²)`, the squared transport distance of (1.1). -/
 theorem integral_kernel_sq (n : ℕ) (hn : 0 < n) :
     ∫ x in (0 : ℝ)..1, kernel n x ^ 2 =
@@ -170,11 +189,14 @@ theorem integral_kernel_sq (n : ℕ) (hn : 0 < n) :
   simp only [sub_zero, smul_eq_mul, one_mul]
   field_simp
   ring
+
 /-! ### The quadrature error as an integral against `K` -/
+
 /-- Equal-weight Farey quadrature error `I_n(f) - ∫₀¹ f`. -/
 def quadError (n : ℕ) (f : ℝ → ℝ) : ℝ :=
   (∑ k ∈ Icc 1 (positiveNodes n).card, f (node n k)) / (positiveNodes n).card -
     ∫ x in (0 : ℝ)..1, f x
+
 lemma breakpoint_mem (n : ℕ) {k : ℕ} (hk : k ≤ (positiveNodes n).card) :
     breakpoint n k ∈ Set.Icc (0 : ℝ) 1 := by
   rcases Nat.eq_zero_or_pos k with rfl | hpos
@@ -183,12 +205,14 @@ lemma breakpoint_mem (n : ℕ) {k : ℕ} (hk : k ≤ (positiveNodes n).card) :
     have hq := (mem_positiveNodes n _).mp (orderedNodes_mem n ⟨k - 1, h⟩)
     simp only [breakpoint, hpos.ne', ↓reduceIte, node, h, dite_true]
     exact ⟨by exact_mod_cast hq.1.le, by exact_mod_cast hq.2.1⟩
+
 private lemma count_ae_piece (n : ℕ) (hn : 0 < n) {k : ℕ} (hk : k < (positiveNodes n).card) :
     ∀ᵐ x ∂volume, x ∈ Set.uIoc (breakpoint n k) (breakpoint n (k + 1)) →
       (countBelow n x : ℝ) = k := by
   filter_upwards [Measure.ae_ne volume (breakpoint n (k + 1))] with x hx hxI
   rw [Set.uIoc_of_le (breakpoint_lt n hn hk).le] at hxI
   rw [count_on_piece n hk hxI.1.le (lt_of_le_of_ne hxI.2 hx)]
+
 private lemma abel_range (g : ℕ → ℝ) :
     ∀ m : ℕ, ∑ k ∈ range m, (k : ℝ) * (g (k + 1) - g k) = m * g m - ∑ k ∈ range m, g (k + 1)
   | 0 => by simp
@@ -196,6 +220,7 @@ private lemma abel_range (g : ℕ → ℝ) :
     rw [sum_range_succ, abel_range g m, sum_range_succ]
     push_cast
     ring
+
 /-- Integration by parts: `I_n(f) - ∫₀¹ f = -∫₀¹ f'(t) K(t) dt` for absolutely continuous `f`. -/
 theorem quadError_eq (n : ℕ) (hn : 0 < n) {f : ℝ → ℝ} (hf : AbsolutelyContinuousOnInterval f 0 1) :
     quadError n f = -∫ x in (0 : ℝ)..1, deriv f x * kernel n x := by
@@ -277,19 +302,23 @@ theorem quadError_eq (n : ℕ) (hn : 0 < n) {f : ℝ → ℝ} (hf : AbsolutelyCo
   rw [quadError, hibp, hK, hN]
   field_simp
   ring
+
 /-! ### Cauchy–Schwarz and the extremal function -/
+
 /-- Admissible test functions for (1.2): continuous representatives of `H¹(0,1)` with
 `‖f'‖₂ ≤ 1`, that is, absolutely continuous `f` with `∫₀¹ f'² ≤ 1`. -/
 def SobolevBall (f : ℝ → ℝ) : Prop :=
   AbsolutelyContinuousOnInterval f 0 1 ∧
     IntervalIntegrable (fun x => deriv f x ^ 2) volume 0 1 ∧
       ∫ x in (0 : ℝ)..1, deriv f x ^ 2 ≤ 1
+
 private lemma integral_kernel_sq_pos (n : ℕ) (hn : 0 < n) :
     0 < ∫ x in (0 : ℝ)..1, kernel n x ^ 2 := by
   rw [integral_kernel_sq n hn]
   have hm : (0 : ℝ) < (positiveNodes n).card := by exact_mod_cast positiveNodes_card_pos n hn
   have hE := energy_nonneg (positiveNodes n).card (node n)
   positivity
+
 /-- Cauchy–Schwarz: `|∫₀¹ f' K| ≤ ‖K‖₂` on the Sobolev unit ball. -/
 theorem abs_integral_deriv_mul_kernel_le (n : ℕ) (hn : 0 < n) {f : ℝ → ℝ} (hf : SobolevBall f) :
     |∫ x in (0 : ℝ)..1, deriv f x * kernel n x| ≤
@@ -364,6 +393,7 @@ theorem abs_integral_deriv_mul_kernel_le (n : ℕ) (hn : 0 < n) {f : ℝ → ℝ
       linarith
     nlinarith [mul_nonneg (sub_nonneg.mpr hA1) hCpos.le]
   exact Real.abs_le_sqrt hB2
+
 /-- B6. Equation (1.2): the worst-case equal-weight Farey quadrature error over the Sobolev unit
 ball is `√(E/m + 1/(3m²))`, and some admissible function attains it. -/
 theorem sobolev_worst_case (n : ℕ) (hn : 0 < n) :
@@ -414,6 +444,7 @@ theorem sobolev_worst_case (n : ℕ) (hn : 0 < n) :
   · rintro e ⟨f, hf, rfl⟩
     rw [quadError_eq n hn hf.1, abs_neg]
     exact abs_integral_deriv_mul_kernel_le n hn hf
+
 /-- Equation (1.2) in the form of the paper: the worst-case error equals `W₂(νₙ, λ)`, the square
 root of the least transport cost in (1.1). -/
 theorem sobolev_eq_transport (n : ℕ) (hn : 0 < n) :
@@ -422,5 +453,6 @@ theorem sobolev_eq_transport (n : ℕ) (hn : 0 < n) :
         evaluatePlan (positiveNodes n).card π (quadraticCost (node n)) = c})) := by
   rw [(transport_formula n hn).csInf_eq]
   exact sobolev_worst_case n hn
+
 end
 end Farey

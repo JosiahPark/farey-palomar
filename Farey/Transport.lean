@@ -1,17 +1,17 @@
 module
 
 public import Farey.Nodes
-import Mathlib
+public import Mathlib
 
 @[expose] public section
 
-public import Farey.Nodes
-import Mathlib
 namespace Farey
 open Finset
 noncomputable section
+
 def cellCost (m k : ℕ) (x : ℝ) : ℝ :=
   ∫ t in ((k : ℝ)-1)/m..(k : ℝ)/m, (x-t)^2
+
 theorem integrate_cell (m k : ℕ) (hm : 1 ≤ m) (x : ℝ) :
     cellCost m k x = (x - (k : ℝ)/m)^2 / m +
       (x - (k : ℝ)/m) / (m : ℝ)^2 + 1 / (3*(m : ℝ)^3) := by
@@ -23,6 +23,7 @@ theorem integrate_cell (m k : ℕ) (hm : 1 ≤ m) (x : ℝ) :
     (by exact (by fun_prop : Continuous (fun t : ℝ => (x-t)^2)).intervalIntegrable _ _)]
   have h : (m : ℝ) ≠ 0 := by positivity
   convert cell_error x (k : ℝ) (m : ℝ) h using 1 <;> ring
+
 theorem farey_cell_cost {n : ℕ} (hn : 1 ≤ n) :
     ∑ k ∈ Icc 1 (positiveNodes n).card, cellCost (positiveNodes n).card k (node n k) =
     energy (positiveNodes n).card (node n) / (positiveNodes n).card +
@@ -35,18 +36,24 @@ theorem farey_cell_cost {n : ℕ} (hn : 1 ≤ n) :
   congr 1
   field_simp
   <;> ring
+
+
+
 /-- The prices make neighboring adjusted costs agree at their shared boundary. -/
 def price (m : ℕ) (a : ℕ → ℝ) : ℕ → ℝ
   | 0 => 0
   | j+1 => price m a j + (a (j+1) - (j : ℝ)/m)^2 - (a j - (j : ℝ)/m)^2
+
 def adjusted (m : ℕ) (a : ℕ → ℝ) (j : ℕ) (t : ℝ) :=
   (a j - t)^2 - price m a j
+
 theorem price_step (m : ℕ) (a : ℕ → ℝ) (j : ℕ) (t : ℝ) :
     adjusted m a (j+1) t - adjusted m a j t =
     2 * (a (j+1) - a j) * ((j : ℝ)/m - t) := by
   unfold adjusted
   rw [price]
   ring
+
 theorem cell_minimum {m : ℕ} {a : ℕ → ℝ} (ha : StrictMonoOn a (Icc 1 m))
     {i j : ℕ} (hi : i ∈ Icc 1 m) (hj : j ∈ Icc 1 m)
     {t : ℝ} (hl : ((i : ℝ)-1)/m ≤ t) (hr : t ≤ (i : ℝ)/m) :
@@ -83,6 +90,7 @@ theorem cell_minimum {m : ℕ} {a : ℕ → ℝ} (ha : StrictMonoOn a (Icc 1 m))
       exact mul_nonpos_of_nonneg_of_nonpos (inc k (by omega) (by omega))
         (sub_nonpos.mpr ((div_le_div_of_nonneg_right (by linarith : (k : ℝ) ≤ (i : ℝ) - 1)
           (by positivity : (0 : ℝ) ≤ m)).trans hl))
+
 theorem node_strict (n : ℕ) : StrictMonoOn (node n) (Icc 1 (positiveNodes n).card) := by
   intro i hi j hj hij
   change i ∈ Icc 1 (positiveNodes n).card at hi
@@ -95,11 +103,14 @@ theorem node_strict (n : ℕ) : StrictMonoOn (node n) (Icc 1 (positiveNodes n).c
   exact Rat.cast_lt.mpr ((orderedNodes n).strictMono (show
     (⟨i-1,h₁⟩ : Fin (positiveNodes n).card) < ⟨j-1,h₂⟩ from
     (show i-1 < j-1 by omega)))
+
 open MeasureTheory
 abbrev Plan := ℕ → ℕ → Measure ℝ
+
 def evaluatePlan (m : ℕ) (π : Plan) (f : ℕ → ℕ → ℝ → ℝ) : ℝ :=
   ∑ i ∈ Icc 1 m, ∑ j ∈ Icc 1 m,
     ∫ t in ((i : ℝ)-1)/m..(i : ℝ)/m, f i j t ∂(π i j)
+
 /-- Only the restriction of π i j to cell i is used. Testing against u(i,t)+v(j)
 fixes both marginals, with mass 1/m at each target index. -/
 def Admissible (m : ℕ) (π : Plan) : Prop :=
@@ -107,7 +118,9 @@ def Admissible (m : ℕ) (π : Plan) : Prop :=
   ∀ (u : ℕ → ℝ → ℝ) (v : ℕ → ℝ), (∀ i, Continuous (u i)) →
     evaluatePlan m π (fun i j t => u i t + v j) =
       ∑ i ∈ Icc 1 m, ∫ t in ((i : ℝ)-1)/m..(i : ℝ)/m, u i t + v i
+
 def diagonalPlan : Plan := fun i j => if i = j then volume else 0
+
 theorem diagonal_eval (m : ℕ) (f : ℕ → ℕ → ℝ → ℝ) :
     evaluatePlan m diagonalPlan f =
     ∑ i ∈ Icc 1 m, ∫ t in ((i : ℝ)-1)/m..(i : ℝ)/m, f i i t := by
@@ -118,6 +131,7 @@ theorem diagonal_eval (m : ℕ) (f : ℕ → ℕ → ℝ → ℝ) :
   · simp [diagonalPlan]
   · intro j _ hji
     simp [diagonalPlan, Ne.symm hji, intervalIntegral]
+
 theorem diagonal_admissible (m : ℕ) : Admissible m diagonalPlan := by
   constructor
   · intro i j
@@ -125,7 +139,9 @@ theorem diagonal_admissible (m : ℕ) : Admissible m diagonalPlan := by
     split <;> infer_instance
   · intro u v _
     exact diagonal_eval m (fun i j t => u i t + v j)
+
 def quadraticCost (a : ℕ → ℝ) (_i j : ℕ) (t : ℝ) := (a j - t)^2
+
 theorem monotone_optimal {m : ℕ} {a : ℕ → ℝ} (ha : StrictMonoOn a (Icc 1 m))
     (π : Plan) (hp : Admissible m π) :
     (∑ i ∈ Icc 1 m, cellCost m i (a i)) ≤ evaluatePlan m π (quadraticCost a) := by
@@ -146,6 +162,7 @@ theorem monotone_optimal {m : ℕ} {a : ℕ → ℝ} (ha : StrictMonoOn a (Icc 1
     have hmin := cell_minimum ha hi hj ht.1 ht.2
     unfold adjusted at hmin
     exact le_sub_iff_add_le.mp hmin
+
 /-- Equation (1.1), expressed as the attained minimum over all split Borel plans. -/
 theorem transport_formula (n : ℕ) (hn : 0 < n) :
     IsLeast {c : ℝ | ∃ π : Plan, Admissible (positiveNodes n).card π ∧
@@ -157,5 +174,6 @@ theorem transport_formula (n : ℕ) (hn : 0 < n) :
   · exact ⟨diagonalPlan, diagonal_admissible _, diagonal_eval _ (quadraticCost (node n))⟩
   · rintro c ⟨π,hπ,rfl⟩
     exact monotone_optimal (node_strict n) π hπ
+
 end
 end Farey

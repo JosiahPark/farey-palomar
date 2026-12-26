@@ -1,33 +1,35 @@
 module
 
 public import Farey.Strip
-import Mathlib.Algebra.Order.Interval.Finset.SuccPred
-import Mathlib.Analysis.SumIntegralComparisons
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Algebra.Order.Interval.Finset.SuccPred
+public import Mathlib.Analysis.SumIntegralComparisons
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 @[expose] public section
 
-public import Farey.Strip
-import Mathlib.Algebra.Order.Interval.Finset.SuccPred
-import Mathlib.Analysis.SumIntegralComparisons
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 /-!
 # C34 · A Dirichlet polynomial for ζ
+
 Reference: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the
 zeta-zero boundary*, arXiv:2612.25953v1 [math.NT]. The proof of Theorem 3.1 cites the
 Vinogradov–Korobov bound for the Mertens function (C18 in this repository). It rests on the
 zero-free region C22, which Landau's method (C28) derives from the Vinogradov–Korobov growth
 bound for ζ near Re s = 1 (C29; Titchmarsh, *The theory of the Riemann zeta-function*, Ch. VI;
 Ford 2002, Theorem 1). C29 is split into
+
 * C34 (this file): ζ(s) as a Dirichlet polynomial plus an explicit error;
 * C35: ζ(s) = ∑_{n≤|t|} n^(−s) + O(1) (Titchmarsh, Theorem 4.11 with x = |t|), split into
   C38 (this file: the Kusmin–Landau inequality) and C39 (the long range |t| < n ≤ 2t² by
   partial summation);
 * C36: Vinogradov's mean value theorem with constants explicit in the degree;
 * C37: Korobov's bound for ∑_{N<n≤R} n^(−it), R ≤ 2N ≤ 2|t|, from C36;
+
 and C29 itself then sums the dyadic blocks by partial summation.
+
 ## Proved here (C34)
+
 Let s = σ + it with σ > 0 and s ≠ 1, and let N ≥ 1 be an integer.
+
 * `zeta_eq_partialSum_add`:
   ζ(s) = ∑_{n=1}^N n^(−s) + N^(1−s)/(s − 1) − s ∫_N^∞ {x} x^(−s−1) dx.
   By induction on N. The case N = 1 is C6's `zeta_eq_fractIntegral`. For the step, split
@@ -38,23 +40,32 @@ Let s = σ + it with σ > 0 and s ≠ 1, and let N ≥ 1 be an integer.
   |ζ(s) − ∑_{n=1}^N n^(−s)| ≤ 5. Here |N^(1−s)/(s − 1)| ≤ N^(1−σ)/|t| ≤ 2 and
   |s| N^(−σ)/σ ≤ (σ + |t|) N^(−σ)/σ ≤ 3, both from N^(−σ) ≤ |t|^(−2σ) ≤ 1/|t|.
 * `exists_norm_zeta_sub_partialSum_le`: such an N exists, namely N = ⌈t²⌉.
+
 ## Proved here (C38)
+
 The Kusmin–Landau inequality, with e(x) = exp(2πix). Let f : ℕ → ℝ, N ≥ 0, k an integer and
 0 < θ ≤ 1/2, and suppose the differences dₙ = f(n + 1) − f(n), n < N, lie in [k + θ, k + 1 − θ].
+
 * `kusmin_landau`: if (dₙ) is nondecreasing, then |∑_{n=0}^N e(f(n))| ≤ 2/θ.
 * `kusmin_landau_antitone`: the same if (dₙ) is nonincreasing (apply the first to −f; the sum
   is conjugated).
+
 Replacing f(n) by f(n) − kn reduces to k = 0. Then e(f(n)) = cₙ (e(f(n + 1)) − e(f(n))) with
 cₙ = −1/2 + i yₙ and yₙ = −cot(πdₙ)/2, because (−1/2 − (i/2)cot(πd))(e(d) − 1) = 1 for
 0 < d < 1. Summation by parts gives ∑_{n≤j} e(f(n)) = (e(f(0)) − e(f(j + 1)))/2 +
 i (yⱼ e(f(j + 1)) − y₀ e(f(0)) − ∑_{n<j} (yₙ₊₁ − yₙ) e(f(n + 1))). The yₙ are nondecreasing
 (cot is decreasing on (0, π)) and |yₙ| ≤ 1/(4θ) because sin(πd) ≥ 2θ (Jordan's inequality), so
 the sum is at most 2 + 1/θ ≤ 2/θ.
+
 These are unconditional.
+
 ## Proved here (C39)
+
 The long range. Let s = σ + it with σ ≥ 1/2 and |t| ≥ 3.
+
 * `norm_sum_long_range_le`: for every integer N ≤ 2t²,
   |∑_{⌊|t|⌋ < n ≤ N} n^(−s)| ≤ 16π.
+
 Write a = ⌊|t|⌋ and n = a + 1 + j. The phases f(j) = −(t/2π) log(a + 1 + j) have differences
 −(t/2π) log(1 + 1/n), which are monotone and lie between |t|/(2πu) and 1/(2π) in absolute value
 on a block ending at u, because 1/(n + 1) ≤ log(1 + 1/n) ≤ 1/n and n ≥ |t|. So C38 (with k = −1
@@ -62,18 +73,25 @@ for t > 0, and by conjugation for t < 0) bounds every partial sum ∑_{j≤k} n^
 4π(a + 1 + k)/|t|. Summation by parts against the decreasing weights n^(−σ) then gives
 (4π/|t|)(a (a + 1)^(−σ) + ∑ n^(−σ)), and ∑_{a<n≤N} n^(−σ) ≤ ∫_a^N x^(−1/2) dx ≤ 2√N ≤ 3|t|
 (Mathlib's `AntitoneOn.sum_le_integral`).
+
 This is unconditional.
+
 ## Proved here (C35)
+
 * `norm_zeta_sub_short_sum_le`: for σ ≥ 1/2 and |t| ≥ 3,
   |ζ(s) − ∑_{n≤⌊|t|⌋} n^(−s)| ≤ 16π + 5 (Titchmarsh, Theorem 4.11 with x = |t|). Take
   t² ≤ N ≤ 2t² from C34, split ∑_{n≤N} at ⌊|t|⌋ and bound the long range by C39.
+
 This is unconditional. Not proved here: any cancellation in ∑ n^(−it) for n ≤ |t| (C36, C37)
 and the growth bound C29 itself, so C22 and C18 remain open.
 -/
+
 namespace Farey
 open MeasureTheory Set
 open scoped Interval
+
 noncomputable section
+
 private lemma norm_fract_mul_cpow_le {s : ℂ} {x : ℝ} (hx : 0 < x) :
     ‖((Int.fract x : ℝ) : ℂ) * (x : ℂ) ^ (-(s + 1))‖ ≤ x ^ (-s.re - 1) := by
   have hre : (-(s + 1)).re = -s.re - 1 := by
@@ -84,6 +102,7 @@ private lemma norm_fract_mul_cpow_le {s : ℂ} {x : ℝ} (hx : 0 < x) :
     exact (Int.fract_lt_one x).le
   rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx, hre]
   exact mul_le_of_le_one_left (Real.rpow_nonneg hx.le _) hf
+
 /-- |∫_N^∞ {x} x^(−s−1) dx| ≤ N^(−σ)/σ for Re s = σ > 0 and N > 0. -/
 theorem norm_integral_fract_Ioi_le {s : ℂ} (hs : 0 < s.re) {N : ℝ} (hN : 0 < N) :
     ‖∫ x in Ioi N, ((Int.fract x : ℝ) : ℂ) * (x : ℂ) ^ (-(s + 1))‖ ≤ N ^ (-s.re) / s.re := by
@@ -95,6 +114,7 @@ theorem norm_integral_fract_Ioi_le {s : ℂ} (hs : 0 < s.re) {N : ℝ} (hN : 0 <
   rw [integral_Ioi_rpow_of_lt (a := -s.re - 1) (by linarith) hN,
     show -s.re - 1 + 1 = -s.re by ring, div_neg, neg_div, neg_neg] at hle
   exact hle
+
 /-- The integral of {x} x^(−s−1) over (N, N + 1) in closed form. -/
 private lemma integral_Ioo_fract {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) {N : ℕ} (hN : 1 ≤ N) :
     ∫ x in Ioo (N : ℝ) (N + 1), ((Int.fract x : ℝ) : ℂ) * (x : ℂ) ^ (-(s + 1)) =
@@ -144,6 +164,7 @@ private lemma integral_Ioo_fract {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) {N : 
     ← intervalIntegral.integral_of_le hle, intervalIntegral.integral_sub hi1 (hi2.const_mul _),
     intervalIntegral.integral_const_mul, hJ1, hJ2]
   ring
+
 /-- ζ(s) = ∑_{n=1}^N n^(−s) + N^(1−s)/(s − 1) − s ∫_N^∞ {x} x^(−s−1) dx for Re s > 0, s ≠ 1
 and every integer N ≥ 1. -/
 theorem zeta_eq_partialSum_add {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {N : ℕ} (hN : 1 ≤ N) :
@@ -188,6 +209,7 @@ theorem zeta_eq_partialSum_add {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1) {N : �
     push_cast
     linear_combination (((N : ℂ) + 1) ^ (1 - s) - (N : ℂ) ^ (1 - s)) * hP + hX - hY
       - ((N : ℂ) * ((N : ℂ) + 1) ^ (-s) - (N : ℂ) * (N : ℂ) ^ (-s)) * hS
+
 /-- For Re s ≥ 1/2, |Im s| ≥ 1 and t² ≤ N ≤ 2t² (t = Im s), the partial sum of length N
 approximates ζ(s) within 5. -/
 theorem norm_zeta_sub_partialSum_le {s : ℂ} (hs : 1 / 2 ≤ s.re) (ht : 1 ≤ |s.im|) {N : ℕ}
@@ -248,6 +270,7 @@ theorem norm_zeta_sub_partialSum_le {s : ℂ} (hs : 1 / 2 ≤ s.re) (ht : 1 ≤ 
         norm_sub_le _ _
     _ ≤ 2 + 3 := add_le_add hnorm1 hnorm2
     _ = 5 := by norm_num
+
 /-- For Re s ≥ 1/2 and |Im s| ≥ 1 there is an integer N with t² ≤ N ≤ 2t² and
 |ζ(s) − ∑_{n=1}^N n^(−s)| ≤ 5. -/
 theorem exists_norm_zeta_sub_partialSum_le {s : ℂ} (hs : 1 / 2 ≤ s.re) (ht : 1 ≤ |s.im|) :
@@ -257,23 +280,33 @@ theorem exists_norm_zeta_sub_partialSum_le {s : ℂ} (hs : 1 / 2 ≤ s.re) (ht :
   have hc := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ |s.im| ^ 2 by positivity)
   have hup : (⌈|s.im| ^ 2⌉₊ : ℝ) ≤ 2 * |s.im| ^ 2 := by linarith
   exact ⟨⌈|s.im| ^ 2⌉₊, Nat.le_ceil _, hup, norm_zeta_sub_partialSum_le hs ht (Nat.le_ceil _) hup⟩
+
+
 /-! ## C38 · The Kusmin–Landau inequality -/
+
 open scoped Real
+
 /-- e(x) = exp(2πix). -/
 private def ex (x : ℝ) : ℂ := Complex.exp (↑(2 * π * x) * Complex.I)
+
 private lemma norm_ex (x : ℝ) : ‖ex x‖ = 1 := Complex.norm_exp_ofReal_mul_I _
+
 private lemma ex_add (x y : ℝ) : ex (x + y) = ex x * ex y := by
   unfold ex
   rw [← Complex.exp_add]
   congr 1
   push_cast
   ring
+
 /-- −cot(πd)/2, the imaginary part of 1/(e(d) − 1). -/
 private def halfCot (d : ℝ) : ℝ := -(Real.cos (π * d) / Real.sin (π * d)) / 2
+
 /-- The imaginary parts yₙ = −cot(πdₙ)/2 for the differences dₙ = f(n + 1) − f(n). -/
 private def kcot (f : ℕ → ℝ) (n : ℕ) : ℝ := halfCot (f (n + 1) - f n)
+
 private lemma sin_pi_mul_pos {d : ℝ} (h0 : 0 < d) (h1 : d < 1) : 0 < Real.sin (π * d) :=
   Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos h0) (mul_lt_of_lt_one_right Real.pi_pos h1)
+
 /-- (−1/2 + i·halfCot d)(e(d) − 1) = 1 for 0 < d < 1. -/
 private lemma halfCot_mul_ex_sub_one {d : ℝ} (h0 : 0 < d) (h1 : d < 1) :
     (-1 / 2 + (halfCot d : ℂ) * Complex.I) * (ex d - 1) = 1 := by
@@ -299,6 +332,7 @@ private lemma halfCot_mul_ex_sub_one {d : ℝ} (h0 : 0 < d) (h1 : d < 1) :
   linear_combination (-(Real.cos (π * d) : ℂ) - (Real.sin (π * d) : ℂ) * Complex.I) * hy +
     2 * (halfCot d : ℂ) * Complex.I * hp +
     2 * (halfCot d : ℂ) * (Real.sin (π * d) : ℂ) * (Real.cos (π * d) : ℂ) * Complex.I_sq
+
 /-- −cot(πd)/2 is nondecreasing on (0, 1). -/
 private lemma halfCot_le {d d' : ℝ} (h0 : 0 < d) (hdd : d ≤ d') (h1 : d' < 1) :
     halfCot d ≤ halfCot d' := by
@@ -315,6 +349,7 @@ private lemma halfCot_le {d d' : ℝ} (h0 : 0 < d) (hdd : d ≤ d') (h1 : d' < 1
     linarith
   unfold halfCot
   linarith
+
 /-- |cot(πd)/2| ≤ 1/(4θ) for θ ≤ d ≤ 1 − θ, from sin(πd) ≥ 2θ. -/
 private lemma abs_halfCot_le {d θ : ℝ} (hθ : 0 < θ) (h0 : θ ≤ d) (h1 : d ≤ 1 - θ) :
     |halfCot d| ≤ 1 / (4 * θ) := by
@@ -336,6 +371,7 @@ private lemma abs_halfCot_le {d θ : ℝ} (hθ : 0 < θ) (h0 : θ ≤ d) (h1 : d
   rw [abs_div, abs_neg, abs_div, abs_of_pos hS, abs_two, div_div,
     div_le_div_iff₀ (by linarith) (by linarith)]
   nlinarith [abs_nonneg (Real.cos (π * d))]
+
 /-- The size of the summation-by-parts expression. -/
 private lemma norm_abel_le {E0 E1 T : ℂ} {A B : ℝ} (e0 : ‖E0‖ = 1) (e1 : ‖E1‖ = 1)
     (hT : ‖T‖ ≤ A - B) :
@@ -357,6 +393,7 @@ private lemma norm_abel_le {E0 E1 T : ℂ} {A B : ℝ} (e0 : ‖E0‖ = 1) (e1 :
   calc _ ≤ ‖(E0 - E1) / 2‖ + ‖Complex.I * ((A : ℂ) * E1 - (B : ℂ) * E0 - T)‖ + ‖E1‖ :=
         norm_add₃_le
     _ ≤ 2 + |A| + |B| + (A - B) := by linarith
+
 /-- The Kusmin–Landau estimate after the normalization k = 0 and with e written as `ex`. -/
 private lemma kusmin_landau_core {f : ℕ → ℝ} {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (hθ2 : θ ≤ 1 / 2)
     (hd : ∀ n < N, θ ≤ f (n + 1) - f n ∧ f (n + 1) - f n ≤ 1 - θ)
@@ -424,6 +461,7 @@ private lemma kusmin_landau_core {f : ℕ → ℝ} {N : ℕ} {θ : ℝ} (hθ : 0
     rw [h4] at hA hB
     rw [h5]
     linarith
+
 /-- C38. The Kusmin–Landau inequality: if the differences dₙ = f(n + 1) − f(n), n < N, are
 nondecreasing and lie in [k + θ, k + 1 − θ] for an integer k and 0 < θ ≤ 1/2, then
 |∑_{n=0}^N exp(2πi f(n))| ≤ 2/θ. -/
@@ -449,6 +487,7 @@ theorem kusmin_landau {f : ℕ → ℝ} {N : ℕ} {θ : ℝ} (k : ℤ) (hθ : 0 
       Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
   simp only [hterm] at hg
   exact hg
+
 /-- C38. The Kusmin–Landau inequality for nonincreasing differences. -/
 theorem kusmin_landau_antitone {f : ℕ → ℝ} {N : ℕ} {θ : ℝ} (k : ℤ) (hθ : 0 < θ)
     (hθ2 : θ ≤ 1 / 2)
@@ -472,7 +511,10 @@ theorem kusmin_landau_antitone {f : ℕ → ℝ} {N : ℕ} {θ : ℝ} (k : ℤ) 
     ring
   simp only [hconj, ← map_sum, Complex.norm_conj] at h
   exact h
+
+
 /-! ## C39 · The long range by partial summation -/
+
 /-- 1/(n + 1) ≤ log(n + 1) − log n ≤ 1/n for n > 0. -/
 private lemma log_succ_sub_bounds {n : ℝ} (hn : 0 < n) :
     1 / (n + 1) ≤ Real.log (n + 1) - Real.log n ∧ Real.log (n + 1) - Real.log n ≤ 1 / n := by
@@ -490,28 +532,34 @@ private lemma log_succ_sub_bounds {n : ℝ} (hn : 0 < n) :
       rw [eq_div_iff hn.ne', sub_mul, div_mul_cancel₀ _ hn.ne']
       ring
     linarith
+
 /-- The phase −(t/2π) log(a + 1 + j). -/
 private def klPhase (t : ℝ) (a j : ℕ) : ℝ := -(t / (2 * π)) * Real.log ((a : ℝ) + 1 + j)
+
 /-- log(a + 1 + (j + 1)) − log(a + 1 + j). -/
 private def lgap (a j : ℕ) : ℝ :=
   Real.log ((a : ℝ) + 1 + ((j : ℝ) + 1)) - Real.log ((a : ℝ) + 1 + j)
+
 private lemma klPhase_sub (t : ℝ) (a j : ℕ) :
     klPhase t a (j + 1) - klPhase t a j = -(t / (2 * π)) * lgap a j := by
   unfold klPhase lgap
   push_cast
   ring
+
 private lemma lgap_bounds (a j : ℕ) :
     1 / ((a : ℝ) + 1 + ((j : ℝ) + 1)) ≤ lgap a j ∧ lgap a j ≤ 1 / ((a : ℝ) + 1 + j) := by
   have h := log_succ_sub_bounds (n := (a : ℝ) + 1 + j) (by positivity)
   rw [show (a : ℝ) + 1 + j + 1 = (a : ℝ) + 1 + ((j : ℝ) + 1) by ring] at h
   unfold lgap
   exact h
+
 private lemma lgap_eq (a j : ℕ) : lgap a j = Real.log (1 + 1 / ((a : ℝ) + 1 + j)) := by
   have hn : (0 : ℝ) < (a : ℝ) + 1 + j := by positivity
   unfold lgap
   rw [← Real.log_div (by positivity) hn.ne', add_div' _ _ _ hn.ne']
   congr 2
   ring
+
 private lemma lgap_anti (a : ℕ) {i j : ℕ} (hij : i ≤ j) : lgap a j ≤ lgap a i := by
   rw [lgap_eq, lgap_eq]
   have hi : (0 : ℝ) < (a : ℝ) + 1 + i := by positivity
@@ -520,6 +568,7 @@ private lemma lgap_anti (a : ℕ) {i j : ℕ} (hij : i ≤ j) : lgap a j ≤ lga
   apply Real.log_le_log (by positivity)
   have := one_div_le_one_div_of_le hi hle
   linarith
+
 /-- C39 helper. For 0 < t ≤ a + 1, |∑_{j≤m} exp(−it log(a + 1 + j))| ≤ 4π(a + 1 + m)/t, by C38
 with k = −1. -/
 private lemma norm_sum_exp_block_pos {t : ℝ} (ht : 0 < t) {a : ℕ} (ha : t ≤ (a : ℝ) + 1)
@@ -575,6 +624,7 @@ private lemma norm_sum_exp_block_pos {t : ℝ} (ht : 0 < t) {a : ℕ} (ha : t �
   refine key.trans (le_of_eq ?_)
   rw [hθdef, div_div_eq_mul_div]
   ring
+
 /-- C39 helper. For t ≠ 0 and |t| ≤ a + 1, |∑_{j≤m} exp(−it log(a + 1 + j))| ≤
 4π(a + 1 + m)/|t|. -/
 private lemma norm_sum_exp_block {t : ℝ} (ht : t ≠ 0) {a : ℕ} (ha : |t| ≤ (a : ℝ) + 1)
@@ -596,6 +646,7 @@ private lemma norm_sum_exp_block {t : ℝ} (ht : t ≠ 0) {a : ℕ} (ha : |t| �
     exact h
   · rw [abs_of_pos hpos] at ha ⊢
     exact norm_sum_exp_block_pos hpos ha m
+
 /-- Summation by parts. -/
 private lemma abel_identity (z : ℕ → ℂ) (w : ℕ → ℝ) (m : ℕ) :
     ∑ j ∈ Finset.range (m + 1), (w j : ℂ) * z j =
@@ -609,6 +660,7 @@ private lemma abel_identity (z : ℕ → ℂ) (w : ℕ → ℝ) (m : ℕ) :
         (fun j => ((w j : ℂ) - w (j + 1)) * ∑ i ∈ Finset.range (j + 1), z i) m,
       Finset.sum_range_succ z (m + 1)]
     ring
+
 private lemma abel_telescope (w : ℕ → ℝ) (c : ℝ) (m : ℕ) :
     w m * (c + m) + ∑ j ∈ Finset.range m, (w j - w (j + 1)) * (c + j) =
       (c - 1) * w 0 + ∑ j ∈ Finset.range (m + 1), w j := by
@@ -621,6 +673,7 @@ private lemma abel_telescope (w : ℕ → ℝ) (c : ℝ) (m : ℕ) :
       Finset.sum_range_succ w (m + 1)]
     push_cast
     linear_combination ih
+
 /-- Summation by parts against decreasing nonnegative weights, when the partial sums grow at most
 linearly: |∑_{j≤m} wⱼ zⱼ| ≤ K((c − 1)w₀ + ∑_{j≤m} wⱼ) if |∑_{j≤k} zⱼ| ≤ K(c + k). -/
 private lemma norm_weighted_sum_le {z : ℕ → ℂ} {w : ℕ → ℝ} {m : ℕ} {K c : ℝ} (hK : 0 ≤ K)
@@ -648,6 +701,7 @@ private lemma norm_weighted_sum_le {z : ℕ → ℂ} {w : ℕ → ℝ} {m : ℕ}
         ring
     _ = K * ((c - 1) * w 0 + ∑ j ∈ Finset.range (m + 1), w j) := by
         rw [abel_telescope]
+
 /-- n^(−s) = n^(−σ) exp(−it log n) for n ≥ 1. -/
 private lemma natCast_cpow_neg_eq_mul_exp {n : ℕ} (hn : 0 < n) (s : ℂ) :
     (n : ℂ) ^ (-s) =
@@ -661,6 +715,7 @@ private lemma natCast_cpow_neg_eq_mul_exp {n : ℕ} (hn : 0 < n) (s : ℂ) :
   conv_lhs => rw [← Complex.re_add_im s]
   push_cast
   ring
+
 /-- C39. The long range: for Re s = σ ≥ 1/2, |Im s| ≥ 3 and N ≤ 2 (Im s)²,
 |∑_{⌊|Im s|⌋ < n ≤ N} n^(−s)| ≤ 16π. -/
 theorem norm_sum_long_range_le {s : ℂ} (hs : 1 / 2 ≤ s.re) (ht : 3 ≤ |s.im|) {N : ℕ}
@@ -754,7 +809,10 @@ theorem norm_sum_long_range_le {s : ℂ} (hs : 1 / 2 ≤ s.re) (ht : 3 ≤ |s.im
     _ = 16 * π := by
         rw [div_mul_eq_mul_div, div_eq_iff hT0.ne']
         ring
+
+
 /-! ## C35 · ζ as a sum over n ≤ |t| -/
+
 /-- C35. For Re s ≥ 1/2 and |Im s| ≥ 3, |ζ(s) − ∑_{n≤⌊|Im s|⌋} n^(−s)| ≤ 16π + 5. -/
 theorem norm_zeta_sub_short_sum_le {s : ℂ} (hs : 1 / 2 ≤ s.re) (ht : 3 ≤ |s.im|) :
     ‖riemannZeta s - ∑ n ∈ Finset.Icc 1 ⌊|s.im|⌋₊, (n : ℂ) ^ (-s)‖ ≤ 16 * π + 5 := by
@@ -782,5 +840,7 @@ theorem norm_zeta_sub_short_sum_le {s : ℂ} (hs : 1 / 2 ≤ s.re) (ht : 3 ≤ |
   calc _ ≤ ‖riemannZeta s - ∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s)‖ +
         ‖∑ n ∈ Finset.Ioc ⌊|s.im|⌋₊ N, (n : ℂ) ^ (-s)‖ := norm_add_le _ _
     _ ≤ 16 * π + 5 := by linarith
+
 end
+
 end Farey

@@ -1,17 +1,17 @@
 module
 
 public import Farey.ZetaRegion
-import Farey.Criterion
+public import Farey.Criterion
 
 @[expose] public section
 
-public import Farey.ZetaRegion
-import Farey.Criterion
 /-!
 # Mertens decay under a zero-free half-plane
+
 If every nontrivial zero of ζ has real part at most β for some β < 1, then M(n) saves a power
 of n, so `MertensDecay` (the hypothesis of C17) holds. RH is the case β = 1/2. Hence (3.5) holds
 under RH without the Vinogradov–Korobov estimate C18.
+
 * `mertens_bound_of_large`: a bound D x exp(−g(log x)) for log x ≥ ℓ₀, with g nondecreasing,
   extends to every n ≥ 1 with another constant, since |M(n)| ≤ n.
 * `mertens_power_saving`: |M(n)| ≤ C n exp(−δ log n) for some δ > 0.
@@ -21,9 +21,12 @@ under RH without the Vinogradov–Korobov estimate C18.
   is then applied with u = κ log x and κ = min(η, δ₀); δ₀ comes from C41 with |t| ≤ 2.
 * `mertensDecay_of_upperBound`, `mertensDecay_of_rh`, `reconstruction_of_rh`: the consequences.
 -/
+
 namespace Farey
 noncomputable section
+
 open Complex Metric
+
 /-- A bound for large x extends to all n ≥ 1 through |M(n)| ≤ n. -/
 theorem mertens_bound_of_large {g : ℝ → ℝ} {D ℓ₀ : ℝ}
     (hg : ∀ a b : ℝ, 0 ≤ a → a ≤ b → g a ≤ g b)
@@ -50,6 +53,7 @@ theorem mertens_bound_of_large {g : ℝ → ℝ} {D ℓ₀ : ℝ}
       _ = Real.exp (g ℓ₀) * n * Real.exp (-(g (Real.log n))) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_right (le_max_right _ _) hn0) hE
+
 /-- Borel–Carathéodory near Re s = 1 in a zero-free half-plane, with exponent M/4. -/
 private lemma reciprocal_near_one {β η t σ M : ℝ} (hβ : 1 / 2 ≤ β) (hβ1 : β < 1)
     (hub : β ∈ upperBounds zeroRealParts) (hη : η = (1 - β) / 36) (ht : 2 ≤ |t|)
@@ -140,6 +144,7 @@ private lemma reciprocal_near_one {β η t σ M : ℝ} (hβ : 1 / 2 ≤ β) (hβ
   rw [norm_inv]
   refine (inv_anti₀ (by positivity) hfin).trans_eq ?_
   rw [mul_inv, inv_div, Real.exp_neg, inv_inv]
+
 /-- If every nontrivial zero has real part at most β < 1, then M(n) saves a power of n. -/
 theorem mertens_power_saving {β : ℝ} (hβ : 1 / 2 ≤ β) (hβ1 : β < 1)
     (hub : β ∈ upperBounds zeroRealParts) :
@@ -207,6 +212,7 @@ theorem mertens_power_saving {β : ℝ} (hβ : 1 / 2 ≤ β) (hβ1 : β < 1)
     (by rw [← hℓdef, sub_sub_cancel]) (by rw [← hℓdef]; exact e1) hz
   rw [show κ * ℓ / 4 = κ / 4 * ℓ by ring, hℓdef] at k
   exact k
+
 /-- The same saving written as a power of n. -/
 theorem mertens_rpow_saving {β : ℝ} (hβ : 1 / 2 ≤ β) (hβ1 : β < 1)
     (hub : β ∈ upperBounds zeroRealParts) :
@@ -218,6 +224,7 @@ theorem mertens_rpow_saving {β : ℝ} (hβ : 1 / 2 ≤ β) (hβ1 : β < 1)
   rw [Real.rpow_def_of_pos hn0,
     show Real.log n * (1 - δ) = Real.log n + -(δ * Real.log n) by ring, Real.exp_add,
     Real.exp_log hn0, ← mul_assoc]
+
 /-- A zero-free half-plane Re s > β with β < 1 gives the decay used in C17. -/
 theorem mertensDecay_of_upperBound {β : ℝ} (hβ : 1 / 2 ≤ β) (hβ1 : β < 1)
     (hub : β ∈ upperBounds zeroRealParts) : MertensDecay := by
@@ -247,14 +254,17 @@ theorem mertensDecay_of_upperBound {β : ℝ} (hβ : 1 / 2 ≤ β) (hβ1 : β < 
     _ = max C 0 * Real.exp (B ^ 2 / (4 * δ)) * n * Real.exp (-(B * s)) := by
         rw [Real.exp_add]
         ring
+
 /-- RH gives the decay used in C17, without the Vinogradov–Korobov estimate. -/
 theorem mertensDecay_of_rh (h : RiemannHypothesis) : MertensDecay :=
   mertensDecay_of_upperBound le_rfl (by norm_num) (rh_iff_zero_upper_bound.mp h)
+
 /-- Under RH, (3.5) holds: |J_K(X) + V*(X)/√X| ≤ C L^(−K−1/2) for L = log X ≥ 1. -/
 theorem reconstruction_of_rh (h : RiemannHypothesis) {K : ℝ} (hK : 0 ≤ K) :
     ∃ C : ℝ, ∀ X : ℝ, 0 < X → 1 ≤ Real.log X →
       |quadJ X (cutoffH K X) (cutoffT K X) + smoothV X / Real.sqrt X| ≤
         C * Real.exp (-(K * Real.log (Real.log X))) / Real.sqrt (Real.log X) :=
   reconstruction_of_mertensDecay (mertensDecay_of_rh h) hK
+
 end
 end Farey

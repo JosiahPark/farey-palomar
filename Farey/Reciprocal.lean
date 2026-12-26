@@ -1,39 +1,39 @@
 module
 
 public import Farey.ZeroFree
-import Farey.Mertens
-import Farey.Criterion
-import Mathlib.Analysis.Complex.CanonicalDecomposition
-import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Analysis.Complex.ExponentialBounds
+public import Farey.Mertens
+public import Farey.Criterion
+public import Mathlib.Analysis.Complex.CanonicalDecomposition
+public import Mathlib.Analysis.Complex.AbsMax
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 @[expose] public section
 
-public import Farey.ZeroFree
-import Farey.Mertens
-import Farey.Criterion
-import Mathlib.Analysis.Complex.CanonicalDecomposition
-import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Analysis.Complex.ExponentialBounds
 /-!
 # Local reciprocal estimate (Lemma 4.2)
+
 We remove one zero at a time with the canonical factor of the outer disc.
 The boundary modulus stays fixed and the central modulus grows by at least
 19/17 per removal, counting repeated zeros automatically. This gives both
 termination and the exponent 9P. The last, zero-free disc uses C26.
 -/
+
 namespace Farey
 noncomputable section
+
 open Metric Set
 open scoped ComplexConjugate Topology
+
 private def removeDiscZero (f : ℂ → ℂ) (w z : ℂ) : ℂ :=
   (((19 / 10 : ℝ) : ℂ) ^ 2 - conj w * z) / ((19 / 10 : ℝ) : ℂ) * dslope f w z
+
 private lemma removeDiscZero_eq {f : ℂ → ℂ} {w z : ℂ} (hw : f w = 0) (hz : z ≠ w) :
     removeDiscZero f w z = Complex.canonicalFactor (19 / 10) w z * f z := by
   rw [removeDiscZero, dslope_of_ne _ hz, slope_def_module, hw, sub_zero,
     smul_eq_mul, Complex.canonicalFactor_apply]
   simp only [div_eq_mul_inv, mul_inv]
   ring
+
 private lemma removeDiscZero_diff {f : ℂ → ℂ} {w : ℂ}
     (hf : DifferentiableOn ℂ f (closedBall 0 (19 / 10))) (hw : ‖w‖ < 17 / 10) :
     DifferentiableOn ℂ (removeDiscZero f w) (closedBall 0 (19 / 10)) := by
@@ -41,6 +41,7 @@ private lemma removeDiscZero_diff {f : ℂ → ℂ} {w : ℂ}
   have hd := (Complex.differentiableOn_dslope
     (Filter.mem_of_superset (isOpen_ball.mem_nhds hm) ball_subset_closedBall)).mpr hf
   exact DifferentiableOn.mul (by fun_prop) hd
+
 private lemma removeDiscZero_bound {f : ℂ → ℂ} {w : ℂ} {M : ℝ}
     (hf : DifferentiableOn ℂ f (closedBall 0 (19 / 10))) (hw : ‖w‖ < 17 / 10)
     (hw0 : f w = 0) (hb : ∀ y ∈ closedBall (0 : ℂ) (19 / 10), ‖f y‖ ≤ M) :
@@ -55,6 +56,7 @@ private lemma removeDiscZero_bound {f : ℂ → ℂ} {w : ℂ} {M : ℝ}
       Complex.norm_canonicalFactor_eval_circle_eq_one hm h, one_mul]
     exact hb z (sphere_subset_closedBall h)
   · rwa [closure_ball (0 : ℂ) (by norm_num : (19 / 10 : ℝ) ≠ 0)]
+
 private lemma removeDiscZero_center {f : ℂ → ℂ} {w : ℂ} (hw : ‖w‖ < 17 / 10)
     (hw0 : f w = 0) (hf : 0 < ‖f 0‖) :
     ‖f 0‖ * (19 / 17) ≤ ‖removeDiscZero f w 0‖ := by
@@ -66,6 +68,7 @@ private lemma removeDiscZero_center {f : ℂ → ℂ} {w : ℂ} (hw : ‖w‖ < 
   have hp := norm_pos_iff.mpr hn.symm
   rw [le_div_iff₀ (by positivity)]
   linarith
+
 private lemma removeDiscZero_cost {f : ℂ → ℂ} {w z : ℂ} {L : ℝ} (hw : ‖w‖ < 17 / 10)
     (hw0 : f w = 0) (hz : ‖z‖ ≤ 3 / 2) (hL : 1 ≤ L) (hd : 1 / L ≤ ‖z - w‖) :
     ‖removeDiscZero f w z‖ ≤ ‖f z‖ * (4 * L) := by
@@ -81,6 +84,7 @@ private lemma removeDiscZero_cost {f : ℂ → ℂ} {w z : ℂ} {L : ℝ} (hw : 
     Complex.norm_conj]
   have hh := (div_le_iff₀ hl).mp hd
   nlinarith [mul_le_mul hw.le hz (norm_nonneg z) (by norm_num : (0 : ℝ) ≤ 17 / 10)]
+
 private lemma disc_zero_free_bound {f : ℂ → ℂ} {M P : ℝ} {z : ℂ}
     (hf : DifferentiableOn ℂ f (closedBall 0 (19 / 10)))
     (hb : ∀ y ∈ closedBall (0 : ℂ) (19 / 10), ‖f y‖ ≤ M)
@@ -104,6 +108,7 @@ private lemma disc_zero_free_bound {f : ℂ → ℂ} {M P : ℝ} {z : ℂ}
     _ ≤ _ := mul_le_mul_of_nonneg_right
       ((mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (neg_le_neg he)) (norm_nonneg _)).trans h)
       (Real.exp_pos _).le
+
 private lemma disc_remove_induction {M P L : ℝ} {z : ℂ} (hP : 2 ≤ Real.exp P)
     (hM : 2 * M ≤ Real.exp P) (hz : ‖z‖ ≤ 3 / 2) (hL : 1 ≤ L)
     (n : ℕ) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (closedBall 0 (19 / 10)))
@@ -148,6 +153,7 @@ private lemma disc_remove_induction {M P L : ℝ} {z : ℂ} (hP : 2 ≤ Real.exp
         (by positivity : 0 ≤ (4 * L) ^ k)).trans_eq ?_
       rw [pow_succ]
       ring
+
 /-- A local minimum modulus bound at distance at least 1/L from all inner zeros. -/
 theorem disc_reciprocal_bound {f : ℂ → ℂ} {M P L : ℝ} {z : ℂ}
     (hf : DifferentiableOn ℂ f (closedBall 0 (19 / 10)))
@@ -175,26 +181,34 @@ theorem disc_reciprocal_bound {f : ℂ → ℂ} {M P L : ℝ} {z : ℂ}
   rw [← Real.rpow_natCast (4 * L) k] at hcost
   exact hcost.trans (mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow_of_exponent_le (by linarith : 1 ≤ 4 * L) hcnt) (by positivity))
+
 /-! ## Applying the disc bound to the regularized zeta function -/
+
 /-- The reciprocal continued across the pole at one. -/
 def zetaReciprocal (s : ℂ) : ℂ := (s - 1) / regularZeta s
+
 @[simp]
 theorem zetaReciprocal_one : zetaReciprocal 1 = 0 := by
   simp [zetaReciprocal]
+
 theorem zetaReciprocal_eq {s : ℂ} (hs : s ≠ 1) :
     zetaReciprocal s = (riemannZeta s)⁻¹ := by
   rw [zetaReciprocal, regularZeta, Function.update_of_ne hs]
   simpa only [mul_one, one_div] using
     mul_div_mul_left (1 : ℂ) (riemannZeta s) (sub_ne_zero.mpr hs)
+
 theorem analyticAt_zetaReciprocal_one : AnalyticAt ℂ zetaReciprocal 1 :=
   (analyticAt_id.sub analyticAt_const).div (analyticAt_regularZeta 1) (by simp [regularZeta])
+
 private lemma center_re (t : ℝ) : (contourPoint 2 t).re = 2 := by
   simp [contourPoint]
+
 private lemma center_norm (t : ℝ) : ‖contourPoint 2 t‖ ≤ 2 + |t| := by
   unfold contourPoint
   refine (norm_add_le _ _).trans ?_
   rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
     Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+
 /-- Lower bound at the centre from the absolutely convergent Möbius series. -/
 theorem regularZeta_center_lower (t : ℝ) : 1 / 2 ≤ ‖regularZeta (contourPoint 2 t)‖ := by
   let s := contourPoint 2 t
@@ -218,6 +232,7 @@ theorem regularZeta_center_lower (t : ℝ) : 1 / 2 ≤ ‖regularZeta (contourPo
   change 1 / 2 ≤ ‖regularZeta s‖
   rw [regularZeta, Function.update_of_ne hn, norm_mul]
   exact hlow.trans (le_mul_of_one_le_left hζ.le hd)
+
 /-- The outer disc lies in Re s ≥ 1/10. The apparent singularity is removable. -/
 theorem regularZeta_disc_upper (t : ℝ) {w : ℂ} (hw : ‖w‖ ≤ 19 / 10) :
     ‖regularZeta (contourPoint 2 t + w)‖ ≤ 10 * (|t| + 5) ^ 2 := by
@@ -247,8 +262,10 @@ theorem regularZeta_disc_upper (t : ℝ) {w : ℂ} (hw : ‖w‖ ≤ 19 / 10) :
   calc
     _ ≤ (|t| + 39 / 10) + (|t| + 49 / 10) * (|t| + 39 / 10) * 10 := by gcongr
     _ ≤ _ := by nlinarith [abs_nonneg t]
+
 /-- P(t) in Lemma 4.2. -/
 def reciprocalP (t : ℝ) := Real.log (20 * (|t| + 5) ^ 2)
+
 /-- Formula (4.2), with the zero exclusion needed only on the inner disc. -/
 theorem local_reciprocal_disc {β L : ℝ} {s : ℂ} (hβ : 1 / 2 ≤ β)
     (hL : 1 ≤ L) (hσ : β + 1 / L ≤ s.re) (h2 : s.re ≤ 2)
@@ -309,6 +326,7 @@ theorem local_reciprocal_disc {β L : ℝ} {s : ℂ} (hβ : 1 / 2 ≤ β)
   refine hnorm.trans ((le_mul_of_one_le_right (by positivity : 0 ≤ |s.im| + 5) h).trans_eq ?_)
   unfold P
   ring
+
 /-- Lemma 4.2 for a zero-free half-plane. -/
 theorem local_reciprocal {β L : ℝ} {s : ℂ} (hβ : 1 / 2 ≤ β)
     (hz : ∀ v : ℂ, β < v.re → v ≠ 1 → riemannZeta v ≠ 0)
@@ -316,6 +334,7 @@ theorem local_reciprocal {β L : ℝ} {s : ℂ} (hβ : 1 / 2 ≤ β)
     ‖zetaReciprocal s‖ ≤ (|s.im| + 5) * Real.exp (16 * reciprocalP s.im) *
       (4 * L) ^ (9 * reciprocalP s.im) :=
   local_reciprocal_disc hβ hL hσ h2 (fun v _ => hz v)
+
 /-- Any upper bound on the real parts of nontrivial zeros gives the required exclusion. -/
 theorem local_reciprocal_of_upperBound {β L : ℝ} {s : ℂ} (hβ : 1 / 2 ≤ β)
     (hub : β ∈ upperBounds zeroRealParts) (hL : 1 ≤ L)
@@ -330,12 +349,14 @@ theorem local_reciprocal_of_upperBound {β L : ℝ} {s : ℂ} (hβ : 1 / 2 ≤ �
     simp at hr
     linarith [Nat.cast_nonneg (α := ℝ) n]
   exact hv.not_ge (hub (show v.re ∈ zeroRealParts from ⟨v, hv0, hn, hv1, rfl⟩))
+
 /-- Under RH the line can be taken just to the right of 1/2. -/
 theorem local_reciprocal_of_rh (hrh : RiemannHypothesis) {L : ℝ} {s : ℂ}
     (hL : 1 ≤ L) (hσ : 1 / 2 + 1 / L ≤ s.re) (h2 : s.re ≤ 2) :
     ‖zetaReciprocal s‖ ≤ (|s.im| + 5) * Real.exp (16 * reciprocalP s.im) *
       (4 * L) ^ (9 * reciprocalP s.im) :=
   local_reciprocal_of_upperBound le_rfl (rh_iff_zero_upper_bound.mp hrh) hL hσ h2
+
 /-- An unconditional version using the upper boundary with a floor at 1/2.
 This also covers the empty-set convention for the real supremum. -/
 theorem local_reciprocal_boundary {L : ℝ} {s : ℂ} (hL : 1 ≤ L)
@@ -345,6 +366,7 @@ theorem local_reciprocal_boundary {L : ℝ} {s : ℂ} (hL : 1 ≤ L)
   refine local_reciprocal_of_upperBound (le_max_left _ _) ?_ hL hσ h2
   intro x hx
   exact le_max_of_le_right ((zeroRealParts_lub ⟨x, hx⟩).1 hx)
+
 /-- For a nonempty set of zero real parts, reflection removes the floor and gives
 the estimate for Θ itself without any assumption of RH. -/
 theorem local_reciprocal_theta (hne : zeroRealParts.Nonempty) {L : ℝ} {s : ℂ}
@@ -357,6 +379,7 @@ theorem local_reciprocal_theta (hne : zeroRealParts.Nonempty) {L : ℝ} {s : ℂ
   rcases le_or_gt (1 / 2 : ℝ) x with h | h
   · exact h.trans (hub hx)
   · linarith [hub (reflect_zero_left hx h)]
+
 /-- The polynomial in height used in the contour shift for Theorem 5.2.
 The exponent is uniform on the whole closed strip. -/
 theorem local_reciprocal_polynomial {β L : ℝ} {s : ℂ} (hβ : 1 / 2 ≤ β)
@@ -380,5 +403,6 @@ theorem local_reciprocal_polynomial {β L : ℝ} {s : ℂ} (hβ : 1 / 2 ≤ β)
   rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
   congr 1
   ring
+
 end
 end Farey

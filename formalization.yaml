@@ -4,7 +4,7 @@ version: v0.4
 project:
   name: Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero boundary
   description: >-
-    Formalization of the main results of J. Park's paper on Farey discrepancy,
+    Selected statements and conditional implications of J. Park's paper on Farey discrepancy,
     Gaussian smoothing, and sparse sampling of the zeta-zero boundary
     (arXiv:2612.25953v1).
   authors:
@@ -22,7 +22,7 @@ sources:
     authors: [Josiah Park]
     id: https://arxiv.org/abs/2612.25953v1
     type: paper
-    location: Theorems 3.1, 4.3, 5.1, 7.1, 7.3; Lemmas 2.1, 4.1, 7.2; Equations 1.1, 1.2; Corollaries 4.4, 5.3, 7.4
+    location: Equation 1.1, Equation 1.2, Lemma 2.1, Lemma 2.2, Theorem 3.1, Lemma 4.1, Lemma 4.2, Theorem 4.3, Corollary 4.4, Theorem 5.1, Theorem 5.2, Corollary 5.3, Theorem 6.1, Theorem 7.1, Lemma 7.2, Theorem 7.3, Corollary 7.4
     relationship: formalizes
     author_endorsement: participated
 
@@ -33,64 +33,102 @@ related_formalizations:
 
 status:
   scope: >-
-    comparator.json selects the 17 paper results re-exported by Solution.lean.
-    Challenge.lean states them independently (importing only Mathlib). Solution
-    checks their transitive axiom closures at compilation.
-  sorry_count: 0
+    29 theorem declarations across 17 source labels. The Mathlib-only
+    Challenge leaves 29 theorem proofs for Comparator, with all definitions
+    specified. Solution checks the allowed axioms of every target.
+  sorry_count: 29
   axioms: [propext, Classical.choice, Quot.sound]
 
 automation:
   methods:
     - method: agent
       framework: Grok
-      tool_setup: Packaging of the development formalization into Palomar layout.
-  spend_usd: not tracked
+      tool_setup: Initial Palomar packaging.
+    - method: agent
+      framework: OpenAI Codex
+      tool_setup: Module port, statement extraction, mapping and verification checks.
   notes: >-
-    Josiah Park is the sole human author and responsible maintainer. AI systems
-    are tools rather than authors.
+    See the linked development repository for proof history. The six
+    vendored Kerr files are separately attributed in Vendor/README.md.
 
 fidelity:
   divergences: >-
-    Statements in Challenge.lean are transcribed from the development repository.
-    Some supporting definitions may be abbreviated pending final local verification.
+    Theorem 5.1 transfers explicit Mertens bounds under RH, including the
+    stated envelope formulas. Theorem 5.2 and Corollary 5.3 assume RH.
+    Theorem 6.1 assumes Dirichlet GRH. Theorem 7.1 is an equivalence.
+    Lemma 7.2 and Theorem 7.3 take negative moments, critical-line
+    simplicity and the two Ng inputs as premises. Corollary 7.4 uses a
+    pointwise Mertens hypothesis in place of simplicity. See README.md for
+    the scope of each selected declaration.
 
 review:
   status: agent-reviewed
-  reviewers: [Grok]
   notes: >-
-    Ready for the pinned Palomar preflight on the exact public commit before intake.
+    Statement and dependency review only. Check the exact commit's
+    mechanical report separately. Registry review remains outstanding.
 
 alignment:
   namespace: Farey
   statements:
     - source: Equation 1.1
-      lean: Farey.equation_1_1
-      status: statement transcribed
+      lean: Farey.transport_formula
+    - source: Equation 1.2
+      lean: Farey.sobolev_eq_transport
     - source: Lemma 2.1
       lean: Farey.lemma_2_1
-      status: statement transcribed
+    - source: Lemma 2.2
+      lean: Farey.laplace_singular_at_abscissa
+    - source: Lemma 2.2
+      lean: Farey.laplace_abscissa_le_of_regular
+    - source: Lemma 2.2
+      lean: Farey.sampled_singular_at_abscissa
+    - source: Lemma 2.2
+      lean: Farey.mellin_singular_at_abscissa
     - source: Theorem 3.1
       lean: Farey.theorem_3_1
-      status: statement transcribed
     - source: Lemma 4.1
       lean: Farey.lemma_4_1
-      status: statement transcribed
+    - source: Lemma 4.1
+      lean: Farey.lemma_4_1_unique
+    - source: Lemma 4.2
+      lean: Farey.local_reciprocal
+    - source: Lemma 4.2
+      lean: Farey.local_reciprocal_theta_unconditional
     - source: Theorem 4.3
       lean: Farey.theorem_4_3
-      status: statement transcribed
     - source: Corollary 4.4
       lean: Farey.corollary_4_4
-      status: statement transcribed
+    - source: Corollary 4.4
+      lean: Farey.corollary_4_4_violations
     - source: Theorem 5.1
-      lean: Farey.theorem_5_1
-      status: statement transcribed
+      lean: Farey.mertens_transfer_of_profile
+    - source: Theorem 5.1
+      lean: Farey.mertens_transfer_balazard
+    - source: Theorem 5.1
+      lean: Farey.mertens_transfer_bfh
+    - source: Theorem 5.2
+      lean: Farey.abs_smoothV_div_sqrt_le_of_rh
+    - source: Theorem 5.2
+      lean: Farey.abs_quadJ_le_exp_of_rh
+    - source: Corollary 5.3
+      lean: Farey.abs_quadJ_explicit_cutoff_of_rh
+    - source: Theorem 6.1
+      lean: Farey.inertSmooth_le_exp_of_grh
+    - source: Theorem 6.1
+      lean: Farey.inert_family_average_le_exp_of_grh
+    - source: Theorem 7.1
+      lean: Farey.weak_mertens_iff_farey_integral
+    - source: Theorem 7.1
+      lean: Farey.weak_farey_integral_iff_dyadic
     - source: Lemma 7.2
       lean: Farey.lemma_7_2
-      status: statement transcribed
     - source: Theorem 7.3
       lean: Farey.theorem_7_3
-      status: statement transcribed
+    - source: Theorem 7.3
+      lean: Farey.theorem_7_3_exceptional
+    - source: Corollary 7.4
+      lean: Farey.corollary_7_4
 
 acknowledgements: >-
-  Lean and Mathlib contributors. Dependency licenses remain their own; this
-  repository's code is licensed under MIT.
+  Lean and Mathlib contributors, and James C. Kerr for the first-zero proof.
+  The files under Vendor retain the Apache-2.0 license.

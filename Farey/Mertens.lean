@@ -1,50 +1,51 @@
 module
 
 public import Farey.Quadratic
-import Farey.Gaussian
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Analysis.MellinInversion
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.NumberTheory.LSeries.Dirichlet
-import Mathlib.Analysis.Complex.ExponentialBounds
+public import Farey.Gaussian
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Analysis.MellinInversion
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.NumberTheory.LSeries.Dirichlet
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 @[expose] public section
 
-public import Farey.Quadratic
-import Farey.Gaussian
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Analysis.MellinInversion
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.NumberTheory.LSeries.Dirichlet
-import Mathlib.Analysis.Complex.ExponentialBounds
 /-!
 # The smoothed Mertens function M₁: smoothing, Perron inversion and finite bounds
+
 Reference: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the
 zeta-zero boundary*, arXiv:2612.25953v1 [math.NT]. The proof of Theorem 3.1 cites the
 Vinogradov–Korobov bound M(t) ≪ t exp(−c (log t)^(3/5) (log log t)^(−1/5)) for the Mertens
 function M(t) = ∑_{n ≤ t} μ(n). In this repository that bound is item C18, split into
+
 * C19 (this file): logarithmic smoothing, an elementary inequality;
 * C20 (this file): the absolutely convergent Perron formula for the smoothed function M₁;
 * C21 (this file) takes the C22 region as a hypothesis, chooses the height and handles small
   orders, giving the Vinogradov–Korobov estimate for M under that hypothesis.
 * C23–C25 (this file) give truncation, the finite rectangle and a decay estimate.
 * C22: the Vinogradov–Korobov zero-free region with the bound for 1/ζ there.
+
 ## Proved here (C19)
+
 For real x let M₁(x) = ∑_{1 ≤ n ≤ x} μ(n) log(x/n) (`mertensLog`), and write M(x) for
 `mertens ⌊x⌋₊`.
+
 * `mertensLog_sub_eq`: for 0 < x ≤ y,
   M₁(y) − M₁(x) = M(x) log(y/x) + ∑_{x < n ≤ y} μ(n) log(y/n).
 * `abs_mertensLog_window_le`: for 0 < x ≤ y the window sum ∑_{x < n ≤ y} μ(n) log(y/n) has
   absolute value at most log(y/x) (y − x + 1).
 * `abs_mertens_le_mertensLog`: for x > 0 and h > 0,
   |M(x)| ≤ (|M₁(x e^h)| + |M₁(x)|)/h + x (e^h − 1) + 1.
+
 The last inequality turns a bound for M₁ into a bound for M: with h small it costs only the
 factor 1/h on the M₁ side and the term x(e^h − 1) ≈ x h on the other.
+
 ## Proved here (C20)
+
 Write s = c + it (`contourPoint c t`) and let `logCut u = max(0, −log u)`, so that
 `logCut (n/x) = log(x/n)` for n ≤ x and 0 for n ≥ x.
+
 * `logCut_div`: logCut(y/x) = max(0, log(x/y)) for all real x, y.
 * `mellin_logCut`: for Re s > 0 the Mellin integral ∫₀^∞ u^(s−1) logCut(u) du = ∫₀¹ u^(s−1)
   log(1/u) du converges absolutely and equals 1/s². The proof differentiates Mathlib's
@@ -59,29 +60,37 @@ Write s = c + it (`contourPoint c t`) and let `logCut u = max(0, −log u)`, so 
   The proof sums the previous formula at y = x/n against μ(n): the series ∑ μ(n) n^(−s) x^s/s²
   is dominated by x^c |μ(n)| n^(−c)/(c² + t²), so sum and integral may be exchanged, and
   ∑ μ(n) n^(−s) = 1/ζ(s) for Re s > 1 (Mathlib's `LSeries_one_mul_Lseries_moebius`).
+
 ## Finite bounds (C23–C25)
+
 The two tails cost at most 2 x^c |ζ(c)|/T before normalization. On a zero-free rectangle
 with reciprocal bounded by B away from 1, the regularized kernel is holomorphic even
 at 1. The left and horizontal edges cost at most π x^a B/a and 2(c−a)x^c B/T².
 For T = exp u, the conditions in `abs_mertensLog_le_of_perron_height` give exponential
 saving. At log x + 2 ≤ exp (u/2), C19 then gives |M(x)| ≤ (7 + 12e/π) x exp (−u/4).
+
 ## Proved here (C21)
+
 Under `VinogradovKorobovRegion` (the statement of C22, an explicit hypothesis),
 `vinogradovKorobovMertens_of_region` gives `VinogradovKorobovMertens`; the height is
 u = (c₀/2) ℓ^(3/5) (log ℓ)^(−1/5) with ℓ = log x, and orders below an explicit threshold go into
 the constant. See the section docstring below. The region itself (C22) and hence the
 unconditional Mertens estimate (C18) remain open.
 -/
+
 namespace Farey
 noncomputable section
 open Finset ArithmeticFunction
+
 /-- C19. The logarithmic mean M₁(x) = ∑_{1 ≤ n ≤ x} μ(n) log(x/n) of the Möbius function. -/
 def mertensLog (x : ℝ) : ℝ :=
   ∑ n ∈ Icc 1 ⌊x⌋₊, ((moebius n : ℤ) : ℝ) * Real.log (x / n)
+
 private lemma Icc_one_eq_Ioc_zero (N : ℕ) : Icc 1 N = Ioc 0 N := by
   ext n
   simp only [mem_Icc, mem_Ioc]
   omega
+
 /-- C19. For 0 < x ≤ y,
 M₁(y) − M₁(x) = M(x) log(y/x) + ∑_{x < n ≤ y} μ(n) log(y/n). -/
 theorem mertensLog_sub_eq {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
@@ -103,6 +112,7 @@ theorem mertensLog_sub_eq {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
       ∑ n ∈ Icc 1 ⌊y⌋₊, ((moebius n : ℤ) : ℝ) * Real.log (y / n) := rfl
   rw [hy_eq, Icc_one_eq_Ioc_zero, ← Finset.sum_Ioc_consecutive _ (Nat.zero_le _) hab, hfirst]
   ring
+
 /-- C19. For 0 < x ≤ y the window sum satisfies
 |∑_{x < n ≤ y} μ(n) log(y/n)| ≤ log(y/x) (y − x + 1). -/
 theorem abs_mertensLog_window_le {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
@@ -139,6 +149,7 @@ theorem abs_mertensLog_window_le {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
         rw [Finset.sum_const, nsmul_eq_mul]
     _ ≤ (y - x + 1) * Real.log (y / x) := mul_le_mul_of_nonneg_right hcard hlogxy
     _ = Real.log (y / x) * (y - x + 1) := mul_comm _ _
+
 /-- C19. Logarithmic smoothing: for x > 0 and h > 0,
 |M(x)| ≤ (|M₁(x e^h)| + |M₁(x)|)/h + x (e^h − 1) + 1. -/
 theorem abs_mertens_le_mertensLog {x h : ℝ} (hx : 0 < x) (hh : 0 < h) :
@@ -175,22 +186,31 @@ theorem abs_mertens_le_mertensLog {x h : ℝ} (hx : 0 < x) (hh : 0 < h) :
     _ = (|mertensLog y| + |mertensLog x|) / h + x * (Real.exp h - 1) + 1 := by
         rw [add_div, mul_div_cancel_left₀ _ hh.ne', hy_def]
         ring
+
 /-! ## C20 · Perron formula for M₁ -/
+
 section Perron
+
 open MeasureTheory
+
 /-- C20. The kernel u ↦ max(0, −log u), equal to log(1/u) on (0, 1] and to 0 for u ≥ 1. Its
 Mellin transform is 1/s². -/
 def logCut (u : ℝ) : ℝ := max 0 (-Real.log u)
+
 /-- C20. logCut(y/x) = max(0, log(x/y)). -/
 theorem logCut_div (x y : ℝ) : logCut (y / x) = max 0 (Real.log (x / y)) := by
   rw [logCut, ← Real.log_inv, inv_div]
+
 /-- The indicator of (0, 1] as a complex-valued function. -/
 private def unitBox : ℝ → ℂ := Set.indicator (Set.Ioc 0 1) (fun _ => 1)
+
 private lemma unitBox_eq_zero {t : ℝ} (ht : 1 < t) : unitBox t = 0 := by
   rw [unitBox, Set.indicator_of_notMem (fun hm => (not_le.mpr ht) (Set.mem_Ioc.mp hm).2)]
+
 private lemma norm_unitBox_le (t : ℝ) : ‖unitBox t‖ ≤ 1 := by
   unfold unitBox
   exact (norm_indicator_le_norm_self _ _).trans (by simp)
+
 private lemma logCut_eq_smul {t : ℝ} (ht : 0 < t) :
     ((logCut t : ℝ) : ℂ) = (-1 : ℂ) • (Real.log t • unitBox t) := by
   show ((logCut t : ℝ) : ℂ) = (-1 : ℂ) * ((Real.log t : ℂ) * unitBox t)
@@ -203,6 +223,7 @@ private lemma logCut_eq_smul {t : ℝ} (ht : 0 < t) :
   · rw [unitBox_eq_zero h, logCut, max_eq_left (neg_nonpos.mpr (Real.log_nonneg h.le)),
       Complex.ofReal_zero]
     ring
+
 /-- C20. The Mellin pair ∫₀¹ u^(s−1) log(1/u) du = 1/s² for Re s > 0, with absolute
 convergence. -/
 theorem mellin_logCut {s : ℂ} (hs : 0 < s.re) :
@@ -247,19 +268,23 @@ theorem mellin_logCut {s : ℂ} (hs : 0 < s.re) :
     _ = 1 / s ^ 2 := by
         rw [hval]
         ring
+
 private lemma contourPoint_re (c t : ℝ) : (contourPoint c t).re = c := by
   simp [contourPoint]
+
 private lemma contourPoint_ne_zero {c : ℝ} (hc : 0 < c) (t : ℝ) : contourPoint c t ≠ 0 := by
   intro h
   have h' := congrArg Complex.re h
   rw [contourPoint_re, Complex.zero_re] at h'
   exact hc.ne' h'
+
 private lemma integrable_inv_sq_add_sq {c : ℝ} (hc : 0 < c) :
     Integrable (fun t : ℝ => (c ^ 2 + t ^ 2)⁻¹) := by
   refine ((integrable_inv_one_add_sq.comp_div hc.ne').const_mul (c ^ 2)⁻¹).congr
     (ae_of_all _ fun t => ?_)
   show (c ^ 2)⁻¹ * (1 + (t / c) ^ 2)⁻¹ = (c ^ 2 + t ^ 2)⁻¹
   rw [← mul_inv, div_pow, mul_add, mul_one, mul_div_cancel₀ _ (pow_ne_zero 2 hc.ne')]
+
 /-- C20. For v > 0 and c > 0, t ↦ v^(−s)/s² is integrable on the line s = c + it. -/
 theorem integrable_cpow_div_sq {v c : ℝ} (hv : 0 < v) (hc : 0 < c) :
     Integrable (fun t : ℝ => (v : ℂ) ^ (-contourPoint c t) / contourPoint c t ^ 2) := by
@@ -275,11 +300,13 @@ theorem integrable_cpow_div_sq {v c : ℝ} (hv : 0 < v) (hc : 0 < c) :
       norm_pow, Complex.sq_norm, contourPoint, Complex.normSq_add_mul_I, div_eq_mul_inv]
   exact ((integrable_inv_sq_add_sq hc).const_mul (v ^ (-c))).mono' hcont.aestronglyMeasurable
     (Filter.Eventually.of_forall fun t => (hnorm t).le)
+
 private lemma continuousAt_logCut {v : ℝ} (hv : 0 < v) :
     ContinuousAt (fun u : ℝ => ((logCut u : ℝ) : ℂ)) v := by
   have h : ContinuousAt (fun u : ℝ => max 0 (-Real.log u)) v :=
     continuousAt_const.max (Real.continuousAt_log hv.ne').neg
   exact Complex.continuous_ofReal.continuousAt.comp h
+
 private lemma verticalIntegrable_logCut {c : ℝ} (hc : 0 < c) :
     Complex.VerticalIntegrable (mellin (fun u : ℝ => ((logCut u : ℝ) : ℂ))) c := by
   have h : Integrable (fun t : ℝ =>
@@ -290,6 +317,7 @@ private lemma verticalIntegrable_logCut {c : ℝ} (hc : 0 < c) :
       mellin (fun u : ℝ => ((logCut u : ℝ) : ℂ)) (contourPoint c t)
     rw [(mellin_logCut hs).2, Complex.ofReal_one, Complex.one_cpow]
   exact h
+
 /-- C20. Mellin inversion of the kernel: for v > 0 and c > 0,
 logCut(v) = (2π)⁻¹ ∫ v^(−s)/s² dt on s = c + it. -/
 theorem logCut_eq_contour {v c : ℝ} (hv : 0 < v) (hc : 0 < c) :
@@ -311,6 +339,7 @@ theorem logCut_eq_contour {v c : ℝ} (hv : 0 < v) (hc : 0 < c) :
     rw [one_div, Complex.ofReal_inv, Complex.ofReal_mul, Complex.ofReal_ofNat]
   rw [hI, ← hk]
   exact h.symm
+
 private lemma cpow_ratio {y X : ℝ} (hy : 0 < y) (hX : 0 < X) (s : ℂ) :
     (X : ℂ) ^ s / (y : ℂ) ^ s = ((y / X : ℝ) : ℂ) ^ (-s) := by
   rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hX.ne'),
@@ -321,6 +350,7 @@ private lemma cpow_ratio {y X : ℝ} (hy : 0 < y) (hX : 0 < X) (s : ℂ) :
     Complex.ofReal_sub]
   congr 1
   ring
+
 /-- C20. The one-term Perron formula: for y > 0 and c > 0,
 max(0, log y) = (2π)⁻¹ ∫ y^s/s² dt on s = c + it. -/
 theorem max_log_eq_contour {y c : ℝ} (hy : 0 < y) (hc : 0 < c) :
@@ -334,6 +364,7 @@ theorem max_log_eq_contour {y c : ℝ} (hy : 0 < y) (hc : 0 < c) :
   show ((1 / y : ℝ) : ℂ) ^ (-contourPoint c t) / contourPoint c t ^ 2 =
     (y : ℂ) ^ contourPoint c t / contourPoint c t ^ 2
   rw [← cpow_ratio one_pos hy, Complex.ofReal_one, Complex.one_cpow, div_one]
+
 /-- `∑_{n ≥ 1} μ(n) n^(−s) = ζ(s)⁻¹` for `Re s > 1`. -/
 private lemma lseries_moebius_eq_inv {s : ℂ} (hs : 1 < s.re) :
     LSeries (fun n : ℕ => (moebius n : ℂ)) s = (riemannZeta s)⁻¹ := by
@@ -341,16 +372,19 @@ private lemma lseries_moebius_eq_inv {s : ℂ} (hs : 1 < s.re) :
   rw [LSeries_one_eq_riemannZeta hs] at h
   rw [inv_eq_one_div, eq_div_iff (riemannZeta_ne_zero_of_one_lt_re hs)]
   exact (mul_comm _ _).trans h
+
 /-- The n-th term μ(n) n^(−s) x^s/s² of the Perron integrand of M₁. -/
 private def m1Term (x c : ℝ) (n : ℕ) (t : ℝ) : ℂ :=
   LSeries.term (fun n : ℕ => (moebius n : ℂ)) (contourPoint c t) n *
     ((x : ℂ) ^ contourPoint c t / contourPoint c t ^ 2)
+
 private lemma m1Term_eq {x c : ℝ} (hx : 0 < x) {n : ℕ} (hn : n ≠ 0) (t : ℝ) :
     m1Term x c n t = (moebius n : ℂ) *
       ((((n : ℝ) / x : ℝ) : ℂ) ^ (-contourPoint c t) / contourPoint c t ^ 2) := by
   have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
   rw [← cpow_ratio hn' hx, Complex.ofReal_natCast, m1Term, LSeries.term_of_ne_zero hn]
   ring
+
 /-- C20. Perron formula for the smoothed Mertens function: for x > 0 and c > 1,
 M₁(x) = ∑_{n ≤ x} μ(n) log(x/n) = (2π)⁻¹ ∫ x^s / (s² ζ(s)) dt on s = c + it. -/
 theorem mertensLog_eq_contour {x c : ℝ} (hx : 0 < x) (hc : 1 < c) :
@@ -433,7 +467,9 @@ theorem mertensLog_eq_contour {x c : ℝ} (hx : 0 < x) (hc : 1 < c) :
       Complex.ofReal_mul, Complex.ofReal_intCast]
   rw [hsumeq]
   exact hfin.unique hS'
+
 /-! ### Truncating the Perron integral (C23) -/
+
 set_option maxHeartbeats 800000 in
 /-- The reciprocal Dirichlet series is majorized by ζ on the real axis. -/
 theorem norm_inv_zeta_le_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
@@ -454,9 +490,11 @@ theorem norm_inv_zeta_le_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
   apply div_le_div_of_nonneg_right _ (by positivity)
   rw [Complex.norm_intCast]
   exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+
 /-- The value at the pole of ζ is filled in by zero, using (s−1)ζ(s). -/
 def perronKernel (x : ℝ) (s : ℂ) : ℂ :=
   (x : ℂ) ^ s / s ^ 2 * ((s - 1) / regularZeta s)
+
 theorem perronKernel_eq {s : ℂ} (hs : s ≠ 1) (x : ℝ) :
     perronKernel x s = (x : ℂ) ^ s / (s ^ 2 * riemannZeta s) := by
   rw [perronKernel, regularZeta, Function.update_of_ne hs]
@@ -464,6 +502,7 @@ theorem perronKernel_eq {s : ℂ} (hs : s ≠ 1) (x : ℝ) :
     simpa only [mul_one] using mul_div_mul_left (1 : ℂ) (riemannZeta s) (sub_ne_zero.mpr hs)
   rw [he]
   ring
+
 theorem differentiableAt_perronKernel {x : ℝ} (hx : 0 < x) {s : ℂ} (hs : 0 < s.re)
     (hz : s ≠ 1 → riemannZeta s ≠ 0) : DifferentiableAt ℂ (perronKernel x) s := by
   have h0 : s ≠ 0 := by intro h; simp [h] at hs
@@ -476,6 +515,7 @@ theorem differentiableAt_perronKernel {x : ℝ} (hx : 0 < x) {s : ℂ} (hs : 0 <
     differentiableAt_id.const_cpow (Or.inl (Complex.ofReal_ne_zero.mpr hx.ne'))
   exact (hp.div (differentiableAt_id.pow 2) (pow_ne_zero 2 h0)).mul
     ((differentiableAt_id.sub_const 1).div (analyticAt_regularZeta s).differentiableAt hr)
+
 private lemma norm_perronKernel_le {x σ t B : ℝ} (hx : 0 < x) (hB : 0 ≤ B)
     (hz : contourPoint σ t ≠ 1 → ‖(riemannZeta (contourPoint σ t))⁻¹‖ ≤ B) :
     ‖perronKernel x (contourPoint σ t)‖ ≤ x ^ σ * B * (σ ^ 2 + t ^ 2)⁻¹ := by
@@ -489,6 +529,7 @@ private lemma norm_perronKernel_le {x σ t B : ℝ} (hx : 0 < x) (hB : 0 ≤ B)
   rw [hsq, mul_comm ((σ ^ 2 + t ^ 2)⁻¹), ← mul_assoc]
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hz h) (by positivity))
     (by positivity)
+
 private lemma perron_tail {f : ℝ → ℂ} {T K : ℝ} (hT : 0 < T)
     (hf : ∀ t > T, ‖f t‖ ≤ K * (t ^ 2)⁻¹) :
     ‖∫ t in Set.Ioi T, f t‖ ≤ K / T := by
@@ -503,6 +544,7 @@ private lemma perron_tail {f : ℝ → ℂ} {T K : ℝ} (hT : 0 < T)
       rw [integral_const_mul, integral_Ioi_rpow_of_lt hn hT,
         show (-2 : ℝ) + 1 = -1 by norm_num, Real.rpow_neg hT.le, Real.rpow_one]
       ring
+
 /-- Both discarded tails together, before multiplying by 1/(2π). -/
 theorem norm_perron_truncation_le {x c T : ℝ} (hx : 0 < x) (hc : 1 < c) (hT : 0 < T) :
     ‖(∫ t : ℝ, perronKernel x (contourPoint c t)) -
@@ -540,11 +582,14 @@ theorem norm_perron_truncation_le {x c T : ℝ} (hx : 0 < x) (hc : 1 < c) (hT : 
   change ‖(∫ t, f t) - (∫ t in -T..T, f t)‖ ≤ 2 * K / T
   rw [he]
   exact (norm_add_le _ _).trans ((add_le_add hm hp).trans_eq (by ring))
+
 /-! ### The finite rectangle (C24) -/
+
 /-- Input on the closed rectangle. At s = 1 the kernel already vanishes. -/
 def PerronRectangle (a c T B : ℝ) : Prop :=
   ∀ σ ∈ Set.Icc a c, ∀ t ∈ Set.Icc (-T) T, contourPoint σ t ≠ 1 →
     riemannZeta (contourPoint σ t) ≠ 0 ∧ ‖(riemannZeta (contourPoint σ t))⁻¹‖ ≤ B
+
 /-- Shift the truncated integral across the rectangle and bound the two horizontal sides. -/
 theorem norm_perron_shift_le {x a c T B : ℝ} (hx : 1 ≤ x) (ha : 0 < a) (hac : a ≤ c)
     (hT : 0 < T) (hB : 0 ≤ B) (hz : PerronRectangle a c T B) :
@@ -592,6 +637,7 @@ theorem norm_perron_shift_le {x a c T B : ℝ} (hx : 1 ≤ x) (ha : 0 < a) (hac 
     _ = ‖H T - H (-T)‖ := by rw [hdiff]
     _ ≤ _ := (norm_sub_le _ _).trans ((add_le_add (hH T ⟨ht, le_rfl⟩ rfl)
       (hH (-T) ⟨le_rfl, ht⟩ (neg_sq T))).trans_eq (by ring))
+
 /-- On the left edge integrate 1/(a²+t²) exactly before bounding by π/a. -/
 theorem norm_perron_left_le {x a c T B : ℝ} (hx : 0 < x) (ha : 0 < a) (hac : a ≤ c)
     (hT : 0 < T) (hB : 0 ≤ B) (hz : PerronRectangle a c T B) :
@@ -609,6 +655,7 @@ theorem norm_perron_left_le {x a c T B : ℝ} (hx : 0 < x) (ha : 0 < a) (hac : a
       apply mul_le_mul_of_nonneg_left _ (by positivity)
       apply mul_le_mul_of_nonneg_left _ (by positivity)
       linarith [Real.arctan_lt_pi_div_two (T / a)]
+
 /-- A finite-height estimate for M₁ with separate left, horizontal and tail contributions.
 The only zeta input on the shifted rectangle is the explicit hypothesis hz. -/
 theorem abs_mertensLog_le_rectangle {x a c T B : ℝ} (hx : 1 ≤ x) (ha : 0 < a)
@@ -636,7 +683,9 @@ theorem abs_mertensLog_le_rectangle {x a c T B : ℝ} (hx : 1 ≤ x) (ha : 0 < a
   exact (htri W (V c)).trans (add_le_add ((htri (V c) (V a)).trans
     (add_le_add (norm_perron_left_le hx0 ha hac hT hB hz)
       (norm_perron_shift_le hx ha hac hT hB hz))) (norm_perron_truncation_le hx0 hc hT))
+
 /-! ### Choosing the Perron line and height (C25) -/
+
 /-- Put c = 1 + 1/log x and T = exp u. If the width of the rectangle saves exp u
 and the two zeta majorants cost at most exp (u/2), the net saving is exp (u/2). -/
 theorem abs_mertensLog_le_of_perron_height {x a u : ℝ} (hx1 : 1 ≤ x)
@@ -698,6 +747,7 @@ theorem abs_mertensLog_le_of_perron_height {x a u : ℝ} (hx1 : 1 ≤ x)
       · gcongr
       · gcongr
     _ = _ := by rw [hratio]; ring
+
 /-- The same rectangle works at x and x exp(h), since the latter right edge
 moves left. One extra unit in the logarithmic budget covers the second point. -/
 theorem abs_mertens_le_of_perron_height {x a u : ℝ} (hx1 : 1 ≤ x)
@@ -756,13 +806,17 @@ theorem abs_mertens_le_of_perron_height {x a u : ℝ} (hx1 : 1 ≤ x)
   change (|mertensLog y| + |mertensLog x|) / h + x * (Real.exp h - 1) + 1 ≤ (4 * K + 3) * x * h
   exact (add_le_add (add_le_add hmain (mul_le_mul_of_nonneg_left hinc hx0.le)) hone).trans_eq
     (by ring)
+
 end Perron
+
 /-! ## C21 · The Mertens bound from a Vinogradov–Korobov region
+
 `VinogradovKorobovRegion` is the statement of C22, used here only as a hypothesis: with
 λ(t) = log(|t| + 3) there are c₀ > 0 and A₀ such that ζ(σ + it) ≠ 0 and
 |1/ζ(σ + it)| ≤ A₀ λ(t)^(2/3) (log λ(t))^(1/3) whenever σ + it ≠ 1 and
 σ ≥ 1 − c₀ λ(t)^(−2/3) (log λ(t))^(−1/3). `VinogradovKorobovRegionWith c₀ A₀` is the same
 statement with the constants named.
+
 * `perronRectangle_of_region`: if the region holds with constants c₀ ≥ 0 and A ≥ 0, and
   u ≥ 0, ℓ > 0 satisfy u Λ^(2/3) (log Λ)^(1/3) ≤ c₀ ℓ and A Λ² ≤ e^(u/2) with Λ = u + 2, then
   `PerronRectangle (1 − u/ℓ) c (e^u) (e^(u/2))` holds for every c. On |t| ≤ e^u one has
@@ -780,10 +834,13 @@ statement with the constants named.
   absorbed into the constant through |M(n)| ≤ n.
 * `mertensDecay_of_region` and `reconstruction_of_region`: with C17, the region gives
   `MertensDecay` and (3.5), |J_K(X) + V*(X)/√X| ≤ C L^(−K−1/2) for L = log X ≥ 1.
+
 Not proved here: the region itself (C22). Hence the unconditional Vinogradov–Korobov
 estimate (C18) and Theorem 3.1 (C3) remain conditional on `VinogradovKorobovRegion` in Lean.
 -/
+
 section Region
+
 /-- The C22 inequalities with named constants c₀ and A₀, where λ(t) = log(|t| + 3). -/
 def VinogradovKorobovRegionWith (c₀ A₀ : ℝ) : Prop :=
   ∀ σ t : ℝ, contourPoint σ t ≠ 1 →
@@ -792,13 +849,16 @@ def VinogradovKorobovRegionWith (c₀ A₀ : ℝ) : Prop :=
       riemannZeta (contourPoint σ t) ≠ 0 ∧
         ‖(riemannZeta (contourPoint σ t))⁻¹‖ ≤
           A₀ * Real.log (|t| + 3) ^ (2 / 3 : ℝ) * Real.log (Real.log (|t| + 3)) ^ (1 / 3 : ℝ)
+
 /-- C22, taken as a hypothesis by C21: the Vinogradov–Korobov zero-free region with the bound
 for 1/ζ there, for some c₀ > 0 and some A₀. -/
 def VinogradovKorobovRegion : Prop :=
   ∃ c₀ : ℝ, 0 < c₀ ∧ ∃ A₀ : ℝ, VinogradovKorobovRegionWith c₀ A₀
+
 private lemma vk_one_lt_log (t : ℝ) : 1 < Real.log (|t| + 3) := by
   rw [Real.lt_log_iff_exp_lt (show (0 : ℝ) < |t| + 3 by positivity)]
   linarith [Real.exp_one_lt_three, abs_nonneg t]
+
 private lemma vk_log_le {t u : ℝ} (hu : 0 ≤ u) (ht : |t| ≤ Real.exp u) :
     Real.log (|t| + 3) ≤ u + 2 := by
   have h1 : 1 ≤ Real.exp u := Real.one_le_exp hu
@@ -808,6 +868,7 @@ private lemma vk_log_le {t u : ℝ} (hu : 0 ≤ u) (ht : |t| ≤ Real.exp u) :
     nlinarith
   rw [Real.log_le_iff_le_exp (show (0 : ℝ) < |t| + 3 by positivity), Real.exp_add]
   linarith [mul_le_mul_of_nonneg_left h2 (Real.exp_pos u).le]
+
 private lemma vk_regionWith_mono {c₀ c₁ A₀ A : ℝ} (hc : c₀ ≤ c₁) (hA : A₀ ≤ A)
     (h : VinogradovKorobovRegionWith c₁ A₀) : VinogradovKorobovRegionWith c₀ A := by
   intro σ t hne hσ
@@ -820,6 +881,7 @@ private lemma vk_regionWith_mono {c₀ c₁ A₀ A : ℝ} (hc : c₀ ≤ c₁) (
   have hX' : 0 ≤ Real.log (|t| + 3) ^ (2 / 3 : ℝ) := Real.rpow_nonneg (by linarith) _
   have hY' : 0 ≤ Real.log (Real.log (|t| + 3)) ^ (1 / 3 : ℝ) := Real.rpow_nonneg hl0.le _
   exact ⟨h0, hb.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hA hX') hY')⟩
+
 /-- C21. The region gives the C24 rectangle [1 − u/ℓ, c] × [−e^u, e^u] with B = e^(u/2), for
 any right edge c, once u Λ^(2/3) (log Λ)^(1/3) ≤ c₀ ℓ and A Λ² ≤ e^(u/2), where Λ = u + 2. -/
 theorem perronRectangle_of_region {c₀ A u ℓ c : ℝ} (hc₀ : 0 ≤ c₀) (hA : 0 ≤ A) (hu : 0 ≤ u)
@@ -868,6 +930,7 @@ theorem perronRectangle_of_region {c₀ A u ℓ c : ℝ} (hc₀ : 0 ≤ c₀) (h
             (mul_nonneg hA hΛ0)
     _ = A * (u + 2) ^ 2 := by ring
     _ ≤ Real.exp (u / 2) := hz
+
 /-- The height u = κ ℓ^(3/5) (log ℓ)^(−1/5), κ = c₀/2, meets every condition of C25 and of
 `perronRectangle_of_region` once ℓ ≥ max(e, 11520/κ⁵, (192A)⁵/κ⁵). -/
 private lemma vk_height {c₀ A ℓ u : ℝ} (hc₀ : 0 < c₀) (hc₀1 : c₀ ≤ 1) (hA : 1 ≤ A)
@@ -977,6 +1040,7 @@ private lemma vk_height {c₀ A ℓ u : ℝ} (hc₀ : 0 < c₀) (hc₀1 : c₀ �
           rw [hu5, mul_assoc ((c₀ / 2) ^ 5 * ℓ ^ 3), inv_mul_cancel₀ hm0.ne', mul_one]
       _ = 4 * (c₀ / 2) ^ 5 * ℓ ^ 3 := by ring
       _ ≤ c₀ ^ 3 * ℓ ^ 3 := mul_le_mul_of_nonneg_right hc3 (pow_nonneg hℓ0.le 3)
+
 /-- C21, explicit form. Let 0 < c₀ ≤ 1, A ≥ 1, κ = c₀/2 and ℓ₀ = max(e, 11520/κ⁵, (192A)⁵/κ⁵).
 Under the region with constants c₀ and A, every x ≥ 1 with ℓ = log x ≥ ℓ₀ satisfies
 |M(x)| ≤ (7 + 12e/π) x exp(−(κ/4) ℓ^(3/5) (log ℓ)^(−1/5)). -/
@@ -1009,6 +1073,7 @@ theorem abs_mertens_le_of_region {c₀ A x : ℝ} (hc₀ : 0 < c₀) (hc₀1 : c
     ring
   rw [← hu4]
   exact h
+
 private lemma vk_le_mul_exp_neg {y C E : ℝ} (hy : 0 ≤ y) (hC : Real.exp E ≤ C) :
     y ≤ C * y * Real.exp (-E) := by
   have h1 : Real.exp E * Real.exp (-E) = 1 := by
@@ -1017,9 +1082,11 @@ private lemma vk_le_mul_exp_neg {y C E : ℝ} (hy : 0 ≤ y) (hC : Real.exp E �
     _ ≤ C * Real.exp (-E) * y :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hC (Real.exp_pos _).le) hy
     _ = C * y * Real.exp (-E) := by ring
+
 private lemma vk_le_max_mul {K S y e : ℝ} (hy : 0 ≤ y) (he : 0 ≤ e) :
     K * y * e ≤ max K S * y * e :=
   mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left K S) hy) he
+
 /-- C21. The Vinogradov–Korobov region (C22, here a hypothesis) implies the
 Vinogradov–Korobov estimate for M used in the proof of Theorem 3.1. -/
 theorem vinogradovKorobovMertens_of_region (h : VinogradovKorobovRegion) :
@@ -1054,9 +1121,11 @@ theorem vinogradovKorobovMertens_of_region (h : VinogradovKorobovRegion) :
       Real.log k ^ (3 / 5 : ℝ) * Real.log (Real.log k) ^ (-(1 / 5 : ℝ))))
       (fun k _ => (Real.exp_pos _).le) hmem
     exact (abs_mertens_le n).trans (vk_le_mul_exp_neg n.cast_nonneg (le_max_of_le_right hs))
+
 /-- C21 with C17: the region gives `MertensDecay`. -/
 theorem mertensDecay_of_region (h : VinogradovKorobovRegion) : MertensDecay :=
   mertensDecay_of_vinogradovKorobov (vinogradovKorobovMertens_of_region h)
+
 /-- C21 with C17: under the region, (3.5) holds, |J_K(X) + V*(X)/√X| ≤ C L^(−K−1/2) for every
 X with L = log X ≥ 1. -/
 theorem reconstruction_of_region (h : VinogradovKorobovRegion) {K : ℝ} (hK : 0 ≤ K) :
@@ -1064,6 +1133,8 @@ theorem reconstruction_of_region (h : VinogradovKorobovRegion) {K : ℝ} (hK : 0
       |quadJ X (cutoffH K X) (cutoffT K X) + smoothV X / Real.sqrt X| ≤
         C * Real.exp (-(K * Real.log (Real.log X))) / Real.sqrt (Real.log X) :=
   reconstruction_of_vinogradovKorobov (vinogradovKorobovMertens_of_region h) hK
+
 end Region
+
 end
 end Farey

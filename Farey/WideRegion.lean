@@ -4,13 +4,14 @@ public import Farey.PowerSaving
 
 @[expose] public section
 
-public import Farey.PowerSaving
 /-!
 # Mertens decay from a zero-free region wider than every K/log t
+
 C17 needs |M(n)| ≤ C n exp(−B √log n) for every B > 0. The region of Vinogradov and Korobov is
 stronger than necessary: it is enough that for every fixed K > 0 the region
 σ ≥ 1 − K/log(|t| + 3) is free of zeros at large heights, with 1/ζ = O(log |t|) there.
 Constants and starting heights may depend on K in any way.
+
 * `WideZeroFreeRegion`: this statement, used as a hypothesis.
 * `mertensDecay_of_wideRegion`: it implies `MertensDecay`. For given B, apply C25 with
   s = √log x, u = 4Bs and a = 1 − 4B/s. On |t| ≤ e^u, log(|t| + 3) ≤ 4Bs + 2, so K = 16B² + 8B
@@ -19,19 +20,24 @@ Constants and starting heights may depend on K in any way.
   σ ≥ 1 − θ, that is, μ(σ) = o(1 − σ) as σ → 1. Used as a hypothesis.
 * `wideZeroFreeRegion_of_growth`: it implies `WideZeroFreeRegion`, by Landau's method in the form
   `zeta_local_region_of_growth` with r = θ, η = 2K/log(|t| + 3) and ε = 1/(6400K).
+
 Not proved here: `SmallGrowthNearOne`. It follows from a power saving for ∑ n^(−it) over dyadic
 blocks N ≥ |t|^ε, with no uniformity in ε, so neither Vinogradov's mean value theorem nor
 Korobov's estimate is needed.
 -/
+
 namespace Farey
 noncomputable section
+
 open Complex Metric
+
 /-- For every K > 0 there are no zeros with σ ≥ 1 − K/log(|t| + 3) at large heights, and
 1/ζ is at most a constant times log(|t| + 3) there. -/
 def WideZeroFreeRegion : Prop :=
   ∀ K : ℝ, 0 < K → ∃ T A : ℝ, ∀ σ t : ℝ, T ≤ |t| → 1 - K / Real.log (|t| + 3) ≤ σ →
     riemannZeta (↑σ + ↑t * I) ≠ 0 ∧
       ‖(riemannZeta (↑σ + ↑t * I))⁻¹‖ ≤ A * Real.log (|t| + 3)
+
 private lemma log_height_le {t u : ℝ} (hu : 0 ≤ u) (ht : |t| ≤ Real.exp u) :
     Real.log (|t| + 3) ≤ u + 2 := by
   have h1 : 1 ≤ Real.exp u := Real.one_le_exp hu
@@ -41,6 +47,7 @@ private lemma log_height_le {t u : ℝ} (hu : 0 ≤ u) (ht : |t| ≤ Real.exp u)
     nlinarith
   rw [Real.log_le_iff_le_exp (show (0 : ℝ) < |t| + 3 by positivity), Real.exp_add]
   nlinarith
+
 /-- A region wider than every K/log t gives the decay used in C17. -/
 theorem mertensDecay_of_wideRegion (h : WideZeroFreeRegion) : MertensDecay := by
   intro B hB
@@ -119,18 +126,22 @@ theorem mertensDecay_of_wideRegion (h : WideZeroFreeRegion) : MertensDecay := by
     (by rw [← hs2]; nlinarith) (by linarith) hu0 hwidth (by rw [← hs2]; exact e1) hz
   rw [show 4 * B * s / 4 = B * s by ring, hsdef] at k
   exact k
+
 /-- With C17, a region wider than every K/log t gives (3.5). -/
 theorem reconstruction_of_wideRegion (h : WideZeroFreeRegion) {K : ℝ} (hK : 0 ≤ K) :
     ∃ C : ℝ, ∀ X : ℝ, 0 < X → 1 ≤ Real.log X →
       |quadJ X (cutoffH K X) (cutoffT K X) + smoothV X / Real.sqrt X| ≤
         C * Real.exp (-(K * Real.log (Real.log X))) / Real.sqrt (Real.log X) :=
   reconstruction_of_mertensDecay (mertensDecay_of_wideRegion h) hK
+
 /-! ## The region from growth near Re s = 1 -/
+
 /-- For every ε > 0 some θ in (0, 1/2] has |ζ(σ + it)| ≤ C |t|^(εθ) for σ ≥ 1 − θ, |t| ≥ 3. -/
 def SmallGrowthNearOne : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ θ C : ℝ, 0 < θ ∧ θ ≤ 1 / 2 ∧ 1 ≤ C ∧
     ∀ σ t : ℝ, 1 - θ ≤ σ → 3 ≤ |t| →
       ‖riemannZeta (↑σ + ↑t * I)‖ ≤ C * |t| ^ (ε * θ)
+
 private lemma disc_of_small_growth {ε θ C σ₀ τ H η M ρ : ℝ} (hεθ : 0 ≤ ε * θ) (hC : 0 ≤ C)
     (hG : ∀ σ t : ℝ, 1 - θ ≤ σ → 3 ≤ |t| →
       ‖riemannZeta (↑σ + ↑t * I)‖ ≤ C * |t| ^ (ε * θ))
@@ -171,6 +182,7 @@ private lemma disc_of_small_growth {ε θ C σ₀ τ H η M ρ : ℝ} (hεθ : 0
     _ = C * Real.exp (ε * θ * H) * (2 / η) * (η / 2) := by
         rw [mul_assoc _ (2 / η), hcancel, mul_one]
     _ ≤ _ := mul_le_mul hM hlow (by positivity) (Real.exp_pos _).le
+
 /-- The exponent M = log(CL/K) + 2εθL is small enough for the local region. -/
 private lemma wide_exponent {K θ C L g ε y M : ℝ} (hK : 0 < K) (hθ0 : 0 < θ) (hL0 : 0 < L)
     (hC : 1 ≤ C) (hKL : K ≤ L) (hg : g = θ / (16000 * K)) (hε : ε = 1 / (6400 * K))
@@ -202,6 +214,7 @@ private lemma wide_exponent {K θ C L g ε y M : ℝ} (hK : 0 < K) (hθ0 : 0 < �
     rw [hM, h2]
     rw [h1] at hlogy
     linarith only [hlogy]
+
 /-- The smallness condition of `zeta_local_region_of_growth` at η = 2K/L and r = θ. -/
 private lemma wide_small {K θ L a η M : ℝ} (hK : 0 < K) (hθ0 : 0 < θ) (hL0 : 0 < L)
     (hη : η = 2 * K / L) (hLa : 600 * a * K ≤ L) (hMb : M ≤ 7 / 16000 * (L * θ / K)) :
@@ -226,6 +239,7 @@ private lemma wide_small {K θ L a η M : ℝ} (hK : 0 < K) (hθ0 : 0 < θ) (hL0
       _ = 7 / 200 := by rw [h4, h5, h6]; norm_num
   rw [mul_add]
   linarith only [h1, h2]
+
 /-- The three discs of `zeta_local_region_of_growth` at height t, with e^H = (|t| + 3)². -/
 private lemma wide_discs {ε θ C t H η M : ℝ} (hεθ : 0 ≤ ε * θ) (hC : 0 ≤ C)
     (hG : ∀ σ t : ℝ, 1 - θ ≤ σ → 3 ≤ |t| →
@@ -255,6 +269,7 @@ private lemma wide_discs {ε θ C t H η M : ℝ} (hεθ : 0 ≤ ε * θ) (hC : 
       (by rw [h2γ]; linarith only [h2, hγ, ht5, hθ])
       (by rw [h2γ]; linarith only [h1, hγ, hbig, hθ]) hM
   rwa [Complex.ofReal_mul, Complex.ofReal_ofNat] at h3
+
 /-- Landau's method: growth |t|^(εθ) on σ ≥ 1 − θ for every ε gives a region wider than
 every K/log t. -/
 theorem wideZeroFreeRegion_of_growth (h : SmallGrowthNearOne) : WideZeroFreeRegion := by
@@ -314,8 +329,10 @@ theorem wideZeroFreeRegion_of_growth (h : SmallGrowthNearOne) : WideZeroFreeRegi
   refine ⟨hne, hbd.trans_eq ?_⟩
   rw [h2η]
   ring
+
 /-- Growth of size |t|^(εθ) on σ ≥ 1 − θ for every ε gives the decay used in C17. -/
 theorem mertensDecay_of_growth (h : SmallGrowthNearOne) : MertensDecay :=
   mertensDecay_of_wideRegion (wideZeroFreeRegion_of_growth h)
+
 end
 end Farey

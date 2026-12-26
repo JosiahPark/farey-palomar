@@ -6,13 +6,13 @@ Item B13 (a nontrivial zero of ζ, `Farey/Zeros.lean`) uses the proof in
 evaluations of ζ at heights 13 and 15, the polar form of Γℝ(1/2 + it) and the intermediate value
 theorem.
 
-`lakefile.toml` requires kerr-zeta-lean at commit `eb8068849a949065904ad43adb88532ca9bd9e76`
-(Lean and Mathlib v4.35.0), which provides `Kerr.Zeta.ClassicalResults`, `Kerr.Zeta.Conjugation`,
-`Kerr.Zeta.FunctionalEquation` and `Kerr.Spectral.RiemannSiegelThetaRoot`. Two files of that
-repository exist only in its `unconditional/` folder, which is built on Lean 4.33.1 against a
-claimed proof of the Riemann hypothesis. They are copied here under the module prefix `FareyVendor`
-(Lean finds a module by its first name component, so they cannot share `Kerr` with the
-dependency), and nothing else from that folder is used:
+The six Lean files here use revision
+[`eb8068849a949065904ad43adb88532ca9bd9e76`](https://github.com/QuantQJ/kerr-zeta-lean/tree/eb8068849a949065904ad43adb88532ca9bd9e76).
+All six now have Lean module headers, public imports and exposed definitions.
+The four files under `Kerr/` follow the same paths upstream. They supply
+the transitive dependencies of the two adaptations from the
+[development tree](https://github.com/JosiahPark/farey-lean-formalization/tree/735e2e16386b0e00e370ca1be314b297f6de32b49057e1ef33716bfdb0f2ba9f/Vendor).
+Only Mathlib is a direct Lake dependency. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 | File | Source at that commit | Changes |
 | --- | --- | --- |

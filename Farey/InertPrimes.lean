@@ -1,32 +1,31 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Data.Nat.Totient
-import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
-import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
-import Mathlib.NumberTheory.Chebyshev
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Data.Nat.Totient
+public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
+public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+public import Mathlib.NumberTheory.Chebyshev
 
 @[expose] public section
 
-public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Data.Nat.Totient
-import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
-import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
-import Mathlib.NumberTheory.Chebyshev
 /-!
 # E6 · Inert-prime sums and Gaussian smoothing (first step of Theorem 6.1)
+
 Source: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero
 boundary*, arXiv:2612.25953v1 [math.NT], Section 6. With q = 18480, a prime D ≡ 9239 (mod q) and
 the Legendre character χ_D modulo D, the paper defines
+
 * (6.1) S_D(y) = ∑_{m ≤ y, m ≡ 1 (mod q)} Λ(m)(1 − χ_D(m))(m⁻¹ − y⁻¹),
 * (6.2) R_D(y) = S_D(y) − log y/φ(q) − c_D with c_D = lim_{y → ∞} (S_D(y) − log y/φ(q)),
 * (6.3) A_D(u) = (2π)^(−1/2) ∫₀^∞ e^v R_D(e^v) e^(−(v−u)²/2) dv,
+
 and Theorem 6.1 proves, under Dirichlet GRH, R_D(y) = O(y^(−1/2)) for y ≥ 1, A_D(u) = O(e^(u/2))
 for u ≥ 0 (6.4), the same with primes only, and the family average (6.5).
+
 This file sets up these objects and proves the unconditional steps that turn the bound on R_D into
 the bounds on A_D (the last paragraph of the proof of Theorem 6.1):
+
 * Definitions: `inertCoeff q D m` = Λ(m)(1 − (m/D)) on m ≡ 1 (mod q) (the Jacobi symbol (m/D) is
   the Legendre symbol χ_D(m) for prime D) and `inertPrimeCoeff` (the same on primes only);
   `weightedSum a y` = ∑_{1 ≤ m ≤ y} a(m)(m⁻¹ − y⁻¹); `weightedConstant a κ`, the limit of
@@ -46,49 +45,66 @@ the bounds on A_D (the last paragraph of the proof of Theorem 6.1):
 * `abs_family_average_le`, `family_average_le_exp`: for a finite family of such remainders the
   average of the A_D is at most the mean of the constants times e^(1/8) e^(u/2); in particular
   (6.5) holds at u = a n^(2/3), with a constant independent of a and n.
+
 Not proved here: the bound |R_D(y)| ≤ C y^(−1/2) itself (it needs Dirichlet GRH, the Dirichlet
 series (6.6), the Perron identity (6.7) and the contour shift to (6.8); items E8 and E9) and the
 assembled Theorem 6.1 (item E5). The removal of higher prime powers (item E7) is proved in the
 last part of this file. Nothing in the paper was contradicted or weakened.
 -/
+
 namespace Farey
 noncomputable section
+
 open MeasureTheory Filter
 open scoped Topology ArithmeticFunction.vonMangoldt
+
 /-- The coefficients of (6.1): Λ(m)(1 − (m/D)) when m ≡ 1 (mod q), and 0 otherwise. For a prime D
 the Jacobi symbol (m/D) is the Legendre character χ_D(m). -/
 def inertCoeff (q D m : ℕ) : ℝ :=
   if (m : ZMod q) = 1 then Λ m * (1 - (jacobiSym m D : ℝ)) else 0
+
 /-- The prime-only coefficients: log p (1 − (p/D)) at primes p ≡ 1 (mod q), and 0 otherwise. -/
 def inertPrimeCoeff (q D m : ℕ) : ℝ :=
   if m.Prime ∧ (m : ZMod q) = 1 then Real.log m * (1 - (jacobiSym m D : ℝ)) else 0
+
 /-- The weighted sum ∑_{1 ≤ m ≤ y} a(m)(m⁻¹ − y⁻¹) of (6.1). -/
 def weightedSum (a : ℕ → ℝ) (y : ℝ) : ℝ :=
   ∑ m ∈ Finset.Icc 1 ⌊y⌋₊, a m * ((m : ℝ)⁻¹ - y⁻¹)
+
 /-- The constant c = lim_{y → ∞} (∑_{m ≤ y} a(m)(m⁻¹ − y⁻¹) − κ log y), when the limit exists. -/
 def weightedConstant (a : ℕ → ℝ) (κ : ℝ) : ℝ :=
   limUnder atTop (fun y : ℝ => weightedSum a y - κ * Real.log y)
+
 /-- The remainder (6.2): R(y) = S(y) − κ log y − c. -/
 def weightedRemainder (a : ℕ → ℝ) (κ y : ℝ) : ℝ :=
   weightedSum a y - κ * Real.log y - weightedConstant a κ
+
 /-- The Gaussian average (6.3): A(u) = (2π)^(−1/2) ∫₀^∞ e^v R(e^v) e^(−(v−u)²/2) dv. -/
 def logGaussSmooth (R : ℝ → ℝ) (u : ℝ) : ℝ :=
   (Real.sqrt (2 * Real.pi))⁻¹ *
     ∫ v in Set.Ioi (0 : ℝ), Real.exp v * R (Real.exp v) * Real.exp (-(v - u) ^ 2 / 2)
+
 /-- S_D(y) of (6.1), for the modulus q and the character (·/D). -/
 def inertSum (q D : ℕ) (y : ℝ) : ℝ := weightedSum (inertCoeff q D) y
+
 /-- c_D = lim_{y → ∞} (S_D(y) − log y/φ(q)). -/
 def inertConstant (q D : ℕ) : ℝ := weightedConstant (inertCoeff q D) (Nat.totient q : ℝ)⁻¹
+
 /-- R_D(y) = S_D(y) − log y/φ(q) − c_D of (6.2). -/
 def inertRemainder (q D : ℕ) (y : ℝ) : ℝ :=
   weightedRemainder (inertCoeff q D) (Nat.totient q : ℝ)⁻¹ y
+
 /-- A_D(u) of (6.3). -/
 def inertSmooth (q D : ℕ) (u : ℝ) : ℝ := logGaussSmooth (inertRemainder q D) u
+
 /-! ### The coefficients -/
+
 private lemma jacobi_le_one (m D : ℕ) : (jacobiSym m D : ℝ) ≤ 1 := by
   rcases jacobiSym.trichotomy m D with h | h | h <;> rw [h] <;> norm_num
+
 private lemma neg_one_le_jacobi (m D : ℕ) : -1 ≤ (jacobiSym m D : ℝ) := by
   rcases jacobiSym.trichotomy m D with h | h | h <;> rw [h] <;> norm_num
+
 /-- The coefficients of (6.1) are nonnegative. -/
 theorem inertCoeff_nonneg (q D m : ℕ) : 0 ≤ inertCoeff q D m := by
   unfold inertCoeff
@@ -96,6 +112,7 @@ theorem inertCoeff_nonneg (q D m : ℕ) : 0 ≤ inertCoeff q D m := by
   · rw [if_pos hq]
     exact mul_nonneg ArithmeticFunction.vonMangoldt_nonneg (by linarith [jacobi_le_one m D])
   · simp [hq]
+
 /-- The coefficients of (6.1) are at most 2Λ(m). -/
 theorem inertCoeff_le (q D m : ℕ) : inertCoeff q D m ≤ 2 * Λ m := by
   have h0 : 0 ≤ Λ m := ArithmeticFunction.vonMangoldt_nonneg
@@ -106,6 +123,7 @@ theorem inertCoeff_le (q D m : ℕ) : inertCoeff q D m ≤ 2 * Λ m := by
     nlinarith [mul_nonneg h0 (show (0 : ℝ) ≤ 1 + (jacobiSym m D : ℝ) by linarith)]
   · rw [if_neg hq]
     linarith
+
 /-- The prime-only coefficients are the coefficients of (6.1) restricted to primes. -/
 theorem inertPrimeCoeff_eq (q D m : ℕ) :
     inertPrimeCoeff q D m = if m.Prime then inertCoeff q D m else 0 := by
@@ -115,12 +133,15 @@ theorem inertPrimeCoeff_eq (q D m : ℕ) :
     · rw [if_pos ⟨hp, hq⟩, if_pos hq]
     · rw [if_neg (fun h => hq h.2), if_neg hq]
   · rw [if_neg hp, inertPrimeCoeff, if_neg (fun h => hp h.1)]
+
 /-! ### The weighted sum and its constant -/
+
 /-- S(y) = 0 for y < 1. -/
 theorem weightedSum_eq_zero_of_lt_one (a : ℕ → ℝ) {y : ℝ} (hy : y < 1) :
     weightedSum a y = 0 := by
   rw [weightedSum, Nat.floor_eq_zero.2 hy, Finset.Icc_eq_empty_of_lt Nat.zero_lt_one,
     Finset.sum_empty]
+
 /-- A remainder bound C y^(−1/2) for y ≥ 1 forces S(y) − κ log y → c. -/
 theorem tendsto_weightedSum_sub_log {a : ℕ → ℝ} {κ c C : ℝ}
     (h : ∀ y : ℝ, 1 ≤ y → |weightedSum a y - κ * Real.log y - c| ≤ C * y ^ (-(1 / 2 : ℝ))) :
@@ -133,11 +154,13 @@ theorem tendsto_weightedSum_sub_log {a : ℕ → ℝ} {κ c C : ℝ}
   filter_upwards [eventually_ge_atTop 1] with y hy
   rw [Real.norm_eq_abs]
   exact h y hy
+
 /-- Under a remainder bound C y^(−1/2), the limit defining the constant is c. -/
 theorem weightedConstant_eq_of_bound {a : ℕ → ℝ} {κ c C : ℝ}
     (h : ∀ y : ℝ, 1 ≤ y → |weightedSum a y - κ * Real.log y - c| ≤ C * y ^ (-(1 / 2 : ℝ))) :
     weightedConstant a κ = c :=
   (tendsto_weightedSum_sub_log h).limUnder_eq
+
 /-- Under a remainder bound C y^(−1/2) with some constant c, the remainder (6.2), defined with the
 limit, has the same bound. -/
 theorem abs_weightedRemainder_le_of_bound {a : ℕ → ℝ} {κ c C : ℝ}
@@ -146,13 +169,16 @@ theorem abs_weightedRemainder_le_of_bound {a : ℕ → ℝ} {κ c C : ℝ}
     |weightedRemainder a κ y| ≤ C * y ^ (-(1 / 2 : ℝ)) := by
   rw [weightedRemainder, weightedConstant_eq_of_bound h]
   exact h y hy
+
 /-! ### Gaussian smoothing -/
+
 private lemma integral_exp_half_sq_shift (m : ℝ) :
     ∫ x : ℝ, Real.exp (-(1 / 2) * (x - m) ^ 2) = Real.sqrt (2 * Real.pi) := by
   rw [integral_sub_right_eq_self (fun x : ℝ => Real.exp (-(1 / 2) * x ^ 2)) m,
     integral_gaussian]
   congr 1
   ring
+
 /-- The majorant of the integrand of A(u), after completing the square. -/
 private lemma smooth_majorant_eq (C u v : ℝ) :
     Real.exp v * (C * Real.exp (v * -(1 / 2))) * Real.exp (-(v - u) ^ 2 / 2) =
@@ -169,6 +195,7 @@ private lemma smooth_majorant_eq (C u v : ℝ) :
     ring
   rw [e1, e2, show v + v * -(1 / 2) + -(v - u) ^ 2 / 2 =
     1 / 8 + u / 2 + -(1 / 2) * (v - (u + 1 / 2)) ^ 2 by ring]
+
 /-- Gaussian smoothing: if |R(y)| ≤ C y^(−1/2) for y ≥ 1, then |A(u)| ≤ C e^(1/8) e^(u/2) for
 every real u. -/
 theorem abs_logGaussSmooth_le {R : ℝ → ℝ} {C : ℝ}
@@ -224,13 +251,16 @@ theorem abs_logGaussSmooth_le {R : ℝ → ℝ} {C : ℝ}
         mul_le_mul_of_nonneg_left hbound (inv_nonneg.2 hs.le)
     _ = C * Real.exp (1 / 8) * Real.exp (u / 2) := by
         field_simp
+
 /-- Gaussian smoothing for the inert sums: a bound |R_D(y)| ≤ C y^(−1/2) for y ≥ 1 gives
 |A_D(u)| ≤ C e^(1/8) e^(u/2) for every real u (the second half of (6.4)). -/
 theorem abs_inertSmooth_le {q D : ℕ} {C : ℝ}
     (hR : ∀ y : ℝ, 1 ≤ y → |inertRemainder q D y| ≤ C * y ^ (-(1 / 2 : ℝ))) (u : ℝ) :
     |inertSmooth q D u| ≤ C * Real.exp (1 / 8) * Real.exp (u / 2) :=
   abs_logGaussSmooth_le hR u
+
 /-! ### Finite averages -/
+
 /-- The average of A_D over a finite family is at most the mean of the constants times
 e^(1/8) e^(u/2). -/
 theorem abs_family_average_le {P : Finset ℕ} {R : ℕ → ℝ → ℝ} {C : ℕ → ℝ}
@@ -251,6 +281,7 @@ theorem abs_family_average_le {P : Finset ℕ} {R : ℕ → ℝ → ℝ} {C : �
         mul_le_mul_of_nonneg_left hsum hc
     _ = ((P.card : ℝ)⁻¹ * ∑ D ∈ P, C D) * Real.exp (1 / 8) * Real.exp (u / 2) := by
         ring
+
 /-- (6.5) from (6.4): if each remainder in a finite family is O(y^(−1/2)) on y ≥ 1, then the
 average of the A_D at u = a n^(2/3) is O(e^(a n^(2/3)/2)), uniformly in a and n. -/
 theorem family_average_le_exp {P : Finset ℕ} {R : ℕ → ℝ → ℝ}
@@ -261,12 +292,15 @@ theorem family_average_le_exp {P : Finset ℕ} {R : ℕ → ℝ → ℝ}
   choose! C hC using hR
   exact ⟨((P.card : ℝ)⁻¹ * ∑ D ∈ P, C D) * Real.exp (1 / 8), fun a n =>
     abs_family_average_le hC _⟩
+
 /-! ### E7 · Higher prime powers (the paragraph "Removing higher prime powers" of Theorem 6.1)
+
 Source: arXiv:2612.25953v1, proof of Theorem 6.1. The paper bounds ∑_{p^k ≤ y, k ≥ 2} log p by
 Chebyshev's estimate, notes that the prime-power constant is absolutely convergent and that the
 prime-power part of S_D differs from it by at most
 2∑_{p^k > y, k ≥ 2} log p/p^k + (2/y)∑_{p^k ≤ y, k ≥ 2} log p ≪ y^(−1/2), uniformly in D, so the
 prime-only remainder has the same bound. Here:
+
 * `higherVonMangoldt n` = Λ(n) on non-primes, that is log p at n = p^k with k ≥ 2 and 0 elsewhere
   (`higherVonMangoldt_prime_pow`, `exists_prime_pow_of_higherVonMangoldt_ne_zero`).
 * `sum_higherVonMangoldt_eq`, `sum_higherVonMangoldt_le`: its partial sum up to x is ψ(x) − θ(x)
@@ -288,40 +322,51 @@ prime-only remainder has the same bound. Here:
   `abs_inertPrimeSmooth_le`: if |R_D(y)| ≤ C y^(−1/2) for y ≥ 1, then the prime-only constant
   exists and equals c_D − P_D, the prime-only remainder is at most (C + 18(log 4 + 4)) y^(−1/2)
   for y ≥ 1, and its Gaussian average (6.3) is at most (C + 18(log 4 + 4)) e^(1/8) e^(u/2).
+
 All of this is unconditional. Not proved here: the hypothesis |R_D(y)| ≤ C y^(−1/2) (items E8,
 E9, under Dirichlet GRH) and the assembled Theorem 6.1 (item E5). Nothing in the paper was
 contradicted or weakened; the paper's y^(1/3) log(2y) term for exponents k ≥ 3 is absorbed into
 the explicit √x bound for ψ − θ.
 -/
+
 /-- Λ on non-primes: log p at the prime powers p^k with k ≥ 2, and 0 elsewhere. -/
 def higherVonMangoldt (n : ℕ) : ℝ := if n.Prime then 0 else Λ n
+
 /-- The higher-prime-power part b = a − a' of the coefficients of (6.1). -/
 def inertHigherCoeff (q D m : ℕ) : ℝ := inertCoeff q D m - inertPrimeCoeff q D m
+
 /-- The prime-power constant P_D = ∑_m b(m)/m (absolutely convergent by
 `summable_inertHigherCoeff_div`). -/
 def inertHigherConstant (q D : ℕ) : ℝ := ∑' m : ℕ, inertHigherCoeff q D m * (m : ℝ)⁻¹
+
 /-- S'_D(y): the sum (6.1) over ordinary primes only. -/
 def inertPrimeSum (q D : ℕ) (y : ℝ) : ℝ := weightedSum (inertPrimeCoeff q D) y
+
 /-- c'_D = lim_{y → ∞} (S'_D(y) − log y/φ(q)), when the limit exists. -/
 def inertPrimeConstant (q D : ℕ) : ℝ :=
   weightedConstant (inertPrimeCoeff q D) (Nat.totient q : ℝ)⁻¹
+
 /-- R'_D(y) = S'_D(y) − log y/φ(q) − c'_D, the prime-only remainder. -/
 def inertPrimeRemainder (q D : ℕ) (y : ℝ) : ℝ :=
   weightedRemainder (inertPrimeCoeff q D) (Nat.totient q : ℝ)⁻¹ y
+
 /-- A'_D(u): the Gaussian average (6.3) of the prime-only remainder. -/
 def inertPrimeSmooth (q D : ℕ) (u : ℝ) : ℝ := logGaussSmooth (inertPrimeRemainder q D) u
+
 /-- Λ on non-primes is nonnegative. -/
 theorem higherVonMangoldt_nonneg (n : ℕ) : 0 ≤ higherVonMangoldt n := by
   unfold higherVonMangoldt
   split_ifs
   · exact le_rfl
   · exact ArithmeticFunction.vonMangoldt_nonneg
+
 /-- At p^k with k ≥ 2 the value is log p. -/
 theorem higherVonMangoldt_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 2 ≤ k) :
     higherVonMangoldt (p ^ k) = Real.log p := by
   rw [higherVonMangoldt, if_neg (Nat.Prime.not_prime_pow hk),
     ArithmeticFunction.vonMangoldt_apply_pow (by omega),
     ArithmeticFunction.vonMangoldt_apply_prime hp]
+
 /-- The support consists of prime powers p^k with k ≥ 2. -/
 theorem exists_prime_pow_of_higherVonMangoldt_ne_zero {n : ℕ} (h : higherVonMangoldt n ≠ 0) :
     ∃ p k : ℕ, p.Prime ∧ 2 ≤ k ∧ p ^ k = n := by
@@ -337,6 +382,7 @@ theorem exists_prime_pow_of_higherVonMangoldt_ne_zero {n : ℕ} (h : higherVonMa
     have hk1 : k = 1 := by omega
     rw [hk1, pow_one] at hn
     exact hn hp
+
 /-- ∑_{1 ≤ n ≤ x} Λ(n) over non-primes is ψ(x) − θ(x). -/
 theorem sum_higherVonMangoldt_eq (x : ℝ) :
     ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, higherVonMangoldt n = Chebyshev.psi x - Chebyshev.theta x := by
@@ -349,9 +395,11 @@ theorem sum_higherVonMangoldt_eq (x : ℝ) :
   by_cases hn : n.Prime
   · rw [higherVonMangoldt, if_pos hn, if_neg (not_not.2 hn)]
   · rw [higherVonMangoldt, if_neg hn, if_pos hn]
+
 private lemma chebyshev_const_nonneg : 0 ≤ 3 * (Real.log 4 + 4) := by
   have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 4)
   linarith
+
 private lemma psi_rpow_inv_le {x : ℝ} (hx : 1 ≤ x) {n : ℝ} (hn : 2 ≤ n) :
     Chebyshev.psi (x ^ n⁻¹) ≤ (Real.log 4 + 4) * Real.sqrt x := by
   have hx0 : 0 ≤ x := by linarith
@@ -362,6 +410,7 @@ private lemma psi_rpow_inv_le {x : ℝ} (hx : 1 ≤ x) {n : ℝ} (hn : 2 ≤ n) 
   refine mul_le_mul_of_nonneg_left ?_ hL
   rw [Real.sqrt_eq_rpow, one_div]
   exact Real.rpow_le_rpow_of_exponent_le hx (inv_anti₀ (by norm_num) hn)
+
 /-- ψ(x) − θ(x) ≤ 3(log 4 + 4)√x for every real x (the argument of Mathlib's
 `Chebyshev.psi_sub_theta_le_mul_sqrt`, with the constant kept). -/
 private lemma psi_sub_theta_le_explicit (x : ℝ) :
@@ -374,15 +423,18 @@ private lemma psi_sub_theta_le_explicit (x : ℝ) :
     have h5 := psi_rpow_inv_le h (n := 5) (by norm_num)
     have hb := Chebyshev.psi_sub_theta_le_psi_add_psi_add_psi x
     linarith
+
 /-- Chebyshev for higher prime powers: ∑_{p^k ≤ x, k ≥ 2} log p ≤ 3(log 4 + 4)√x. -/
 theorem sum_higherVonMangoldt_le (x : ℝ) :
     ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, higherVonMangoldt n ≤ 3 * (Real.log 4 + 4) * Real.sqrt x := by
   rw [sum_higherVonMangoldt_eq]
   exact psi_sub_theta_le_explicit x
+
 private lemma sum_higherVonMangoldt_le_nat (N : ℕ) :
     ∑ n ∈ Finset.Icc 1 N, higherVonMangoldt n ≤ 3 * (Real.log 4 + 4) * Real.sqrt N := by
   have h := sum_higherVonMangoldt_le (N : ℝ)
   rwa [Nat.floor_natCast] at h
+
 /-- One step of partial summation: for 0 < x ≤ y, C ≥ 0 and A ≤ C√x,
 A(1/x − 1/y) ≤ 2C(1/√x − 1/√y). -/
 private lemma mul_inv_sub_inv_le {x y A C : ℝ} (hx : 0 < x) (hxy : x ≤ y) (hC : 0 ≤ C)
@@ -408,6 +460,7 @@ private lemma mul_inv_sub_inv_le {x y A C : ℝ} (hx : 0 < x) (hxy : x ≤ y) (h
   have e2 : 0 ≤ C * (p - r) ^ 2 := mul_nonneg hC (sq_nonneg _)
   have h1 : A * (p ^ 2 - r ^ 2) * p ≤ 2 * C * (p - r) * p := by nlinarith [e1, e2]
   exact le_of_mul_le_mul_right h1 hp
+
 /-- Partial summation with the boundary term: if the partial sums A(N) of a are at most C√N,
 then for N = M + K + 1,
 ∑_{M < n ≤ N} a(n)/n − A(N)/N ≤ 2C(1/√(M+1) − 1/√N) − A(M)/(M+1). -/
@@ -429,6 +482,7 @@ private lemma tail_partial_le {a : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C)
       (y := ((M + K + 1 + 1 : ℕ) : ℝ)) (Nat.cast_pos.2 (by omega)) (Nat.cast_le.2 (by omega))
       hC (hA (M + K + 1))
     linarith
+
 /-- The tail bound: if a ≥ 0 has partial sums at most C√N, then every partial sum of
 ∑_{n > M} a(n)/n is at most 2C/√(M+1). -/
 private lemma tail_sum_le {a : ℕ → ℝ} {C : ℝ} (ha : ∀ n, 0 ≤ a n) (hC : 0 ≤ C)
@@ -457,6 +511,7 @@ private lemma tail_sum_le {a : ℕ → ℝ} {C : ℝ} (ha : ∀ n, 0 ≤ a n) (h
     have h3 : 0 ≤ C * (Real.sqrt ((M + K + 1 : ℕ) : ℝ))⁻¹ :=
       mul_nonneg hC (inv_nonneg.2 hs.le)
     linarith
+
 /-- ∑_n Λ'(n)/n over non-primes (the higher prime powers) converges. -/
 theorem summable_higherVonMangoldt_div :
     Summable (fun n : ℕ => higherVonMangoldt n * (n : ℝ)⁻¹) := by
@@ -464,6 +519,7 @@ theorem summable_higherVonMangoldt_div :
   exact summable_of_sum_range_le
     (fun i => mul_nonneg (higherVonMangoldt_nonneg _) (inv_nonneg.2 (Nat.cast_nonneg _)))
     (tail_sum_le higherVonMangoldt_nonneg chebyshev_const_nonneg sum_higherVonMangoldt_le_nat 0)
+
 /-- The tail ∑_{p^k > M, k ≥ 2} log p/p^k is at most 6(log 4 + 4)/√(M+1). -/
 theorem tsum_higherVonMangoldt_tail_le (M : ℕ) :
     ∑' i : ℕ, higherVonMangoldt (i + (M + 1)) * ((i + (M + 1) : ℕ) : ℝ)⁻¹ ≤
@@ -472,6 +528,7 @@ theorem tsum_higherVonMangoldt_tail_le (M : ℕ) :
     (fun i => mul_nonneg (higherVonMangoldt_nonneg _) (inv_nonneg.2 (Nat.cast_nonneg _)))
     fun K => (tail_sum_le higherVonMangoldt_nonneg chebyshev_const_nonneg
       sum_higherVonMangoldt_le_nat M K).trans (le_of_eq (by ring))
+
 /-- If |b(n)| ≤ 2Λ'(n), then ∑ b(n)/n converges absolutely. -/
 theorem summable_div_of_abs_le_higher {b : ℕ → ℝ} (hb : ∀ n, |b n| ≤ 2 * higherVonMangoldt n) :
     Summable (fun n : ℕ => b n * (n : ℝ)⁻¹) := by
@@ -479,12 +536,14 @@ theorem summable_div_of_abs_le_higher {b : ℕ → ℝ} (hb : ∀ n, |b n| ≤ 2
   show ‖b n * (n : ℝ)⁻¹‖ ≤ 2 * (higherVonMangoldt n * (n : ℝ)⁻¹)
   rw [Real.norm_eq_abs, abs_mul, abs_inv, Nat.abs_cast, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right (hb n) (inv_nonneg.2 (Nat.cast_nonneg _))
+
 private lemma sum_range_succ_eq_sum_Icc (f : ℕ → ℝ) (hf : f 0 = 0) :
     ∀ N : ℕ, ∑ i ∈ Finset.range (N + 1), f i = ∑ n ∈ Finset.Icc 1 N, f n
   | 0 => by simp [hf]
   | N + 1 => by
     rw [Finset.sum_range_succ, sum_range_succ_eq_sum_Icc f hf N,
       Finset.sum_Icc_succ_top (by omega)]
+
 /-- Removing higher prime powers: if |b(n)| ≤ 2Λ'(n), then for every y > 0
 |∑_{1 ≤ n ≤ y} b(n)(1/n − 1/y) − ∑_n b(n)/n| ≤ 18(log 4 + 4) y^(−1/2). -/
 theorem abs_weightedSum_sub_tsum_le {b : ℕ → ℝ} (hb : ∀ n, |b n| ≤ 2 * higherVonMangoldt n)
@@ -555,39 +614,47 @@ theorem abs_weightedSum_sub_tsum_le {b : ℕ → ℝ} (hb : ∀ n, |b n| ≤ 2 *
     _ = 18 * (Real.log 4 + 4) * (Real.sqrt y)⁻¹ := by
         rw [← hyy]
         ring
+
 /-! #### The inert coefficients -/
+
 /-- The prime-power part b vanishes at primes and equals the full coefficient elsewhere. -/
 theorem inertHigherCoeff_eq (q D m : ℕ) :
     inertHigherCoeff q D m = if m.Prime then 0 else inertCoeff q D m := by
   rw [inertHigherCoeff, inertPrimeCoeff_eq]
   split_ifs <;> ring
+
 /-- The prime-power part is nonnegative. -/
 theorem inertHigherCoeff_nonneg (q D m : ℕ) : 0 ≤ inertHigherCoeff q D m := by
   rw [inertHigherCoeff_eq]
   split_ifs
   · exact le_rfl
   · exact inertCoeff_nonneg q D m
+
 /-- The prime-power part is at most 2Λ' (so at most 2 log p at p^k, k ≥ 2, and 0 elsewhere). -/
 theorem inertHigherCoeff_le (q D m : ℕ) : inertHigherCoeff q D m ≤ 2 * higherVonMangoldt m := by
   rw [inertHigherCoeff_eq, higherVonMangoldt]
   split_ifs
   · norm_num
   · exact inertCoeff_le q D m
+
 /-- |b(m)| ≤ 2Λ'(m). -/
 theorem abs_inertHigherCoeff_le (q D m : ℕ) :
     |inertHigherCoeff q D m| ≤ 2 * higherVonMangoldt m := by
   rw [abs_of_nonneg (inertHigherCoeff_nonneg q D m)]
   exact inertHigherCoeff_le q D m
+
 /-- The prime-power constant ∑ b(m)/m converges absolutely. -/
 theorem summable_inertHigherCoeff_div (q D : ℕ) :
     Summable (fun m : ℕ => inertHigherCoeff q D m * (m : ℝ)⁻¹) :=
   summable_div_of_abs_le_higher (abs_inertHigherCoeff_le q D)
+
 /-- The prime-power part of S_D is within 18(log 4 + 4) y^(−1/2) of its constant P_D, uniformly
 in q and D. -/
 theorem abs_weightedSum_inertHigher_sub_le (q D : ℕ) {y : ℝ} (hy : 0 < y) :
     |weightedSum (inertHigherCoeff q D) y - inertHigherConstant q D| ≤
       18 * (Real.log 4 + 4) * y ^ (-(1 / 2 : ℝ)) :=
   abs_weightedSum_sub_tsum_le (abs_inertHigherCoeff_le q D) hy
+
 /-- S_D = S'_D + (prime-power part). -/
 theorem inertSum_eq_add (q D : ℕ) (y : ℝ) :
     inertSum q D y = inertPrimeSum q D y + weightedSum (inertHigherCoeff q D) y := by
@@ -596,6 +663,7 @@ theorem inertSum_eq_add (q D : ℕ) (y : ℝ) :
   refine Finset.sum_congr rfl fun m _ => ?_
   rw [inertHigherCoeff]
   ring
+
 /-- A bound C y^(−1/2) for S_D − log y/φ(q) − c gives the bound (C + 18(log 4 + 4)) y^(−1/2) for
 S'_D − log y/φ(q) − (c − P_D). -/
 theorem abs_inertPrimeSum_sub_le {q D : ℕ} {c C : ℝ}
@@ -609,11 +677,13 @@ theorem abs_inertPrimeSum_sub_le {q D : ℕ} {c C : ℝ}
   rw [inertSum_eq_add] at h1
   rw [abs_le] at h1 h2 ⊢
   constructor <;> nlinarith [h1.1, h1.2, h2.1, h2.2]
+
 /-- Under |R_D(y)| ≤ C y^(−1/2) for y ≥ 1, the prime-only constant exists and equals c_D − P_D. -/
 theorem inertPrimeConstant_eq {q D : ℕ} {C : ℝ}
     (hR : ∀ y : ℝ, 1 ≤ y → |inertRemainder q D y| ≤ C * y ^ (-(1 / 2 : ℝ))) :
     inertPrimeConstant q D = inertConstant q D - inertHigherConstant q D :=
   weightedConstant_eq_of_bound (fun y hy => abs_inertPrimeSum_sub_le (c := inertConstant q D) hR hy)
+
 /-- Under |R_D(y)| ≤ C y^(−1/2) for y ≥ 1, the prime-only remainder satisfies
 |R'_D(y)| ≤ (C + 18(log 4 + 4)) y^(−1/2) for y ≥ 1. -/
 theorem abs_inertPrimeRemainder_le {q D : ℕ} {C : ℝ}
@@ -622,6 +692,7 @@ theorem abs_inertPrimeRemainder_le {q D : ℕ} {C : ℝ}
     |inertPrimeRemainder q D y| ≤ (C + 18 * (Real.log 4 + 4)) * y ^ (-(1 / 2 : ℝ)) :=
   abs_weightedRemainder_le_of_bound
     (fun y hy => abs_inertPrimeSum_sub_le (c := inertConstant q D) hR hy) hy
+
 /-- Under |R_D(y)| ≤ C y^(−1/2) for y ≥ 1, the prime-only Gaussian average satisfies
 |A'_D(u)| ≤ (C + 18(log 4 + 4)) e^(1/8) e^(u/2) for every real u. -/
 theorem abs_inertPrimeSmooth_le {q D : ℕ} {C : ℝ}
@@ -629,5 +700,7 @@ theorem abs_inertPrimeSmooth_le {q D : ℕ} {C : ℝ}
     |inertPrimeSmooth q D u| ≤
       (C + 18 * (Real.log 4 + 4)) * Real.exp (1 / 8) * Real.exp (u / 2) :=
   abs_logGaussSmooth_le (fun y hy => abs_inertPrimeRemainder_le hR hy) u
+
 end
+
 end Farey

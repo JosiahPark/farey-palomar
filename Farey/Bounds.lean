@@ -1,24 +1,22 @@
 module
 
 public import Farey.Reciprocal
-import Farey.PowerSaving
-import Farey.Transfer
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.Real.Pi.Bounds
+public import Farey.PowerSaving
+public import Farey.Transfer
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.Analysis.Real.Pi.Bounds
 
 @[expose] public section
 
-public import Farey.Reciprocal
-import Farey.PowerSaving
-import Farey.Transfer
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.Real.Pi.Bounds
 /-!
 # E3 · The explicit smoothed estimate, Theorem 5.2
+
 Source: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero
 boundary*, arXiv:2612.25953v1 [math.NT], Section 5, Theorem 5.2.
+
 With L = log X, B(L) = 16 + 9 log(4L) (`smoothBexp`), M(L) = 2B(L) + 1 (`smoothMexp`) and
 `smoothMajor L` = 20^B (5 + √(2M))^M:
+
 * `abs_smoothV_le_of_rh`: under RH, for log X ≥ 1, |V*(X)| ≤ (6e³/√π) √X · `smoothMajor` (log X).
 * `abs_smoothV_div_sqrt_le_of_rh`: hence |V*(X)|/√X ≤ 100 · `smoothMajor` (log X), (5.5).
 * `abs_quadJ_le_of_rh`: with Theorem 3.1 under RH (H1, `reconstruction_of_rh`), for K ≥ 0 there
@@ -31,23 +29,29 @@ With L = log X, B(L) = 16 + 9 log(4L) (`smoothBexp`), M(L) = 2B(L) + 1 (`smoothM
   with H = ⌈√X e^(2√L)⌉ and T = 4√L, |J_{H,T}(X)| ≤ e^(3√L). From C2 with |M(n)| ≤ n ≤ H and
   A = 4√L the reconstruction error is at most 4(L + 2)e^(2√L) + 14, and (5.5) gives
   |V*(X)|/√X ≤ e^(3√L − 1).
+
 * `mertens_transfer_of_profile` (E1, Theorem 5.1): under RH, for any envelope with the profile
   hypotheses of E24 and E25 and the Mertens input |M(n)| ≤ C √n B(n), (5.1)–(5.4);
   `mertens_transfer_balazard` and `mertens_transfer_bfh` for B_η and B_C (E26).
+
 Proof. Under RH the integrand e^(s²/2) V̂(s) X^s of the Gaussian Mellin inversion (C1) is
 holomorphic on Re s > 1/2 and, by the local reciprocal bound (E2) and `gaussian_power_bound`, at
 most 6e² X^σ `smoothMajor` L e^(−t²/4) on 1/2 + 1/L ≤ σ ≤ 2. Shift the line Re s = 2 to
 σ = 1/2 + 1/L (C13): X^σ = e√X and ∫ e^(−t²/4) dt = 2√π give |V*(X)| ≤ (2π)⁻¹ · 6e² · e√X ·
 `smoothMajor` L · 2√π = (6e³/√π) √X `smoothMajor` L, and 6e³/√π < 68.1 < 100.
 -/
+
 namespace Farey
 noncomputable section
+
 open MeasureTheory Filter
 open scoped Topology
+
 def smoothBexp (L : ℝ) := 16 + 9 * Real.log (4 * L)
 def smoothMexp (L : ℝ) := 2 * smoothBexp L + 1
 def smoothMajor (L : ℝ) :=
   (20 : ℝ) ^ smoothBexp L * (5 + Real.sqrt (2 * smoothMexp L)) ^ smoothMexp L
+
 /-- The polynomial factor can be absorbed by half the Gaussian. -/
 theorem gaussian_power_bound {m : ℝ} (hm : 0 ≤ m) (t : ℝ) :
     Real.exp (-(1 / 2) * t ^ 2) * (|t| + 5) ^ m ≤
@@ -73,8 +77,10 @@ theorem gaussian_power_bound {m : ℝ} (hm : 0 ≤ m) (t : ℝ) :
     nlinarith [mul_le_mul_of_nonneg_right hq ha, mul_nonneg ha (sq_nonneg a)]
   rw [Real.rpow_def_of_pos hx, Real.rpow_def_of_pos hy, ← Real.exp_add, ← Real.exp_add]
   exact Real.exp_le_exp.mpr (by linarith)
+
 private def shifted (X : ℝ) (s : ℂ) :=
   Complex.exp (s ^ 2 / 2) * signedTransform s * (X : ℂ) ^ s
+
 private lemma shifted_diff (hrh : RiemannHypothesis) {X : ℝ} (hx : 0 < X)
     {s : ℂ} (hs : 1 / 2 < s.re) : DifferentiableAt ℂ (shifted X) s := by
   have hn : riemannZeta s ≠ 0 := by
@@ -93,6 +99,7 @@ private lemma shifted_diff (hrh : RiemannHypothesis) {X : ℝ} (hx : 0 < X)
   unfold shifted
   exact ((show DifferentiableAt ℂ (fun z : ℂ => Complex.exp (z ^ 2 / 2)) s by
     fun_prop).mul htr).mul hpow
+
 private lemma shifted_bound (hrh : RiemannHypothesis) {X L σ : ℝ} (hx : 0 < X)
     (hL : 1 ≤ L) (hσ : 1 / 2 + 1 / L ≤ σ) (hu : σ ≤ 2) (t : ℝ) :
     ‖shifted X (contourPoint σ t)‖ ≤
@@ -133,6 +140,7 @@ private lemma shifted_bound (hrh : RiemannHypothesis) {X L σ : ℝ} (hx : 0 < X
     (by positivity : 0 ≤ 6 * Real.exp 2 * X ^ σ * (20 : ℝ) ^ smoothBexp L)
   unfold smoothMajor
   convert h using 1 <;> ring
+
 private lemma shifted_integrable (hrh : RiemannHypothesis) {X L σ : ℝ} (hx : 0 < X)
     (hL : 1 ≤ L) (hσ : 1 / 2 + 1 / L ≤ σ) (hu : σ ≤ 2) :
     Integrable (fun t => shifted X (contourPoint σ t)) := by
@@ -146,7 +154,9 @@ private lemma shifted_integrable (hrh : RiemannHypothesis) {X L σ : ℝ} (hx : 
   exact ((integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 4)).const_mul
     (6 * Real.exp 2 * X ^ σ * smoothMajor L)).mono' hcont.aestronglyMeasurable
       (ae_of_all _ (shifted_bound hrh hx hL hσ hu))
+
 /-! ## E3 · Theorem 5.2 -/
+
 /-- X^a ≤ X^σ + X² for σ ≤ a ≤ 2 and X > 0. -/
 private lemma rpow_le_add_rpow_of_mem {X a σ : ℝ} (hX : 0 < X) (ha : a ∈ Set.Icc σ 2) :
     X ^ a ≤ X ^ σ + X ^ (2 : ℝ) := by
@@ -157,6 +167,7 @@ private lemma rpow_le_add_rpow_of_mem {X a σ : ℝ} (hX : 0 < X) (ha : a ∈ Se
     linarith
   · have := Real.rpow_le_rpow_of_exponent_le h ha.2
     linarith
+
 /-- 6e³/√π ≤ 100. -/
 private lemma six_exp_three_div_sqrt_pi_le : 6 * Real.exp 3 / Real.sqrt Real.pi ≤ 100 := by
   have hs0 : 0 < Real.sqrt Real.pi := Real.sqrt_pos.2 Real.pi_pos
@@ -174,6 +185,7 @@ private lemma six_exp_three_div_sqrt_pi_le : 6 * Real.exp 3 / Real.sqrt Real.pi 
       _ ≤ 21 := by norm_num
   rw [div_le_iff₀ hs0]
   linarith
+
 /-- E3, Theorem 5.2. Under RH, for log X ≥ 1 and L = log X,
 |V*(X)| ≤ (6e³/√π) √X · `smoothMajor` L. The integrand of C1 on Re s = 2 is shifted to
 σ = 1/2 + 1/L, where it is at most 6e² X^σ `smoothMajor` L e^(−t²/4), with X^σ = e√X. -/
@@ -270,6 +282,7 @@ theorem abs_smoothV_le_of_rh (hrh : RiemannHypothesis) {X : ℝ} (hX : 0 < X)
       have hr0 : r ≠ 0 := by rw [hr]; exact (Real.sqrt_pos.2 Real.pi_pos).ne'
       rw [← hr, hπr]
       field_simp
+
 /-- E3, Theorem 5.2, (5.5): under RH, for log X ≥ 1,
 |V*(X)|/√X ≤ 100 · 20^B (5 + √(2M))^M with L = log X, B = 16 + 9 log(4L) and M = 2B + 1. -/
 theorem abs_smoothV_div_sqrt_le_of_rh (hrh : RiemannHypothesis) {X : ℝ} (hX : 0 < X)
@@ -281,6 +294,7 @@ theorem abs_smoothV_div_sqrt_le_of_rh (hrh : RiemannHypothesis) {X : ℝ} (hX : 
   have h := abs_smoothV_le_of_rh hrh hX hL
   rw [div_le_iff₀ hs]
   nlinarith [mul_nonneg (sub_nonneg.2 hc) (mul_nonneg hs.le hM)]
+
 /-- E3, Theorem 5.2, (5.6): under RH, for K ≥ 0 there is C_K with
 |J_K(X)| ≤ 100 · `smoothMajor` (log X) + C_K e^(−K log log X)/√(log X) for log X ≥ 1, from (5.5)
 and Theorem 3.1 under RH (H1, `reconstruction_of_rh`). -/
@@ -297,7 +311,9 @@ theorem abs_quadJ_le_of_rh (hrh : RiemannHypothesis) {K : ℝ} (hK : 0 ≤ K) :
     exact abs_smoothV_div_sqrt_le_of_rh hrh hX hL
   have h3 := abs_le.mp h2
   exact abs_le.mpr ⟨by linarith [h1.1, h3.2], by linarith [h1.2, h3.1]⟩
+
 /-! ## E3 · The asymptotic form of (5.6) -/
+
 /-- 1 ≤ `smoothMajor` L for L ≥ 1. -/
 private lemma one_le_smoothMajor {L : ℝ} (hL : 1 ≤ L) : 1 ≤ smoothMajor L := by
   have hB : 0 ≤ smoothBexp L := by
@@ -309,6 +325,7 @@ private lemma one_le_smoothMajor {L : ℝ} (hL : 1 ≤ L) : 1 ≤ smoothMajor L 
   have h2 : 1 ≤ (5 + Real.sqrt (2 * smoothMexp L)) ^ smoothMexp L :=
     Real.one_le_rpow (by linarith [Real.sqrt_nonneg (2 * smoothMexp L)]) hm
   nlinarith
+
 /-- For L ≥ e, 100 · `smoothMajor` L ≤ exp(9 log L log log L + 500 log L): with p = log L,
 B ≤ 34 + 9p, M ≤ 69 + 18p, log 20 ≤ 3 and (5 + √(2M))² ≤ 398p. -/
 private lemma hundred_smoothMajor_le_exp {L : ℝ} (hL : Real.exp 1 ≤ L) :
@@ -380,6 +397,7 @@ private lemma hundred_smoothMajor_le_exp {L : ℝ} (hL : Real.exp 1 ≤ L) :
           Real.exp_add, Real.exp_add, Real.exp_log (by norm_num : (0 : ℝ) < 100)]
         ring
     _ ≤ Real.exp (9 * p * Real.log p + 500 * p) := Real.exp_le_exp.mpr hexpo
+
 /-- E3, Theorem 5.2, (5.6) in the form of the paper: under RH, for K ≥ 0 there is C with
 |J_K(X)| ≤ exp(9 log log X · log log log X + C log log X) for every X > 0 with log X ≥ e, that is
 |J_K(X)| ≤ exp{9 log log X log log log X + O_K(log log X)} as X → ∞. With L = log X and
@@ -423,7 +441,10 @@ theorem abs_quadJ_le_exp_of_rh (hrh : RiemannHypothesis) {K : ℝ} (hK : 0 ≤ K
           (500 + Real.log (1 + |C|)) * Real.log (Real.log X)) := by
         refine Real.exp_le_exp.mpr ?_
         nlinarith [mul_le_mul_of_nonneg_left hp1 hc0]
+
+
 /-! ## E4 · Corollary 5.3, the original explicit cutoff -/
+
 /-- For L ≥ 2·10⁷ and p = log L ≥ 33/2: 9 p log p + 500 p + 1 ≤ 3√L. With log p ≤ p − 1 this
 reduces to 9p² + 491p + 1 ≤ 3 e^(p/2), which holds since e^(33/4) ≥ 3700. -/
 private lemma explicit_log_le {L : ℝ} (hL : 20000000 ≤ L) :
@@ -473,6 +494,7 @@ private lemma explicit_log_le {L : ℝ} (hL : 20000000 ≤ L) :
   have h9 : 9 * p * Real.log p ≤ 9 * p * (p - 1) := mul_le_mul_of_nonneg_left hlp (by linarith)
   rw [hr]
   nlinarith [hE, h9, mul_nonneg (sub_nonneg.2 hp16) (sub_nonneg.2 hp16)]
+
 /-- For r ≥ 4000: 8(r² + 2)e^(2r) + 28 ≤ e^(3r), from e^r ≥ (1 + r/3)³. -/
 private lemma explicit_error_le {r : ℝ} (hr : 4000 ≤ r) :
     8 * (r ^ 2 + 2) * Real.exp (2 * r) + 28 ≤ Real.exp (3 * r) := by
@@ -493,8 +515,10 @@ private lemma explicit_error_le {r : ℝ} (hr : 4000 ≤ r) :
         mul_le_mul_of_nonneg_right hpoly (Real.exp_pos _).le
     _ ≤ Real.exp r * Real.exp (2 * r) := mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
     _ = Real.exp (3 * r) := by rw [← Real.exp_add]; congr 1; ring
+
 /-- E4 (Corollary 5.3, equation (5.7)). Under RH, for L = log X ≥ 2·10⁷ with the original
 explicit cutoff H = ⌈√X e^(2√L)⌉ and T = 4√L, |J_{H,T}(X)| ≤ e^(3√L).
+
 Proof: C2 with K = H (from |M(n)| ≤ n ≤ H) and A = 4√L bounds |J_{H,T}(X) + V*(X)/√X| by
 4(L + 2)e^(2√L) + 14, and (5.5) with `hundred_smoothMajor_le_exp` bounds |V*(X)|/√X by
 e^(3√L − 1) ≤ e^(3√L)/2. -/
@@ -624,7 +648,10 @@ theorem abs_quadJ_explicit_cutoff_of_rh (hrh : RiemannHypothesis) {X : ℝ} (hX 
     linarith [le_abs_self (quadJ X H (4 * r) + smoothV X / Real.sqrt X),
       neg_abs_le (quadJ X H (4 * r) + smoothV X / Real.sqrt X),
       le_abs_self (smoothV X / Real.sqrt X), neg_abs_le (smoothV X / Real.sqrt X)]
+
+
 /-! ## E1 · Theorem 5.1, the Mertens transfer under RH -/
+
 /-- E1 (Theorem 5.1) for any envelope with the profile hypotheses of E24 and E25. Let B be
 positive and nondecreasing on [1, ∞) with |M(n)| ≤ C √n B(n) for n ≥ 1, the 1/4-Lipschitz
 profile B(x e^z) ≤ e^(z/4) B(x), and the hypotheses of E25 on g(u) = log B(e^u) for L ≥ L₀.
@@ -659,6 +686,7 @@ theorem mertens_transfer_of_profile (hrh : RiemannHypothesis) {B : ℝ → ℝ} 
   have h1 := abs_signedV_le_of_envelope hB hB1 hM hX
   have h2 := abs_smoothV_le_of_envelope hB hB1 hM hprof hX
   linarith
+
 /-- E1 (Theorem 5.1) with the Balazard–de Roton envelope B_η: there is U₀ such that for every
 threshold U ≥ U₀ and every C with |M(n)| ≤ C √n B_η(n) (the cited input, a hypothesis here),
 (5.1)–(5.4) hold under RH. -/
@@ -679,6 +707,7 @@ theorem mertens_transfer_balazard (hrh : RiemannHypothesis) (η : ℝ) :
   refine ⟨U₀, hU₀, fun U hU C hM => ?_⟩
   obtain ⟨hpos, hmono, hprof, ⟨c, θ, L₀, hc, hθ, hL₀, hg⟩, -⟩ := h U hU
   exact ⟨L₀, hL₀, mertens_transfer_of_profile hrh hmono (fun x _ => hpos x) hM hprof hc hθ hL₀ hg⟩
+
 /-- E1 (Theorem 5.1) with the Bui–Florea–Heycock envelope B_C, C > 0: there is U₀ such that for
 every threshold U ≥ U₀ and every C' with |M(n)| ≤ C' √n B_C(n) (the cited input, a hypothesis
 here), (5.1)–(5.4) hold under RH. -/
@@ -699,5 +728,6 @@ theorem mertens_transfer_bfh (hrh : RiemannHypothesis) {C : ℝ} (hC : 0 < C) :
   refine ⟨U₀, hU₀, fun U hU C' hM => ?_⟩
   obtain ⟨hpos, hmono, hprof, ⟨c, θ, L₀, hc, hθ, hL₀, hg⟩, -⟩ := h U hU
   exact ⟨L₀, hL₀, mertens_transfer_of_profile hrh hmono (fun x _ => hpos x) hM hprof hc hθ hL₀ hg⟩
+
 end
 end Farey

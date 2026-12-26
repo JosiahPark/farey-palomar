@@ -1,30 +1,29 @@
 module
 
 public import Farey.Mellin
-import Farey.Contour
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.NumberTheory.LSeries.Linearity
+public import Farey.Contour
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.NumberTheory.Harmonic.Bounds
+public import Mathlib.NumberTheory.LSeries.Linearity
 
 @[expose] public section
 
-public import Farey.Mellin
-import Farey.Contour
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.NumberTheory.LSeries.Linearity
 /-!
 # Gaussian smoothing of the signed Farey sum
+
 We parameterize the vertical line by s = c + it. On writing X = exp u
 and y = exp v, Fubini reduces the contour identity to a Gaussian integral
 in t and the already evaluated Mellin transform in y.
 -/
+
 namespace Farey
 noncomputable section
 open MeasureTheory ProbabilityTheory Set Real
 open scoped NNReal
+
 /-- The Gaussian average V*(X) in Section 3. -/
 def smoothV (X : ℝ) : ℝ := ∫ z, signedV (X * Real.exp z) ∂gaussianReal 0 1
+
 /-- A majorant valid for every A ≥ 1, including the small-X estimate. -/
 theorem smoothV_majorant {X A : ℝ} (hX : 0 < X) (hA : 1 ≤ A) :
     Integrable (fun z => signedV (X * Real.exp z)) (gaussianReal 0 1) ∧
@@ -45,10 +44,13 @@ theorem smoothV_majorant {X A : ℝ} (hX : 0 < X) (hA : 1 ≤ A) :
   rw [integral_const_mul]
   change X ^ A * mgf id (gaussianReal 0 1) A ≤ _
   simp [mgf_id_gaussianReal]
+
 /-- Gaussian smoothing of the cutoff in the sum over j. -/
 def smoothB (v : ℝ) : ℝ := ∫ z, cutoffB (v * Real.exp (-z)) ∂gaussianReal 0 1
+
 private def term (X : ℝ) (j : ℕ) (z : ℝ) : ℝ :=
   fareyf j * cutoffB ((j : ℝ) / X * Real.exp (-z))
+
 private lemma term_bound {X : ℝ} (hX : 0 < X) (j : ℕ) (z : ℝ) :
     ‖term X j z‖ ≤ ‖(fareyf j : ℂ) / (j : ℂ) ^ (2 : ℂ)‖ * (X ^ 2 * Real.exp (2 * z)) := by
   by_cases hj : j = 0
@@ -70,6 +72,7 @@ private lemma term_bound {X : ℝ} (hX : 0 < X) (j : ℕ) (z : ℝ) :
   simp only [norm_pow, Complex.norm_natCast]
   rw [two_mul, Real.exp_add]
   exact le_of_eq (by ring)
+
 /-- The smoothed cutoff series converges absolutely to the Gaussian expectation. -/
 theorem smoothV_hasSum {X : ℝ} (hX : 0 < X) :
     HasSum (fun j : ℕ => fareyf j * smoothB ((j : ℝ) / X)) (smoothV X) := by
@@ -99,16 +102,20 @@ theorem smoothV_hasSum {X : ℝ} (hX : 0 < X) :
     ring
   simp_rw [he, term, integral_const_mul] at ha
   exact ha
+
 /-- Parameterization of the vertical line. -/
 def contourPoint (c t : ℝ) : ℂ := c + t * Complex.I
+
 /-- The integrand after ds = i dt. -/
 def smoothIntegrand (X c t : ℝ) : ℂ :=
   let s := contourPoint c t
   Complex.exp (s ^ 2 / 2) * (multiplierW s * riemannZeta (s + 1) / (s * riemannZeta s)) *
     (X : ℂ) ^ s
+
 private def kernel (c u t v : ℝ) : ℂ :=
   let s := contourPoint c t
   Complex.exp (s ^ 2 / 2 + s * ((u : ℂ) - v)) * signedV (Real.exp v)
+
 private lemma kernel_integrable {c : ℝ} (hc : 1 < c) (u : ℝ) :
     Integrable (Function.uncurry (kernel c u)) (volume.prod volume) := by
   have hv : Integrable (indicator (Ici (0 : ℝ)) (fun v => Real.exp ((1 - c) * v))) := by
@@ -135,6 +142,7 @@ private lemma kernel_integrable {c : ℝ} (hc : 1 < c) (u : ℝ) :
     exact le_of_eq (congrArg Real.exp (by ring))
   · rw [indicator_of_notMem (mt mem_Ici.mp h), signedV_eq_zero (Real.exp_lt_one_iff.mpr
       (lt_of_not_ge h)), abs_zero, mul_zero, mul_zero]
+
 private lemma log_mellin {s : ℂ} (hs : 1 < s.re) :
     (∫ v : ℝ, Complex.exp (-s * v) * signedV (Real.exp v)) =
       multiplierW s * riemannZeta (s + 1) / (s * riemannZeta s) := by
@@ -150,6 +158,7 @@ private lemma log_mellin {s : ℂ} (hs : 1 < s.re) :
   conv_rhs => rw [← mul_assoc, mul_comm _ (signedV _ : ℂ), mul_assoc, ← Complex.exp_add, mul_comm]
   congr 2
   ring
+
 private lemma kernel_v {c X : ℝ} (hc : 1 < c) (hX : 0 < X) (t : ℝ) :
     (∫ v : ℝ, kernel c (Real.log X) t v) = smoothIntegrand X c t := by
   have hs : 1 < (contourPoint c t).re := by simpa [contourPoint] using hc
@@ -161,6 +170,7 @@ private lemma kernel_v {c X : ℝ} (hc : 1 < c) (hX : 0 < X) (t : ℝ) :
   rw [← mul_assoc, mul_right_comm _ (signedV _ : ℂ), ← Complex.exp_add, ← Complex.exp_add]
   congr 2
   ring
+
 private lemma kernel_t (c u v : ℝ) :
     (∫ t : ℝ, kernel c u t v) =
       (2 * π : ℂ) * (gaussianPDFReal 0 1 (v - u) • (signedV (Real.exp v) : ℂ)) := by
@@ -195,11 +205,13 @@ private lemma kernel_t (c u v : ℝ) :
   have hne : (Real.sqrt (2 * π) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
   rw [hπ]
   field_simp
+
 /-- Absolute convergence of the vertical integral for c > 1. -/
 theorem integrable_smoothIntegrand {X c : ℝ} (hX : 0 < X) (hc : 1 < c) :
     Integrable (smoothIntegrand X c) := by
   exact (kernel_integrable hc (Real.log X)).integral_prod_left.congr
     (ae_of_all _ (kernel_v hc hX))
+
 /-- Gaussian Mellin inversion on any line to the right of one. -/
 theorem smoothV_eq_contour {X c : ℝ} (hX : 0 < X) (hc : 1 < c) :
     (smoothV X : ℂ) = (2 * π : ℂ)⁻¹ * ∫ t : ℝ, smoothIntegrand X c t := by
@@ -213,6 +225,7 @@ theorem smoothV_eq_contour {X c : ℝ} (hX : 0 < X) (hc : 1 < c) :
   rw [← integral_add_right_eq_self (fun v => gaussianPDFReal 0 1 (v - Real.log X) •
     (signedV (Real.exp v) : ℂ)) (Real.log X)]
   simp_rw [add_sub_cancel_right, Real.exp_add, Real.exp_log hX, mul_comm _ X]
+
 /-- C2. Gaussian cutoff bound for the omitted square in Section 3. -/
 theorem smoothB_majorant {v A : ℝ} (hv : 0 < v) (hA : 0 ≤ A) :
     |smoothB v| ≤ v ^ (-A) * Real.exp (A ^ 2 / 2) := by
@@ -234,6 +247,7 @@ theorem smoothB_majorant {v A : ℝ} (hv : 0 < v) (hA : 0 ≤ A) :
   rw [integral_const_mul]
   change v ^ (-A) * mgf id (gaussianReal 0 1) A ≤ _
   simp [mgf_id_gaussianReal]
+
 /-- C2. The linear, quadratic and omitted-square terms for any polynomial value D. -/
 theorem zeta_reciprocal_split {s : ℂ} (hs : 1 < s.re) (D : ℂ) :
     riemannZeta (s + 1) / riemannZeta s =
@@ -242,19 +256,24 @@ theorem zeta_reciprocal_split {s : ℂ} (hs : 1 < s.re) (D : ℂ) :
   have h := riemannZeta_ne_zero_of_one_lt_re hs
   field_simp
   ring
+
 /-- C2. Completing the square at the canonical cutoff d = (r + 1)/2 + h. -/
 theorem omitted_square_exponent (r h : ℝ) :
     let d := (r + 1) / 2 + h
     r ^ 2 + 2 * d - 2 * d ^ 2 = r ^ 2 / 2 + 1 / 2 - 2 * r * h - 2 * h ^ 2 := by
   dsimp
   ring
+
+
 /-!
 ## C4 · Smoothed Perron formula
+
 arXiv:2612.25953v1, Section 3, proof of Theorem 3.1. After the three-term identity for
 ζ(s+1)/ζ(s), the linear term and the omitted square are returned from the contour to sums over
 the smoothed cutoff b*(v) = 𝔼[b(v e^{−Z})] (`smoothB`). This section proves the identity behind
 that step, for one term and for any absolutely convergent Dirichlet series. Here
 `perronWeight c t` is e^{s²/2} W(s)/s at s = c + it.
+
 * `norm_perronWeight_le`: |e^{s²/2} W(s)/s| ≤ e^{c²/2} c⁻¹ e^{−t²/2} for c > 0;
 * `smoothB_eq_contour`: for v > 0 and c > 0,
   b*(v) = (2π)⁻¹ ∫ e^{s²/2} (W(s)/s) v^{−s} dt on s = c + it;
@@ -262,18 +281,23 @@ that step, for one term and for any absolutely convergent Dirichlet series. Here
 * `smoothB_series_eq_contour`: for X > 0, c > 0 and `LSeriesSummable a c`, the series
   ∑_{n ≥ 1} a(n) b*(n/X) converges (`HasSum`) to (2π)⁻¹ ∫ e^{s²/2} (W(s)/s) L(a, s) X^s dt,
   where L(a, s) is Mathlib's `LSeries a s`.
+
 The proof is that of `smoothV_eq_contour` with `b` in place of `V`: by Fubini over (t, w), the
 t-integral is Gaussian and the w-integral is the Mellin transform W(s)/s of `b`
 (`mellin_cutoffB`) in logarithmic coordinates. The sum over n is interchanged with the
 t-integral by `hasSum_integral_of_summable_integral_norm`, using |W(s)| ≤ 1 and |s| ≥ c.
+
 Not proved here: the three-term splitting of V*(X) itself, the omitted-square bound (3.6), the
 linear-term bound, and the shift of the quadratic contour to Re s = 1/2 (items C5–C7).
 -/
+
 /-- C4. The Gaussian Perron weight e^{s²/2} W(s)/s on the line s = c + it. -/
 def perronWeight (c t : ℝ) : ℂ :=
   Complex.exp (contourPoint c t ^ 2 / 2) * (multiplierW (contourPoint c t) / contourPoint c t)
+
 private lemma re_contourPoint (c t : ℝ) : (contourPoint c t).re = c := by
   simp [contourPoint]
+
 /-- C4. Gaussian decay of the Perron weight on a line to the right of zero. -/
 theorem norm_perronWeight_le {c : ℝ} (hc : 0 < c) (t : ℝ) :
     ‖perronWeight c t‖ ≤ Real.exp (c ^ 2 / 2) / c * Real.exp (-(1 / 2) * t ^ 2) := by
@@ -298,6 +322,7 @@ theorem norm_perronWeight_le {c : ℝ} (hc : 0 < c) (t : ℝ) :
       ≤ Real.exp (c ^ 2 / 2) * Real.exp (-(1 / 2) * t ^ 2) * (1 / c) :=
         mul_le_mul_of_nonneg_left hq (by positivity)
     _ = Real.exp (c ^ 2 / 2) / c * Real.exp (-(1 / 2) * t ^ 2) := by ring
+
 private lemma gauss_line (c r : ℝ) :
     (∫ t : ℝ, Complex.exp (contourPoint c t ^ 2 / 2 + contourPoint c t * r)) =
       (2 * π : ℂ) * (gaussianPDFReal 0 1 r : ℂ) := by
@@ -332,9 +357,11 @@ private lemma gauss_line (c r : ℝ) :
   have hne : (Real.sqrt (2 * π) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
   rw [hπ]
   field_simp
+
 private lemma gaussianPDFReal_neg (z : ℝ) :
     gaussianPDFReal 0 1 (-z) = gaussianPDFReal 0 1 z := by
   simp only [gaussianPDFReal, sub_zero, neg_sq]
+
 private lemma cutoff_log_mellin {s : ℂ} (hs : 0 < s.re) :
     (∫ w : ℝ, Complex.exp (s * w) * (cutoffB (Real.exp w) : ℂ)) = multiplierW s / s := by
   rw [← mellin_cutoffB hs, mellin, ← Real.range_exp, ← image_univ,
@@ -348,10 +375,12 @@ private lemma cutoff_log_mellin {s : ℂ} (hs : 0 < s.re) :
     Real.log_exp, Complex.ofReal_exp, ← mul_assoc, ← Complex.exp_add]
   congr 2
   ring
+
 /-- The kernel of the one-term Perron formula, in logarithmic coordinates w = log y. -/
 private def pk (c u t w : ℝ) : ℂ :=
   Complex.exp (contourPoint c t ^ 2 / 2 + contourPoint c t * ((w - u : ℝ) : ℂ)) *
     (cutoffB (Real.exp w) : ℂ)
+
 private lemma pk_integrable {c : ℝ} (hc : 0 < c) (u : ℝ) :
     Integrable (Function.uncurry (pk c u)) (volume.prod volume) := by
   have hw : Integrable (indicator (Iic (0 : ℝ)) (fun w => Real.exp (c * w))) := by
@@ -377,6 +406,7 @@ private lemma pk_integrable {c : ℝ} (hc : 0 < c) (u : ℝ) :
     exact le_of_eq (congrArg Real.exp (by ring))
   · rw [indicator_of_notMem (mt mem_Iic.mp h), cutoffB_eq_zero
       (Real.one_le_exp_iff.mpr (not_le.mp h).le), abs_zero, mul_zero, mul_zero]
+
 private lemma pk_w {c v : ℝ} (hc : 0 < c) (hv : 0 < v) (t : ℝ) :
     (∫ w : ℝ, pk c (Real.log v) t w) = perronWeight c t * (v : ℂ) ^ (-contourPoint c t) := by
   have hs : 0 < (contourPoint c t).re := by rw [re_contourPoint]; exact hc
@@ -393,11 +423,13 @@ private lemma pk_w {c v : ℝ} (hc : 0 < c) (hv : 0 < v) (t : ℝ) :
     ring
   simp only [pk, he]
   ring
+
 private lemma pk_t (c u w : ℝ) :
     (∫ t : ℝ, pk c u t w) =
       (2 * π : ℂ) * ((gaussianPDFReal 0 1 (w - u) : ℂ) * (cutoffB (Real.exp w) : ℂ)) := by
   simp only [pk]
   rw [integral_mul_const, gauss_line, mul_assoc]
+
 /-- C4. Gaussian Mellin inversion of the smoothed cutoff on any line Re s = c > 0. -/
 theorem smoothB_eq_contour {v c : ℝ} (hv : 0 < v) (hc : 0 < c) :
     (smoothB v : ℂ) =
@@ -415,10 +447,12 @@ theorem smoothB_eq_contour {v c : ℝ} (hv : 0 < v) (hc : 0 < c) :
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   simp only [Complex.real_smul, sub_sub_cancel_left, gaussianPDFReal_neg, Real.exp_sub,
     Real.exp_log hv, Real.exp_neg, div_eq_mul_inv]
+
 /-- C4. The one-term Perron integrand is integrable on every line Re s = c > 0. -/
 theorem integrable_perronIntegrand {v c : ℝ} (hv : 0 < v) (hc : 0 < c) :
     Integrable (fun t : ℝ => perronWeight c t * (v : ℂ) ^ (-contourPoint c t)) :=
   (pk_integrable hc (Real.log v)).integral_prod_left.congr (ae_of_all _ (pk_w hc hv))
+
 private lemma ratio_cpow {y X : ℝ} (hy : 0 < y) (hX : 0 < X) (s : ℂ) :
     (X : ℂ) ^ s / (y : ℂ) ^ s = ((y / X : ℝ) : ℂ) ^ (-s) := by
   rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hX.ne'),
@@ -429,15 +463,18 @@ private lemma ratio_cpow {y X : ℝ} (hy : 0 < y) (hX : 0 < X) (s : ℂ) :
     Complex.ofReal_sub]
   congr 1
   ring
+
 /-- The n-th term of the smoothed Perron integrand of a Dirichlet series. -/
 private def perronTerm (a : ℕ → ℂ) (X c : ℝ) (n : ℕ) (t : ℝ) : ℂ :=
   perronWeight c t * LSeries.term a (contourPoint c t) n * (X : ℂ) ^ contourPoint c t
+
 private lemma perronTerm_eq {a : ℕ → ℂ} {X c : ℝ} (hX : 0 < X) {n : ℕ} (hn : n ≠ 0) (t : ℝ) :
     perronTerm a X c n t =
       a n * (perronWeight c t * (((n : ℝ) / X : ℝ) : ℂ) ^ (-contourPoint c t)) := by
   have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
   rw [← ratio_cpow hn' hX, Complex.ofReal_natCast, perronTerm, LSeries.term_of_ne_zero hn]
   ring
+
 /-- C4. Smoothed Perron formula: for an absolutely convergent Dirichlet series on Re s = c > 0,
 the series `∑ a(n) b*(n/X)` converges to the Gaussian contour integral. -/
 theorem smoothB_series_eq_contour {a : ℕ → ℂ} {X c : ℝ} (hX : 0 < X) (hc : 0 < c)
@@ -494,12 +531,15 @@ theorem smoothB_series_eq_contour {a : ℕ → ℂ} {X c : ℝ} (hX : 0 < X) (hc
     simp only [perronTerm_eq hX hn]
     rw [integral_const_mul]
     ring
+
 /-!
 ## C8 · Linear term
+
 arXiv:2612.25953v1, Section 3, proof of Theorem 3.1, paragraph "The linear term". After the
 three-term identity for ζ(s+1)/ζ(s), the linear term is 2∑_{a≤H} μ(a) B_X(a) with
 B_X(a) = ∑_{j≥1} b*(aj/X)/j, where b*(v) = 𝔼[b(v e^{−Z})] is `smoothB`. This section proves the
 properties of B_X stated in the paper and the Abel-summation bound.
+
 * `cutoffB_anti`, `smoothB_nonneg`, `smoothB_anti`: b is decreasing on ℝ, and b* is nonnegative
   and decreasing on ℝ;
 * `summable_linearB`: for X > 0 and a ≥ 1 the series B_X(a) converges, since b*(v) ≤ e^{1/2}/v;
@@ -507,16 +547,19 @@ properties of B_X stated in the paper and the Abel-summation bound.
 * `linearB_le`: B_X(a) ≤ L + 2 for X ≥ 1 and a ≥ 1, where L = log X;
 * `abs_linear_term_le`: for X ≥ 1, if |M(n)| ≤ K for every n ≤ H, then
   |2∑_{a≤H} μ(a) B_X(a)| ≤ 2(L + 2)K.
+
 `linearB X a` sums over all j : ℕ; its j = 0 term is b*(0)/0 = 0 in Lean, so it is the paper's
 sum over j ≥ 1. The bound L + 2 averages the harmonic bound: for Y = Xe^z,
 ∑_{j≥1} b(j/Y)/j ≤ ∑_{j≤Y} 1/j ≤ 1 + log Y (Mathlib's `harmonic_le_one_add_log`), and
 log Y = L + z ≤ L + e^{z−1}, so B_X(1) ≤ 1 + L + 𝔼[e^{Z−1}] = 1 + L + e^{−1/2} ≤ L + 2. Abel
 summation gives |∑_{a≤H} μ(a)B(a)| ≤ B(1) max_{n≤H} |M(n)| for every B that is nonnegative and
 decreasing on [1, H]; the maximum is the hypothesis K.
+
 Not proved here: that the linear term of the three-term splitting of V*(X) equals
 2∑_{a≤H} μ(a) B_X(a) (item C9), and the Vinogradov–Korobov bound for M(t), which the paper cites
 from the literature and which enters only in Theorem 3.1 (C3).
 -/
+
 /-- C8. The cutoff b is decreasing on ℝ. -/
 theorem cutoffB_anti {v w : ℝ} (h : v ≤ w) : cutoffB w ≤ cutoffB v := by
   rcases le_or_gt 1 w with hw | hw
@@ -528,9 +571,11 @@ theorem cutoffB_anti {v w : ℝ} (h : v ≤ w) : cutoffB w ≤ cutoffB v := by
   rw [cutoffB_eq_of_mem hv.le (h.trans hw.le), cutoffB_eq_of_mem (hv.le.trans h) hw.le]
   have : w⁻¹ ≤ v⁻¹ := inv_anti₀ (by linarith) h
   linarith
+
 /-- C8. The smoothed cutoff b* is nonnegative. -/
 theorem smoothB_nonneg (v : ℝ) : 0 ≤ smoothB v :=
   integral_nonneg fun _ => cutoffB_nonneg _
+
 private lemma integrable_cutoffGauss (v : ℝ) :
     Integrable (fun z => cutoffB (v * Real.exp (-z))) (gaussianReal 0 1) := by
   refine (integrable_const (1 : ℝ)).mono' ?_ (ae_of_all _ fun z => ?_)
@@ -540,12 +585,15 @@ private lemma integrable_cutoffGauss (v : ℝ) :
   · show ‖cutoffB (v * Real.exp (-z))‖ ≤ 1
     rw [Real.norm_eq_abs, abs_of_nonneg (cutoffB_nonneg _)]
     exact cutoffB_le_one _
+
 /-- C8. The smoothed cutoff b* is decreasing on ℝ. -/
 theorem smoothB_anti {v w : ℝ} (h : v ≤ w) : smoothB w ≤ smoothB v :=
   integral_mono (integrable_cutoffGauss w) (integrable_cutoffGauss v)
     fun z => cutoffB_anti (mul_le_mul_of_nonneg_right h (Real.exp_pos _).le)
+
 /-- C8. B_X(a) = ∑_{j ≥ 1} b*(aj/X)/j; the term j = 0 is b*(0)/0 = 0 in Lean. -/
 def linearB (X : ℝ) (a : ℕ) : ℝ := ∑' j : ℕ, smoothB ((a : ℝ) * j / X) / j
+
 /-- C8. The series B_X(a) converges for X > 0 and a ≥ 1, because b*(v) ≤ e^{1/2}/v. -/
 theorem summable_linearB {X : ℝ} (hX : 0 < X) {a : ℕ} (ha : 1 ≤ a) :
     Summable (fun j : ℕ => smoothB ((a : ℝ) * j / X) / j) := by
@@ -569,9 +617,11 @@ theorem summable_linearB {X : ℝ} (hX : 0 < X) {a : ℕ} (ha : 1 ≤ a) :
     _ = Real.exp (1 / 2) * X * (1 / (j : ℝ) ^ 2) / a := by
         field_simp <;> ring
     _ ≤ Real.exp (1 / 2) * X * (1 / (j : ℝ) ^ 2) := div_le_self (by positivity) ha'
+
 /-- C8. B_X(a) is nonnegative. -/
 theorem linearB_nonneg (X : ℝ) (a : ℕ) : 0 ≤ linearB X a :=
   tsum_nonneg fun j => div_nonneg (smoothB_nonneg _) (Nat.cast_nonneg j)
+
 /-- C8. B_X is decreasing on a ≥ 1 for X > 0. -/
 theorem linearB_anti {X : ℝ} (hX : 0 < X) {a a' : ℕ} (ha : 1 ≤ a) (haa : a ≤ a') :
     linearB X a' ≤ linearB X a := by
@@ -581,13 +631,17 @@ theorem linearB_anti {X : ℝ} (hX : 0 < X) {a a' : ℕ} (ha : 1 ≤ a) (haa : a
   refine div_le_div_of_nonneg_right (smoothB_anti ?_) (Nat.cast_nonneg j)
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr haa)
     (Nat.cast_nonneg j)) hX.le
+
 /-- The summand of B_X(1) before the Gaussian average, as a function of z. -/
 private def lterm (X : ℝ) (j : ℕ) (z : ℝ) : ℝ := cutoffB ((j : ℝ) / X * Real.exp (-z)) / j
+
 private lemma lterm_nonneg (X : ℝ) (j : ℕ) (z : ℝ) : 0 ≤ lterm X j z :=
   div_nonneg (cutoffB_nonneg _) (Nat.cast_nonneg j)
+
 private lemma lterm_le_inv (X : ℝ) (j : ℕ) (z : ℝ) : lterm X j z ≤ (j : ℝ)⁻¹ := by
   rw [lterm, div_eq_mul_inv]
   exact mul_le_of_le_one_left (inv_nonneg.mpr (Nat.cast_nonneg j)) (cutoffB_le_one _)
+
 private lemma integrable_lterm (X : ℝ) (j : ℕ) : Integrable (lterm X j) (gaussianReal 0 1) := by
   refine (integrable_const ((j : ℝ)⁻¹)).mono' ?_ (ae_of_all _ fun z => ?_)
   · apply Measurable.aestronglyMeasurable
@@ -597,10 +651,12 @@ private lemma integrable_lterm (X : ℝ) (j : ℕ) : Integrable (lterm X j) (gau
   · show ‖lterm X j z‖ ≤ (j : ℝ)⁻¹
     rw [Real.norm_eq_abs, abs_of_nonneg (lterm_nonneg X j z)]
     exact lterm_le_inv X j z
+
 private lemma integral_lterm (X : ℝ) (j : ℕ) :
     ∫ z, lterm X j z ∂gaussianReal 0 1 = smoothB ((j : ℝ) / X) / j := by
   unfold lterm
   rw [integral_div, smoothB]
+
 /-- Harmonic bound before averaging: ∑_{j≥1} b(j/Y)/j ≤ 1 + log Y with Y = Xe^z, and
 log Y ≤ log X + e^{z−1}. -/
 private lemma tsum_lterm_le {X : ℝ} (hX : 1 ≤ X) (z : ℝ) :
@@ -645,6 +701,7 @@ private lemma tsum_lterm_le {X : ℝ} (hX : 1 ≤ X) (z : ℝ) :
       rw [Real.log_mul hX0.ne' (Real.exp_pos z).ne', Real.log_exp] at h
       linarith
   linarith
+
 private lemma linearB_one_le {X : ℝ} (hX : 1 ≤ X) : linearB X 1 ≤ Real.log X + 2 := by
   have hX0 : 0 < X := lt_of_lt_of_le zero_lt_one hX
   have hnorm (j : ℕ) : ∫ z, ‖lterm X j z‖ ∂gaussianReal 0 1 = ∫ z, lterm X j z ∂gaussianReal 0 1 :=
@@ -677,10 +734,12 @@ private lemma linearB_one_le {X : ℝ} (hX : 1 ≤ X) : linearB X 1 ≤ Real.log
     _ ≤ Real.log X + 2 := by
         have : Real.exp (-1 + 1 / 2) ≤ 1 := Real.exp_le_one_iff.mpr (by norm_num)
         linarith
+
 /-- C8. B_X(a) ≤ L + 2 for X ≥ 1 and a ≥ 1, where L = log X. -/
 theorem linearB_le {X : ℝ} (hX : 1 ≤ X) {a : ℕ} (ha : 1 ≤ a) :
     linearB X a ≤ Real.log X + 2 :=
   (linearB_anti (lt_of_lt_of_le zero_lt_one hX) le_rfl ha).trans (linearB_one_le hX)
+
 /-- Abel summation, inductive step: the remainder after the boundary term. -/
 private lemma abel_step (x B : ℕ → ℝ) {K : ℝ} {H : ℕ}
     (hS : ∀ n ≤ H, |∑ a ∈ Finset.Icc 1 n, x a| ≤ K)
@@ -709,6 +768,7 @@ private lemma abel_step (x B : ℕ → ℝ) {K : ℝ} {H : ℕ}
           rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr h3)]
           exact mul_le_mul_of_nonneg_right h2 (sub_nonneg.mpr h3)
       _ = K * (B 1 - B (n + 1)) := by ring
+
 /-- Abel summation: |∑_{a≤H} x(a)B(a)| ≤ K B(1) when every partial sum of x up to H is at most
 K in absolute value and B is nonnegative and decreasing on [1, H]. -/
 private lemma abel_bound (x B : ℕ → ℝ) {K : ℝ} {H : ℕ}
@@ -728,6 +788,7 @@ private lemma abel_bound (x B : ℕ → ℝ) {K : ℝ} {H : ℕ}
         rw [abs_mul, abs_of_nonneg hBH]
         exact mul_le_mul_of_nonneg_right h2 hBH
     _ = K * B 1 := by ring
+
 /-- C8. Abel summation for the linear term: for X ≥ 1, if |M(n)| ≤ K for every n ≤ H, then
 |2∑_{a≤H} μ(a) B_X(a)| ≤ 2(L + 2)K with L = log X. -/
 theorem abs_linear_term_le {X K : ℝ} (hX : 1 ≤ X) {H : ℕ}
@@ -752,20 +813,25 @@ theorem abs_linear_term_le {X K : ℝ} (hX : 1 ≤ X) {H : ℕ}
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (linearB_le hX le_rfl) hK)
           (by norm_num)
     _ = 2 * (Real.log X + 2) * K := by ring
+
 /-!
 ## C9 · Three-term splitting
+
 arXiv:2612.25953v1, Section 3, proof of Theorem 3.1. Inside the contour formula (3.1) for
 V*(X), the paper writes ζ(s+1)/ζ(s) = 2ζ(s+1)D − ζ(s+1)ζ(s)D² + ζ(s+1)ζ(s)(1/ζ(s) − D)² with
 D = D_H(s) = ∑_{a≤H} μ(a) a^(−s) (`zeta_reciprocal_split`, `mobiusPoly`), and returns the linear
 and omitted terms from the contour to sums over the smoothed cutoff b* (`smoothB`) by the
 smoothed Perron formula C4. This section proves that splitting.
+
 Notation: `mobiusTail H n` is μ(n)·1_{n>H}, the coefficients of 1/ζ(s) − D_H(s);
 `omittedCoeff H` is r_H = (1/j) ⍟ 1 ⍟ E_H ⍟ E_H (Mathlib's Dirichlet convolution `⍟`, with
 E_H = `mobiusTail H`), the coefficients of ζ(s+1)ζ(s)(1/ζ(s) − D_H(s))²; `omittedR X H` is
 R_H(X) = ∑_{n≥1} r_H(n) b*(n/X); `linearIntegrand X H c t` and `omittedIntegrand X H c t` are
 e^(s²/2) W(s)/s · ζ(s+1)D_H(s) X^s and e^(s²/2) W(s)/s · ζ(s+1)ζ(s)(1/ζ(s) − D_H(s))² X^s at
 s = c + it.
+
 Proved here:
+
 * `integrable_perronSeries`: for X > 0, c > 0 and an L-series absolutely convergent at c, the
   integrand of the smoothed Perron formula `smoothB_series_eq_contour` is integrable;
 * `linearB_eq_contour`: for X > 0, c > 0 and a ≥ 1,
@@ -784,29 +850,38 @@ Proved here:
 * `smoothV_three_term`: for X > 0, c > 1 and every H,
   V*(X) = 2∑_{a≤H} μ(a) B_X(a) − (2π)⁻¹ ∫ e^(s²/2) W(s)/s · ζ(s+1)ζ(s)D_H(s)² X^s dt + R_H(X)
   on s = c + it.
+
 The identity is stated in ℂ (V*(X) and B_X(a) are real and cast to ℂ); R_H(X) is defined as a
 complex series. The paper takes integers H ≥ 1; here H is any natural number (D_0 = 0).
+
 Not proved here: the bound (3.6) for R_H(X) (item C10), the shift of the quadratic contour to
 Re s = 1/2 (C7, C12–C14) and Theorem 3.1 itself (C3).
 -/
+
 open scoped LSeries.notation
+
 /-- C9. The coefficients of 1/ζ(s) − D_H(s): μ(n) for n > H and 0 otherwise. -/
 def mobiusTail (H n : ℕ) : ℂ := if H < n then (ArithmeticFunction.moebius n : ℂ) else 0
+
 /-- C9. The coefficients r_H = (1/j) ⍟ 1 ⍟ E_H ⍟ E_H of ζ(s+1)ζ(s)(1/ζ(s) − D_H(s))². -/
 def omittedCoeff (H : ℕ) : ℕ → ℂ :=
   (((fun j : ℕ => 1 / (j : ℂ)) ⍟ (1 : ℕ → ℂ)) ⍟ mobiusTail H) ⍟ mobiusTail H
+
 /-- C9. The omitted square R_H(X) = ∑_{n ≥ 1} r_H(n) b*(n/X); the term n = 0 vanishes. -/
 def omittedR (X : ℝ) (H : ℕ) : ℂ := ∑' n : ℕ, omittedCoeff H n * smoothB (n / X)
+
 /-- C9. The linear integrand e^(s²/2) W(s)/s · ζ(s+1) D_H(s) X^s at s = c + it. -/
 def linearIntegrand (X : ℝ) (H : ℕ) (c t : ℝ) : ℂ :=
   perronWeight c t * riemannZeta (contourPoint c t + 1) * mobiusPoly H (contourPoint c t) *
     (X : ℂ) ^ contourPoint c t
+
 /-- C9. The omitted-square integrand e^(s²/2) W(s)/s · ζ(s+1)ζ(s)(1/ζ(s) − D_H(s))² X^s at
 s = c + it. -/
 def omittedIntegrand (X : ℝ) (H : ℕ) (c t : ℝ) : ℂ :=
   perronWeight c t * (riemannZeta (contourPoint c t + 1) * riemannZeta (contourPoint c t) *
     ((riemannZeta (contourPoint c t))⁻¹ - mobiusPoly H (contourPoint c t)) ^ 2) *
     (X : ℂ) ^ contourPoint c t
+
 /-- C9. The integrand of the smoothed Perron formula is integrable on every line Re s = c > 0. -/
 theorem integrable_perronSeries {a : ℕ → ℂ} {X c : ℝ} (hX : 0 < X) (hc : 0 < c)
     (ha : LSeriesSummable a c) :
@@ -852,6 +927,7 @@ theorem integrable_perronSeries {a : ℕ → ℂ} {X c : ℝ} (hX : 0 < X) (hc :
           hw0) (Real.rpow_nonneg hX.le _)
     _ = Real.exp (c ^ 2 / 2) / c * X ^ c * (∑' n, ‖LSeries.term a c n‖) *
           Real.exp (-(1 / 2) * t ^ 2) := by ring
+
 private lemma term_invNat (s : ℂ) (n : ℕ) :
     LSeries.term (fun j : ℕ => 1 / (j : ℂ)) s n = LSeries.term 1 (s + 1) n := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -860,6 +936,7 @@ private lemma term_invNat (s : ℂ) (n : ℕ) :
     simp only [LSeries.term_of_ne_zero hn, Pi.one_apply]
     rw [Complex.cpow_add _ _ hn', Complex.cpow_one]
     ring
+
 private lemma lseriesSummable_invNat {s : ℂ} (hs : 0 < s.re) :
     LSeriesSummable (fun j : ℕ => 1 / (j : ℂ)) s := by
   have hs1 : 1 < (s + 1).re := by
@@ -868,6 +945,7 @@ private lemma lseriesSummable_invNat {s : ℂ} (hs : 0 < s.re) :
   have h : LSeriesSummable (1 : ℕ → ℂ) (s + 1) := LSeriesSummable_one_iff.mpr hs1
   unfold LSeriesSummable at h ⊢
   exact h.congr fun n => (term_invNat s n).symm
+
 /-- `∑_{j ≥ 1} j⁻¹ j^(−s) = ζ(s+1)` for `Re s > 0`. -/
 private lemma lseries_invNat {s : ℂ} (hs : 0 < s.re) :
     LSeries (fun j : ℕ => 1 / (j : ℂ)) s = riemannZeta (s + 1) := by
@@ -877,6 +955,7 @@ private lemma lseries_invNat {s : ℂ} (hs : 0 < s.re) :
   rw [← LSeries_one_eq_riemannZeta hs1]
   unfold LSeries
   exact tsum_congr (term_invNat s)
+
 private lemma cpow_div_nat {X : ℝ} (hX : 0 < X) {a : ℕ} (ha : 1 ≤ a) (s : ℂ) :
     ((X / a : ℝ) : ℂ) ^ s = (X : ℂ) ^ s * (a : ℂ) ^ (-s) := by
   have ha' : (0 : ℝ) < a := by exact_mod_cast ha
@@ -884,6 +963,7 @@ private lemma cpow_div_nat {X : ℝ} (hX : 0 < X) {a : ℕ} (ha : 1 ≤ a) (s : 
   rw [neg_neg] at h
   rw [← h, Complex.cpow_neg (X : ℂ) s, div_inv_eq_mul, Complex.ofReal_natCast]
   ring
+
 private lemma linearPiece_eq {X c : ℝ} (hX : 0 < X) (hc : 0 < c) {a : ℕ} (ha : 1 ≤ a) (t : ℝ) :
     perronWeight c t * LSeries (fun j : ℕ => 1 / (j : ℂ)) (contourPoint c t) *
         ((X / a : ℝ) : ℂ) ^ contourPoint c t =
@@ -892,6 +972,7 @@ private lemma linearPiece_eq {X c : ℝ} (hX : 0 < X) (hc : 0 < c) {a : ℕ} (ha
   have hs : 0 < (contourPoint c t).re := by rw [re_contourPoint]; exact hc
   rw [lseries_invNat hs, cpow_div_nat hX ha]
   ring
+
 /-- C9. For X > 0, c > 0 and a ≥ 1, B_X(a) is a Gaussian contour integral against ζ(s+1). -/
 theorem linearB_eq_contour {X c : ℝ} (hX : 0 < X) (hc : 0 < c) {a : ℕ} (ha : 1 ≤ a) :
     (linearB X a : ℂ) = (2 * π : ℂ)⁻¹ * ∫ t : ℝ, perronWeight c t *
@@ -912,6 +993,7 @@ theorem linearB_eq_contour {X c : ℝ} (hX : 0 < X) (hc : 0 < c) {a : ℕ} (ha :
   refine (hl.trans h.tsum_eq).trans ?_
   congr 1
   exact integral_congr_ae (ae_of_all _ fun t => linearPiece_eq hX hc ha t)
+
 private lemma integrable_linearPiece {X c : ℝ} (hX : 0 < X) (hc : 0 < c) {a : ℕ} (ha : 1 ≤ a) :
     Integrable (fun t : ℝ => perronWeight c t * riemannZeta (contourPoint c t + 1) *
       (X : ℂ) ^ contourPoint c t * (a : ℂ) ^ (-contourPoint c t)) := by
@@ -919,22 +1001,26 @@ private lemma integrable_linearPiece {X c : ℝ} (hX : 0 < X) (hc : 0 < c) {a : 
   have hc' : 0 < ((c : ℂ)).re := by rw [Complex.ofReal_re]; exact hc
   exact (integrable_perronSeries (div_pos hX ha') hc (lseriesSummable_invNat hc')).congr
     (ae_of_all _ fun t => linearPiece_eq hX hc ha t)
+
 private lemma linearIntegrand_eq_sum (X : ℝ) (H : ℕ) (c t : ℝ) :
     linearIntegrand X H c t = ∑ a ∈ Finset.Icc 1 H, (ArithmeticFunction.moebius a : ℂ) *
       (perronWeight c t * riemannZeta (contourPoint c t + 1) * (X : ℂ) ^ contourPoint c t *
         (a : ℂ) ^ (-contourPoint c t)) := by
   rw [linearIntegrand, mobiusPoly, Finset.mul_sum, Finset.sum_mul]
   exact Finset.sum_congr rfl fun a _ => by ring
+
 private lemma integrable_linearTerms {X c : ℝ} (hX : 0 < X) (hc : 0 < c) (H : ℕ) :
     ∀ a ∈ Finset.Icc 1 H, Integrable (fun t : ℝ => (ArithmeticFunction.moebius a : ℂ) *
       (perronWeight c t * riemannZeta (contourPoint c t + 1) * (X : ℂ) ^ contourPoint c t *
         (a : ℂ) ^ (-contourPoint c t))) :=
   fun _ ha => (integrable_linearPiece hX hc (Finset.mem_Icc.mp ha).1).const_mul _
+
 /-- C9. The linear integrand is integrable on every line Re s = c > 0. -/
 theorem integrable_linearIntegrand {X c : ℝ} (hX : 0 < X) (hc : 0 < c) (H : ℕ) :
     Integrable (linearIntegrand X H c) :=
   (integrable_finsetSum _ (integrable_linearTerms hX hc H)).congr
     (ae_of_all _ fun t => (linearIntegrand_eq_sum X H c t).symm)
+
 /-- C9. The linear term as a contour integral:
 ∑_{a≤H} μ(a) B_X(a) = (2π)⁻¹ ∫ e^(s²/2) W(s)/s · ζ(s+1) D_H(s) X^s dt on s = c + it, c > 0. -/
 theorem linear_term_eq_contour {X c : ℝ} (hX : 0 < X) (hc : 0 < c) (H : ℕ) :
@@ -950,26 +1036,32 @@ theorem linear_term_eq_contour {X c : ℝ} (hX : 0 < X) (hc : 0 < c) (H : ℕ) :
   refine Finset.sum_congr rfl fun a ha => ?_
   rw [linearB_eq_contour hX hc (Finset.mem_Icc.mp ha).1, integral_const_mul]
   ring
+
 private def mobiusHead (H n : ℕ) : ℂ := if n ≤ H then (ArithmeticFunction.moebius n : ℂ) else 0
+
 private lemma norm_moebius_le (n : ℕ) : ‖(ArithmeticFunction.moebius n : ℂ)‖ ≤ 1 := by
   rw [Complex.norm_intCast]
   exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+
 private lemma norm_mobiusTail_le (H n : ℕ) : ‖mobiusTail H n‖ ≤ 1 := by
   unfold mobiusTail
   split_ifs
   · exact norm_moebius_le n
   · rw [norm_zero]
     exact zero_le_one
+
 private lemma norm_mobiusHead_le (H n : ℕ) : ‖mobiusHead H n‖ ≤ 1 := by
   unfold mobiusHead
   split_ifs
   · exact norm_moebius_le n
   · rw [norm_zero]
     exact zero_le_one
+
 /-- C9. The L-series of E_H converges absolutely for Re s > 1. -/
 theorem lseriesSummable_mobiusTail (H : ℕ) {s : ℂ} (hs : 1 < s.re) :
     LSeriesSummable (mobiusTail H) s :=
   LSeriesSummable_of_bounded_of_one_lt_re (m := 1) (fun n _ => norm_mobiusTail_le H n) hs
+
 private lemma lseries_mobiusHead (H : ℕ) (s : ℂ) : LSeries (mobiusHead H) s = mobiusPoly H s := by
   have hsupp : ∀ n ∉ Finset.Icc 1 H, LSeries.term (mobiusHead H) s n = 0 := by
     intro n hn
@@ -984,6 +1076,7 @@ private lemma lseries_mobiusHead (H : ℕ) (s : ℂ) : LSeries (mobiusHead H) s 
   have hn0 : n ≠ 0 := by omega
   rw [LSeries.term_of_ne_zero hn0, mobiusHead, ite_eq_left hn'.2, div_eq_mul_inv,
     Complex.cpow_neg]
+
 /-- `∑_{n ≥ 1} μ(n) n^(−s) = ζ(s)⁻¹` for `Re s > 1`. -/
 private lemma lseries_moebius_inv {s : ℂ} (hs : 1 < s.re) :
     LSeries (fun n : ℕ => (ArithmeticFunction.moebius n : ℂ)) s = (riemannZeta s)⁻¹ := by
@@ -991,6 +1084,7 @@ private lemma lseries_moebius_inv {s : ℂ} (hs : 1 < s.re) :
   rw [LSeries_one_eq_riemannZeta hs] at h
   rw [inv_eq_one_div, eq_div_iff (riemannZeta_ne_zero_of_one_lt_re hs)]
   exact (mul_comm _ _).trans h
+
 /-- C9. For Re s > 1, ∑_{n>H} μ(n) n^(−s) = 1/ζ(s) − D_H(s). -/
 theorem lseries_mobiusTail (H : ℕ) {s : ℂ} (hs : 1 < s.re) :
     LSeries (mobiusTail H) s = (riemannZeta s)⁻¹ - mobiusPoly H s := by
@@ -1004,11 +1098,13 @@ theorem lseries_mobiusTail (H : ℕ) {s : ℂ} (hs : 1 < s.re) :
   rw [he, LSeries_sub (ArithmeticFunction.LSeriesSummable_moebius_iff.mpr hs)
     (LSeriesSummable_of_bounded_of_one_lt_re (m := 1) (fun n _ => norm_mobiusHead_le H n) hs),
     lseries_moebius_inv hs, lseries_mobiusHead]
+
 /-- C9. The L-series of r_H converges absolutely for Re s > 1. -/
 theorem lseriesSummable_omittedCoeff (H : ℕ) {s : ℂ} (hs : 1 < s.re) :
     LSeriesSummable (omittedCoeff H) s :=
   (((lseriesSummable_invNat (s := s) (by linarith)).convolution (LSeriesSummable_one_iff.mpr hs)).convolution
     (lseriesSummable_mobiusTail H hs)).convolution (lseriesSummable_mobiusTail H hs)
+
 /-- C9. For Re s > 1, ∑ r_H(n) n^(−s) = ζ(s+1)ζ(s)(1/ζ(s) − D_H(s))². -/
 theorem lseries_omittedCoeff (H : ℕ) {s : ℂ} (hs : 1 < s.re) :
     LSeries (omittedCoeff H) s =
@@ -1021,6 +1117,7 @@ theorem lseries_omittedCoeff (H : ℕ) {s : ℂ} (hs : 1 < s.re) :
     LSeries_convolution' (h0.convolution h1) hT, LSeries_convolution' h0 h1,
     lseries_invNat hs0, LSeries_one_eq_riemannZeta hs, lseries_mobiusTail H hs]
   ring
+
 /-- C9. The omitted-square integrand is integrable on every line Re s = c > 1. -/
 theorem integrable_omittedIntegrand {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
     Integrable (omittedIntegrand X H c) := by
@@ -1031,6 +1128,7 @@ theorem integrable_omittedIntegrand {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : �
   have hs : 1 < (contourPoint c t).re := by rw [re_contourPoint]; exact hc
   simp only [omittedIntegrand]
   rw [lseries_omittedCoeff H hs]
+
 /-- C9. The omitted square as a contour integral: for X > 0 and c > 1 the series
 ∑ r_H(n) b*(n/X) converges to (2π)⁻¹ ∫ e^(s²/2) W(s)/s · ζ(s+1)ζ(s)(1/ζ(s) − D_H(s))² X^s dt. -/
 theorem hasSum_omittedR {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
@@ -1053,11 +1151,13 @@ theorem hasSum_omittedR {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
     · rw [ite_eq_right hn]
   rw [hf, hI]
   exact h
+
 /-- C9. R_H(X) = (2π)⁻¹ ∫ e^(s²/2) W(s)/s · ζ(s+1)ζ(s)(1/ζ(s) − D_H(s))² X^s dt for X > 0,
 c > 1. -/
 theorem omittedR_eq_contour {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
     omittedR X H = (2 * π : ℂ)⁻¹ * ∫ t : ℝ, omittedIntegrand X H c t :=
   (hasSum_omittedR hX hc H).tsum_eq
+
 private lemma smoothIntegrand_split {X c : ℝ} (hc : 1 < c) (H : ℕ) (t : ℝ) :
     smoothIntegrand X c t = 2 * linearIntegrand X H c t - quadIntegrand X H (contourPoint c t) +
       omittedIntegrand X H c t := by
@@ -1067,6 +1167,7 @@ private lemma smoothIntegrand_split {X c : ℝ} (hc : 1 < c) (H : ℕ) (t : ℝ)
   rw [mul_div_mul_comm (multiplierW _) (riemannZeta _),
     zeta_reciprocal_split hs (mobiusPoly H (contourPoint c t))]
   ring
+
 /-- C9. The quadratic integrand is integrable on every line Re s = c > 1. -/
 theorem integrable_quadIntegrand {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
     Integrable (fun t : ℝ => quadIntegrand X H (contourPoint c t)) := by
@@ -1077,6 +1178,7 @@ theorem integrable_quadIntegrand {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ)
   show 2 * linearIntegrand X H c t + omittedIntegrand X H c t - smoothIntegrand X c t = _
   rw [smoothIntegrand_split hc H t]
   ring
+
 /-- C9. The three-term splitting of V*(X): for X > 0, c > 1 and every H,
 V*(X) = 2∑_{a≤H} μ(a) B_X(a) − (2π)⁻¹ ∫ e^(s²/2) W(s)/s · ζ(s+1)ζ(s)D_H(s)² X^s dt + R_H(X)
 on s = c + it. -/
@@ -1102,16 +1204,23 @@ theorem smoothV_three_term {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
   rw [smoothV_eq_contour hX hc, hsplit, linear_term_eq_contour hX hc0 H,
     omittedR_eq_contour hX hc H]
   ring
+
+
 /-!
 ## C10 · Omitted-square bound
+
 arXiv:2612.25953v1, Section 3, proof of Theorem 3.1, equation (3.6). For A > 1 and integers
 H ≥ 1 the omitted square R_H(X) = ∑ r_H(n) b*(n/X) of C9 satisfies
+
   |R_H(X)| ≤ ζ(A)ζ(A+1) e^(A²/2) X^A H^(2(1−A)) / (A−1)².
+
 The proof is the paper's: b*(v) ≤ e^(A²/2) v^(−A) (`smoothB_majorant`), the coefficients
 r_H = (1/j) ⍟ 1 ⍟ E_H ⍟ E_H are bounded by the convolution of the absolute values, so
 ∑ |r_H(n)| n^(−A) ≤ ζ(A+1) ζ(A) (∑_{a>H} a^(−A))², and ∑_{a>H} a^(−A) ≤ H^(1−A)/(A−1) by
 comparison with ∫_H^∞ x^(−A) dx.
+
 Proved here:
+
 * `tsum_norm_term_convolution_le`: for absolutely convergent L-series at any s,
   ∑ |(f ⍟ g)(n) n^(−s)| ≤ (∑ |f(n) n^(−s)|)(∑ |g(n) n^(−s)|);
 * `tsum_norm_term_mobiusTail_le`: for A > 1 and H ≥ 1, ∑_n |E_H(n)| n^(−A) ≤ H^(1−A)/(A−1);
@@ -1121,12 +1230,15 @@ Proved here:
   ∑_n |r_H(n)| n^(−A) ≤ ζ(A+1) ζ(A) (H^(1−A)/(A−1))²;
 * `norm_omittedR_le`: equation (3.6), for X > 0, A > 1 and H ≥ 1,
   ‖R_H(X)‖ ≤ ζ(A) ζ(A+1) e^(A²/2) X^A H^(2(1−A)) / (A−1)².
+
 R_H(X) is the complex series `omittedR` of C9; the bound is for its complex absolute value.
 The hypothesis H ≥ 1 is needed (for H = 0 the right side vanishes).
+
 Not proved here: the choice of A, H in the proof of Theorem 3.1 and the resulting
 normalized error, the contour shift of the quadratic term (C7, C12–C14) and Theorem 3.1 itself
 (C2, C3).
 -/
+
 private lemma hasSum_conv_norms {a b : ℕ → ℝ} (ha0 : a 0 = 0) (hb0 : b 0 = 0)
     (ha : Summable a) (hb : Summable b) :
     HasSum (fun n : ℕ => ∑ p ∈ n.divisorsAntidiagonal, a p.1 * b p.2)
@@ -1155,6 +1267,7 @@ private lemma hasSum_conv_norms {a b : ℕ → ℝ} (ha0 : a 0 = 0) (hb0 : b 0 =
     rw [Complex.ofReal_mul]
     exact h'
   exact Complex.hasSum_ofReal.mp h''
+
 /-- C10. The weighted ℓ¹ norm of a Dirichlet convolution is at most the product of the norms:
 ∑ ‖(f ⍟ g)(n) n^(−s)‖ ≤ (∑ ‖f(n) n^(−s)‖)(∑ ‖g(n) n^(−s)‖). -/
 theorem tsum_norm_term_convolution_le {f g : ℕ → ℂ} {s : ℂ} (hf : LSeriesSummable f s)
@@ -1170,13 +1283,16 @@ theorem tsum_norm_term_convolution_le {f g : ℕ → ℂ} {s : ℂ} (hf : LSerie
     ∑ p ∈ n.divisorsAntidiagonal, ‖LSeries.term f s p.1‖ * ‖LSeries.term g s p.2‖
   rw [LSeries.term_convolution]
   exact norm_sum_le_of_le _ fun p _ => (norm_mul _ _).le
+
 /-- The majorant 1_{n>H} n^(−A) of the terms of E_H at a real point. -/
 private def tailTerm (H : ℕ) (A : ℝ) (n : ℕ) : ℝ := if H < n then ((n : ℝ) ^ A)⁻¹ else 0
+
 private lemma tailTerm_nonneg (H : ℕ) (A : ℝ) (n : ℕ) : 0 ≤ tailTerm H A n := by
   unfold tailTerm
   split_ifs
   · positivity
   · exact le_rfl
+
 private lemma norm_term_mobiusTail_le (H : ℕ) (A : ℝ) (n : ℕ) :
     ‖LSeries.term (mobiusTail H) A n‖ ≤ tailTerm H A n := by
   rw [LSeries.norm_term_eq, Complex.ofReal_re]
@@ -1188,6 +1304,7 @@ private lemma norm_term_mobiusTail_le (H : ℕ) (A : ℝ) (n : ℕ) :
     exact div_le_div_of_nonneg_right (norm_mobiusTail_le H n) (by positivity)
   · rw [ite_eq_right h]
     simp [mobiusTail, h]
+
 private lemma sum_tailTerm (H : ℕ) (A : ℝ) (K : ℕ) :
     ∑ n ∈ Finset.range (H + 1 + K), tailTerm H A n =
       ∑ j ∈ Finset.range K, ((H : ℝ) + ((j + 1 : ℕ) : ℝ)) ^ (-A) := by
@@ -1205,6 +1322,7 @@ private lemma sum_tailTerm (H : ℕ) (A : ℝ) (K : ℕ) :
     ring
   rw [tailTerm, ite_eq_left hlt, hc,
     Real.rpow_neg (x := (H : ℝ) + ((j + 1 : ℕ) : ℝ)) (by positivity)]
+
 private lemma sum_shift_le {A : ℝ} (hA : 1 < A) {H : ℕ} (hH : 1 ≤ H) (K : ℕ) :
     ∑ j ∈ Finset.range K, ((H : ℝ) + ((j + 1 : ℕ) : ℝ)) ^ (-A) ≤
       (H : ℝ) ^ (1 - A) / (A - 1) := by
@@ -1222,6 +1340,7 @@ private lemma sum_shift_le {A : ℝ} (hA : 1 < A) {H : ℕ} (hH : 1 ≤ H) (K : 
         (div_eq_div_iff (sub_neg.mpr hA).ne (sub_pos.mpr hA).ne').mpr (by ring)
     _ ≤ (H : ℝ) ^ (1 - A) / (A - 1) :=
         div_le_div_of_nonneg_right (by linarith) (sub_pos.mpr hA).le
+
 /-- C10. For A > 1 and H ≥ 1, ∑_{n ≥ 1} |E_H(n)| n^(−A) ≤ ∑_{n>H} n^(−A) ≤ H^(1−A)/(A−1). -/
 theorem tsum_norm_term_mobiusTail_le {A : ℝ} (hA : 1 < A) {H : ℕ} (hH : 1 ≤ H) :
     ∑' n, ‖LSeries.term (mobiusTail H) A n‖ ≤ (H : ℝ) ^ (1 - A) / (A - 1) := by
@@ -1234,6 +1353,7 @@ theorem tsum_norm_term_mobiusTail_le {A : ℝ} (hA : 1 < A) {H : ℕ} (hH : 1 �
           fun n _ _ => tailTerm_nonneg H A n
     _ = ∑ j ∈ Finset.range K, ((H : ℝ) + ((j + 1 : ℕ) : ℝ)) ^ (-A) := sum_tailTerm H A K
     _ ≤ (H : ℝ) ^ (1 - A) / (A - 1) := sum_shift_le hA hH K
+
 private lemma term_one_ofReal (B : ℝ) (n : ℕ) :
     LSeries.term 1 (B : ℂ) n = ((‖LSeries.term 1 (B : ℂ) n‖ : ℝ) : ℂ) := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -1243,6 +1363,7 @@ private lemma term_one_ofReal (B : ℝ) (n : ℕ) :
         Complex.ofReal_cpow (Nat.cast_nonneg n), Complex.ofReal_natCast]
     rw [h, Complex.norm_real,
       Real.norm_of_nonneg (show (0 : ℝ) ≤ 1 / (n : ℝ) ^ B by positivity)]
+
 /-- `∑_{n ≥ 1} n^(−B) = ‖ζ(B)‖` for real `B > 1`. -/
 theorem tsum_norm_term_one {B : ℝ} (hB : 1 < B) :
     ∑' n, ‖LSeries.term 1 (B : ℂ) n‖ = ‖riemannZeta B‖ := by
@@ -1250,12 +1371,14 @@ theorem tsum_norm_term_one {B : ℝ} (hB : 1 < B) :
   rw [← LSeries_one_eq_riemannZeta hB', LSeries, tsum_congr (term_one_ofReal B),
     ← Complex.ofReal_tsum, Complex.norm_real,
     Real.norm_of_nonneg (tsum_nonneg fun n => norm_nonneg (LSeries.term 1 (B : ℂ) n))]
+
 /-- C10. For real A > 1, ζ(A) is the positive real number ∑ n^(−A): ζ(A) = ‖ζ(A)‖. -/
 theorem riemannZeta_ofReal_eq_norm {A : ℝ} (hA : 1 < A) :
     riemannZeta A = (‖riemannZeta A‖ : ℂ) := by
   have hA' : 1 < (A : ℂ).re := by rwa [Complex.ofReal_re]
   rw [← tsum_norm_term_one hA, ← LSeries_one_eq_riemannZeta hA', LSeries,
     tsum_congr (term_one_ofReal A), Complex.ofReal_tsum]
+
 /-- C10. For A > 1 and H ≥ 1, ∑ |r_H(n)| n^(−A) ≤ ζ(A+1) ζ(A) (H^(1−A)/(A−1))². -/
 theorem tsum_norm_term_omittedCoeff_le {A : ℝ} (hA : 1 < A) {H : ℕ} (hH : 1 ≤ H) :
     ∑' n, ‖LSeries.term (omittedCoeff H) A n‖ ≤
@@ -1292,6 +1415,7 @@ theorem tsum_norm_term_omittedCoeff_le {A : ℝ} (hA : 1 < A) {H : ℕ} (hH : 1 
         ring
     _ ≤ ‖riemannZeta ((A : ℂ) + 1)‖ * ‖riemannZeta A‖ * ((H : ℝ) ^ (1 - A) / (A - 1)) ^ 2 :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (hnn (mobiusTail H)) hE 2) (by positivity)
+
 /-- C10. Equation (3.6): for X > 0, A > 1 and H ≥ 1,
 |R_H(X)| ≤ ζ(A)ζ(A+1) e^(A²/2) X^A H^(2(1−A))/(A−1)². -/
 theorem norm_omittedR_le {X A : ℝ} (hX : 0 < X) (hA : 1 < A) {H : ℕ} (hH : 1 ≤ H) :
@@ -1331,28 +1455,36 @@ theorem norm_omittedR_le {X A : ℝ} (hX : 0 < X) (hA : 1 < A) {H : ℕ} (hH : 1
           (H : ℝ) ^ (2 * (1 - A)) / (A - 1) ^ 2 := by
         rw [div_pow, mul_comm (2 : ℝ) (1 - A), Real.rpow_mul (Nat.cast_nonneg H), Real.rpow_two]
         ring
+
+
 /-!
 ## C5 · Omitted square and linear term
+
 arXiv:2612.25953v1, Section 3, proof of Theorem 3.1: the paragraphs "The omitted square" and
 "The linear term". This section combines the three-term splitting of C9 (`smoothV_three_term`),
 the Abel bound of C8 (`abs_linear_term_le`, which rests on `linearB_nonneg`, `linearB_anti` and
 `linearB_le`) and the omitted-square bound (3.6) of C10 (`norm_omittedR_le`).
+
 Proved here, for c > 1 and the quadratic contour integral
 Q = (2π)⁻¹ ∫ e^(s²/2) W(s)/s · ζ(s+1)ζ(s)D_H(s)² X^s dt on s = c + it:
+
 * `smoothV_add_quad_eq`: for X > 0 and every H, V*(X) + Q = 2∑_{a≤H} μ(a) B_X(a) + R_H(X) in ℂ,
   with the linear term written as a real number;
 * `norm_smoothV_add_quad_le`: for X ≥ 1, A > 1, integers H ≥ 1 and K with |M(n)| ≤ K for all
   n ≤ H,
     |V*(X) + Q| ≤ 2(log X + 2) K + ζ(A)ζ(A+1) e^(A²/2) X^A H^(2(1−A)) / (A−1)²;
 * `norm_smoothV_add_quad_le_max`: the same bound with K = max_{0≤n≤H} |M(n)|.
+
 As in C10, ζ(A) and ζ(A+1) appear as the norms ‖ζ(A)‖ and ‖ζ(A+1)‖, which
 `riemannZeta_ofReal_eq_norm` identifies with the positive real values. The maximum includes
 n = 0, where M(0) = 0, so it equals the paper's max_{t≤H} |M(t)|.
+
 Not proved here: any estimate for M(t) (the paper uses the Vinogradov–Korobov bound, which is
 not formalized), the choice A = 2d_K, H = H_K of Theorem 3.1 with the resulting normalized
 error and Theorem 3.1 itself (C2, C3). The contour shift of Q to Re s = 1/2 is the next
 section (C7).
 -/
+
 /-- C5. V*(X) plus the quadratic contour term is the linear term plus the omitted square. -/
 theorem smoothV_add_quad_eq {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
     (smoothV X : ℂ) + (2 * π : ℂ)⁻¹ * (∫ t : ℝ, quadIntegrand X H (contourPoint c t)) =
@@ -1365,6 +1497,7 @@ theorem smoothV_add_quad_eq {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
       Complex.ofReal_intCast]
   rw [hlin, smoothV_three_term hX hc H]
   ring
+
 /-- C5. The truncation error before the contour shift: for X ≥ 1, c > 1, A > 1, H ≥ 1 and
 |M(n)| ≤ K for n ≤ H, |V*(X) + Q| ≤ 2(log X + 2)K + ζ(A)ζ(A+1)e^(A²/2)X^A H^(2(1−A))/(A−1)². -/
 theorem norm_smoothV_add_quad_le {X c A K : ℝ} (hX : 1 ≤ X) (hc : 1 < c) (hA : 1 < A)
@@ -1378,6 +1511,7 @@ theorem norm_smoothV_add_quad_le {X c A K : ℝ} (hX : 1 ≤ X) (hc : 1 < c) (hA
   refine (norm_add_le _ _).trans (add_le_add ?_ (norm_omittedR_le hX0 hA hH))
   rw [Complex.norm_real, Real.norm_eq_abs]
   exact abs_linear_term_le hX hM
+
 /-- C5. The bound of `norm_smoothV_add_quad_le` with K = max_{0≤n≤H} |M(n)|. -/
 theorem norm_smoothV_add_quad_le_max {X c A : ℝ} (hX : 1 ≤ X) (hc : 1 < c) (hA : 1 < A)
     {H : ℕ} (hH : 1 ≤ H) :
@@ -1389,21 +1523,28 @@ theorem norm_smoothV_add_quad_le_max {X c A : ℝ} (hX : 1 ≤ X) (hc : 1 < c) (
           X ^ A * (H : ℝ) ^ (2 * (1 - A)) / (A - 1) ^ 2 :=
   norm_smoothV_add_quad_le hX hc hA hH fun n hn =>
     Finset.le_sup' (fun n => |(mertens n : ℝ)|) (Finset.mem_range.mpr (by omega))
+
+
 /-!
 ## C7 · Contour shift of the quadratic term
+
 arXiv:2612.25953v1, Section 3, definitions (3.2) of I_{X;H,T} and (3.3) of J_{H,T}(X) and the
 paragraph "The quadratic term" in the proof of Theorem 3.1: the quadratic contour integral
 Q = (2π)⁻¹ ∫ q(c + it) dt, with q(s) = e^(s²/2) W(s)/s · ζ(s+1)ζ(s)D_H(s)² X^s (`quadIntegrand`)
 and c > 1, is moved to Re s = 1/2. The only crossed pole is s = 1, with residue C_* X D_H(1)²; the
 horizontal sides vanish by Gaussian decay; pairing the conjugate halves of the new line gives
 √X I_{X;H,T}, with a vertical tail of at most 20 H e^(−T²/2)/T after division by √X.
+
 The proof combines C12 (q = pole term + `quadRegular`, the remainder being holomorphic on
 Re s > 0), C13 (the strip shift for the remainder on 1/2 ≤ Re s ≤ c, with the decay from
 `strip_decay_of_gaussian`), C14 (the pole term integrals on Re s = c and Re s = 1/2 differ by
 2π C_* X D_H(1)²) and C11 (the pairing on the critical line and the tail bound).
+
 Notation: `mobiusSum H` is the real number D_H(1) = ∑_{a≤H} μ(a)/a, and `quadJ X H T` is
 J_{H,T}(X) = I_{X;H,T} + C_* √X D_H(1)² of (3.3).
+
 Proved here, for X > 0, c > 1 and every natural number H:
+
 * `norm_quadIntegrand_le_of_pos`: for 1/2 ≤ Re s ≤ c and |Im s| ≥ 1,
   |q(s)| ≤ 36 H (X^(1/2) + X^c) e^(c²/2) e^(−(Im s)²/2) (the C12 bound for every X > 0);
 * `norm_quadRegular_le`: the same Gaussian decay for the remainder q(s) − (pole term);
@@ -1415,12 +1556,15 @@ Proved here, for X > 0, c > 1 and every natural number H:
 * `norm_quad_contour_sub_le`: for T > 0, |Q − √X J_{H,T}(X)| ≤ √X · 20 H e^(−T²/2)/T;
 * `abs_quad_contour_sub_le`: for T > 0, |Re Q/√X − J_{H,T}(X)| ≤ 20 H e^(−T²/2)/T, the
   normalized form of the paper.
+
 The paper takes integers H ≥ 1 and T ≥ 1; here H is any natural number and T > 0 (for the
 exact identity any real T). Nothing needed weakening.
+
 Not proved here: the combination with C5 into the truncation error of Theorem 3.1 at the
 cutoffs (3.4) and the reconstruction (3.5) (items C2, C3), which needs the Vinogradov–Korobov
 bound for M(t).
 -/
+
 /-- C7. Gaussian decay of the quadratic integrand in the strip 1/2 ≤ Re s ≤ c, |Im s| ≥ 1,
 for every X > 0. -/
 theorem norm_quadIntegrand_le_of_pos {X c : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ}
@@ -1443,6 +1587,7 @@ theorem norm_quadIntegrand_le_of_pos {X c : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ
         mul_le_mul h1 hXs (norm_nonneg _) (by positivity)
     _ = 36 * H * (X ^ (1 / 2 : ℝ) + X ^ c) * Real.exp (c ^ 2 / 2) *
           Real.exp (-(1 / 2) * s.im ^ 2) := by ring
+
 /-- C7. Gaussian decay of the remainder q(s) − (pole term) in the strip 1/2 ≤ Re s ≤ c,
 |Im s| ≥ 1. -/
 theorem norm_quadRegular_le {X c : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ}
@@ -1476,17 +1621,21 @@ theorem norm_quadRegular_le {X c : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ}
         residueConst * X * ‖mobiusPoly H 1‖ ^ 2 * Real.exp (c ^ 2 / 2) *
           Real.exp (-(1 / 2) * s.im ^ 2) := add_le_add hq hp'
     _ = _ := by ring
+
 /-- C7. The real number D_H(1) = ∑_{a≤H} μ(a)/a. -/
 def mobiusSum (H : ℕ) : ℝ := ∑ a ∈ Finset.Icc 1 H, ((ArithmeticFunction.moebius a : ℤ) : ℝ) / a
+
 /-- C7. D_H(1) is the real number ∑_{a≤H} μ(a)/a. -/
 theorem mobiusPoly_one (H : ℕ) : mobiusPoly H 1 = (mobiusSum H : ℂ) := by
   rw [mobiusPoly, mobiusSum, Complex.ofReal_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [Complex.cpow_neg_one, Complex.ofReal_div, Complex.ofReal_intCast, Complex.ofReal_natCast,
     div_eq_mul_inv]
+
 /-- C7. Equation (3.3): J_{H,T}(X) = I_{X;H,T} + C_* √X D_H(1)². -/
 def quadJ (X : ℝ) (H : ℕ) (T : ℝ) : ℝ :=
   criticalI X H T + residueConst * Real.sqrt X * mobiusSum H ^ 2
+
 /-- C7. The contour shift of the quadratic term from Re s = c > 1 to Re s = 1/2: the line
 integrals differ by 2π times the residue C_* X D_H(1)² at s = 1. -/
 theorem integral_quadIntegrand_shift {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) :
@@ -1552,6 +1701,7 @@ theorem integral_quadIntegrand_shift {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : 
   have hpole := integral_poleTerm_sub X H (σ₁ := 1 / 2) (σ₂ := c) (by norm_num) hc
   rw [eqc, eqh, ← hshift]
   linear_combination hpole
+
 /-- C7. The quadratic contour term after the shift: for X > 0, c > 1 and every real T,
 (2π)⁻¹ ∫ q(c + it) dt = √X (J_{H,T}(X) + tail above height T); in particular it is real. -/
 theorem quad_contour_shift {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) (T : ℝ) :
@@ -1569,6 +1719,7 @@ theorem quad_contour_shift {X c : ℝ} (hX : 0 < X) (hc : 1 < c) (H : ℕ) (T : 
     inv_mul_cancel_left₀ hπ, mobiusPoly_one, ← hreal]
   push_cast
   ring
+
 /-- C7. The vertical tail of the shifted quadratic term:
 |(2π)⁻¹ ∫ q(c + it) dt − √X J_{H,T}(X)| ≤ √X · 20 H e^(−T²/2)/T for T > 0. -/
 theorem norm_quad_contour_sub_le {X c T : ℝ} (hX : 0 < X) (hc : 1 < c) (hT : 0 < T) (H : ℕ) :
@@ -1580,6 +1731,7 @@ theorem norm_quad_contour_sub_le {X c T : ℝ} (hX : 0 < X) (hc : 1 < c) (hT : 0
   rw [quad_contour_shift hX hc H T, ← Complex.ofReal_sub, e, Complex.norm_real, Real.norm_eq_abs,
     abs_mul, abs_of_nonneg (Real.sqrt_nonneg X)]
   exact mul_le_mul_of_nonneg_left (abs_criticalTail_le hX hT H) (Real.sqrt_nonneg X)
+
 /-- C7. The normalized form: |Re((2π)⁻¹ ∫ q(c + it) dt)/√X − J_{H,T}(X)| ≤ 20 H e^(−T²/2)/T
 for X > 0, c > 1 and T > 0. -/
 theorem abs_quad_contour_sub_le {X c T : ℝ} (hX : 0 < X) (hc : 1 < c) (hT : 0 < T) (H : ℕ) :
@@ -1588,16 +1740,21 @@ theorem abs_quad_contour_sub_le {X c T : ℝ} (hX : 0 < X) (hc : 1 < c) (hT : 0 
   rw [quad_contour_shift hX hc H T, Complex.ofReal_re,
     mul_div_cancel_left₀ _ (Real.sqrt_pos.mpr hX).ne', add_sub_cancel_left]
   exact abs_criticalTail_le hX hT H
+
+
 /-!
 ## C2 · Truncation error
+
 arXiv:2612.25953v1, Section 3, proof of Theorem 3.1: the three paragraphs "The omitted square",
 "The linear term" and "The quadratic term" combined. The supporting lemmas `smoothB_majorant`,
 `zeta_reciprocal_split` and `omitted_square_exponent` (stated near the start of this file) are
 the Gaussian cutoff bound, the three-term identity for ζ(s+1)/ζ(s) and the exponent identity at
 the canonical cutoff. This section joins C5 (V*(X) + Q = linear term + omitted square, with the
 bounds of C8 and C10) and C7 (Q = √X (J_{H,T}(X) + tail), with the tail bound of C11).
+
 Proved here, with J_{H,T}(X) = `quadJ X H T` as in (3.3) and the tail
 E_T = `criticalTail X H T` = π⁻¹ Re ∫_T^∞ (integrand of (3.2)) dt:
+
 * `smoothV_add_quadJ_eq`: for X > 0, every H and every real T,
   V*(X) + √X J_{H,T}(X) = 2∑_{a≤H} μ(a) B_X(a) − √X E_T + R_H(X) (in ℂ; R_H(X) is the complex
   series `omittedR` of C9);
@@ -1608,12 +1765,15 @@ E_T = `criticalTail X H T` = π⁻¹ Re ∫_T^∞ (integrand of (3.2)) dt:
 * `abs_quadJ_add_smoothV_div_le`: the normalized form
     |J_{H,T}(X) + V*(X)/√X| ≤ (2(log X + 2)K + ζ(A)ζ(A+1)e^(A²/2)X^A H^(2(1−A))/(A−1)²)/√X
       + 20 H e^(−T²/2)/T.
+
 As in C5 and C10, ζ(A) and ζ(A+1) appear as ‖ζ(A)‖ and ‖ζ(A+1)‖, which
 `riemannZeta_ofReal_eq_norm` identifies with the positive real values. The Mertens bound K is a
 hypothesis: the paper inserts the Vinogradov–Korobov estimate for M(t), which is not formalized.
+
 Not proved here: the choice A = 2d_K, H = H_K, T = T_K of (3.4) and the resulting error
 O_K(L^(−K−1/2)) of Theorem 3.1 (item C3).
 -/
+
 /-- C2. The exact truncation identity:
 V*(X) + √X J_{H,T}(X) = 2∑_{a≤H} μ(a) B_X(a) − √X E_T + R_H(X). -/
 theorem smoothV_add_quadJ_eq {X : ℝ} (hX : 0 < X) (H : ℕ) (T : ℝ) :
@@ -1624,6 +1784,7 @@ theorem smoothV_add_quadJ_eq {X : ℝ} (hX : 0 < X) (H : ℕ) (T : ℝ) :
   rw [quad_contour_shift hX (by norm_num : (1 : ℝ) < 2) H T] at h
   push_cast at h ⊢
   linear_combination h
+
 /-- C2. The truncation error of Theorem 3.1 before the choice of cutoffs: for X ≥ 1, A > 1,
 H ≥ 1, T > 0 and |M(n)| ≤ K for n ≤ H,
 |V*(X) + √X J_{H,T}(X)| ≤ 2(log X + 2)K + ζ(A)ζ(A+1)e^(A²/2)X^A H^(2(1−A))/(A−1)²
@@ -1652,6 +1813,7 @@ theorem norm_smoothV_add_quadJ_le {X A K T : ℝ} (hX : 1 ≤ X) (hA : 1 < A) (h
   rw [e, smoothV_add_quadJ_eq hX0 H T]
   refine (norm_add_le _ _).trans ?_
   linarith
+
 /-- C2. The normalized truncation error: for X ≥ 1, A > 1, H ≥ 1, T > 0 and |M(n)| ≤ K for
 n ≤ H, |J_{H,T}(X) + V*(X)/√X| ≤
 (2(log X + 2)K + ζ(A)ζ(A+1)e^(A²/2)X^A H^(2(1−A))/(A−1)²)/√X + 20 H e^(−T²/2)/T. -/
@@ -1671,14 +1833,21 @@ theorem abs_quadJ_add_smoothV_div_le {X A K T : ℝ} (hX : 1 ≤ X) (hA : 1 < A)
   refine (norm_smoothV_add_quadJ_le hX hA hT hH hM).trans (le_of_eq ?_)
   rw [add_mul, div_mul_cancel₀ _ hs.ne']
   ring
+
+
 /-!
 ## C15 · Cutoff estimates
+
 arXiv:2612.25953v1, Section 3, the cutoffs (3.4) and the paragraphs "The omitted square" and
 "The quadratic term" in the proof of Theorem 3.1. With L = log X, r = √L and K ≥ 0, (3.4) sets
+
   d_K = (r + 1)/2 + K log L / r,  H_K = ⌈√X e^(d_K)⌉,  T_K = √(L + 2d_K + 2K log L),
+
 and the omitted square is estimated with A = 2d_K. Here these are `cutoffD K X`, `cutoffH K X`,
 `cutoffT K X` and `cutoffA K X` (for any real K; the paper fixes K ≥ 1).
+
 Proved here, for X > 0 with L = log X ≥ 1 and K ≥ 0:
+
 * `two_le_cutoffA`, `one_le_cutoffH`, `sqrt_log_le_cutoffT`: A ≥ 2, H_K ≥ 1 and T_K ≥ √L;
 * `omitted_at_cutoff`: the normalized omitted-square bound of C2 at these cutoffs,
     ζ(A)ζ(A+1)e^(A²/2)X^A H_K^(2(1−A))/((A−1)²√X) ≤ 4 e^(1/2) e^(−2K log L)/L,
@@ -1689,21 +1858,28 @@ Proved here, for X > 0 with L = log X ≥ 1 and K ≥ 0:
 * `tail_at_cutoff`: the normalized vertical tail of C2 at these cutoffs,
     20 H_K e^(−T_K²/2)/T_K ≤ 40 e^(−K log L)/√L,
   i.e. at most 40 L^(−K−1/2), from H_K ≤ √X e^(d_K) + 1 and T_K ≥ √L.
+
 Not proved here: the linear term at the cutoffs, which needs an estimate for M(t) (items C16–C18).
 -/
+
 /-- C15. d_K = (r + 1)/2 + K log L / r of (3.4), with L = log X and r = √L. -/
 def cutoffD (K X : ℝ) : ℝ :=
   (Real.sqrt (Real.log X) + 1) / 2 + K * Real.log (Real.log X) / Real.sqrt (Real.log X)
+
 /-- C15. The exponent A = 2 d_K used for the omitted square. -/
 def cutoffA (K X : ℝ) : ℝ := 2 * cutoffD K X
+
 /-- C15. H_K = ⌈√X e^(d_K)⌉ of (3.4). -/
 def cutoffH (K X : ℝ) : ℕ := ⌈Real.sqrt X * Real.exp (cutoffD K X)⌉₊
+
 /-- C15. T_K = √(L + 2 d_K + 2K log L) of (3.4). -/
 def cutoffT (K X : ℝ) : ℝ :=
   Real.sqrt (Real.log X + 2 * cutoffD K X + 2 * K * Real.log (Real.log X))
+
 private lemma one_le_sqrt_log {X : ℝ} (hL : 1 ≤ Real.log X) : 1 ≤ Real.sqrt (Real.log X) := by
   have h := Real.sqrt_le_sqrt hL
   rwa [Real.sqrt_one] at h
+
 private lemma cutoffD_ge {K X : ℝ} (hK : 0 ≤ K) (hL : 1 ≤ Real.log X) :
     (Real.sqrt (Real.log X) + 1) / 2 ≤ cutoffD K X := by
   have hr1 := one_le_sqrt_log hL
@@ -1711,15 +1887,18 @@ private lemma cutoffD_ge {K X : ℝ} (hK : 0 ≤ K) (hL : 1 ≤ Real.log X) :
     div_nonneg (mul_nonneg hK (Real.log_nonneg hL)) (by linarith)
   rw [cutoffD]
   linarith
+
 /-- C15. A = 2 d_K ≥ 2 when L ≥ 1 and K ≥ 0. -/
 theorem two_le_cutoffA {K X : ℝ} (hK : 0 ≤ K) (hL : 1 ≤ Real.log X) : 2 ≤ cutoffA K X := by
   have h1 := cutoffD_ge hK hL
   have hr1 := one_le_sqrt_log hL
   rw [cutoffA]
   linarith
+
 /-- C15. H_K ≥ 1. -/
 theorem one_le_cutoffH {K X : ℝ} (hX : 0 < X) : 1 ≤ cutoffH K X :=
   Nat.ceil_pos.mpr (mul_pos (Real.sqrt_pos.mpr hX) (Real.exp_pos _))
+
 /-- C15. T_K ≥ √L. -/
 theorem sqrt_log_le_cutoffT {K X : ℝ} (hK : 0 ≤ K) (hL : 1 ≤ Real.log X) :
     Real.sqrt (Real.log X) ≤ cutoffT K X := by
@@ -1729,6 +1908,7 @@ theorem sqrt_log_le_cutoffT {K X : ℝ} (hK : 0 ≤ K) (hL : 1 ≤ Real.log X) :
     mul_nonneg (mul_nonneg zero_le_two hK) (Real.log_nonneg hL)
   rw [cutoffT]
   exact Real.sqrt_le_sqrt (by linarith)
+
 /-- C15. The normalized omitted square at the cutoffs (3.4):
 ζ(A)ζ(A+1)e^(A²/2)X^A H_K^(2(1−A))/((A−1)²√X) ≤ 4 e^(1/2) e^(−2K log L)/L with A = 2d_K. -/
 theorem omitted_at_cutoff {K X : ℝ} (hK : 0 ≤ K) (hX : 0 < X) (hL : 1 ≤ Real.log X) :
@@ -1830,6 +2010,7 @@ theorem omitted_at_cutoff {K X : ℝ} (hK : 0 ≤ K) (hX : 0 < X) (hL : 1 ≤ Re
           ((cutoffA K X - 1) ^ 2 * Real.sqrt X) := by
         rw [hsplit, hsX]
         ring
+
 /-- C15. The normalized vertical tail at the cutoffs (3.4):
 20 H_K e^(−T_K²/2)/T_K ≤ 40 e^(−K log L)/√L. -/
 theorem tail_at_cutoff {K X : ℝ} (hK : 0 ≤ K) (hX : 0 < X) (hL : 1 ≤ Real.log X) :
@@ -1881,24 +2062,30 @@ theorem tail_at_cutoff {K X : ℝ} (hK : 0 ≤ K) (hX : 0 < X) (hL : 1 ≤ Real.
     _ ≤ 20 * (2 * Real.exp (-(K * Real.log lg))) / Real.sqrt lg :=
         div_le_div_of_nonneg_left (by positivity) hs0 hT
     _ = 40 * Real.exp (-(K * Real.log lg)) / Real.sqrt lg := by ring
+
 /-!
 ## C16 · Reconstruction at the cutoffs
+
 arXiv:2612.25953v1, Section 3, Theorem 3.1 and its proof. With J_K = J_{H_K,T_K} at the cutoffs
 (3.4) of C15, the truncation error of C2 and the cutoff estimates of C15 give, for X > 0 with
 L = log X ≥ 1, K ≥ 0 and any B with |M(n)| ≤ B for every n ≤ H_K:
+
 * `abs_reconstruction_le`:
     |J_K(X) + V*(X)/√X| ≤ 2(L + 2)B/√X + 4 e^(1/2) e^(−2K log L)/L + 40 e^(−K log L)/√L,
+
 that is, J_K(X) = −V*(X)/√X + O(L^(−K−1/2)) + 2(L + 2)B/√X;
 * `abs_mertens_le`: the trivial bound |M(n)| ≤ n;
 * `abs_reconstruction_le_trivial`: with B = H_K from the trivial bound, and no hypothesis on M,
     |J_K(X) + V*(X)/√X| ≤ 2(L + 2)(e^(d_K) + 1) + 4 e^(1/2) e^(−2K log L)/L + 40 e^(−K log L)/√L.
   Since d_K = O_K(√L), the right side is O_η(X^η) for every η > 0. This subpower form of the
   reconstruction is what the variant at the end of Theorem 4.3 asks for.
+
 What is weaker than Theorem 3.1: the Mertens bound B on [1, H_K] is a hypothesis. The paper
 inserts the Vinogradov–Korobov estimate M(t) ≪ t exp(−c(log t)^(3/5)(log log t)^(−1/5)), which
 makes the first term O_K(L^(−K−1/2)); that estimate is not in Mathlib and is not formalized here
 (items C17, C18).
 -/
+
 /-- C16. Reconstruction at the cutoffs (3.4) from a Mertens bound B on [1, H_K]:
 |J_K(X) + V*(X)/√X| ≤ 2(L + 2)B/√X + 4 e^(1/2) e^(−2K log L)/L + 40 e^(−K log L)/√L. -/
 theorem abs_reconstruction_le {K X B : ℝ} (hK : 0 ≤ K) (hX : 0 < X) (hL : 1 ≤ Real.log X)
@@ -1919,6 +2106,8 @@ theorem abs_reconstruction_le {K X B : ℝ} (hK : 0 ≤ K) (hX : 0 < X) (hL : 1 
   have h3 := tail_at_cutoff hK hX hL
   rw [add_div] at h1
   linarith
+
+
 /-- C16. The trivial bound |M(n)| ≤ n. -/
 theorem abs_mertens_le (n : ℕ) : |(mertens n : ℝ)| ≤ n := by
   rw [mertens, Int.cast_sum]
@@ -1927,6 +2116,7 @@ theorem abs_mertens_le (n : ℕ) : |(mertens n : ℝ)| ≤ n := by
       ≤ ∑ j ∈ Finset.Icc 1 n, (1 : ℝ) :=
         Finset.sum_le_sum fun j _ => by exact_mod_cast ArithmeticFunction.abs_moebius_le_one
     _ = n := by simp
+
 /-- C16. Reconstruction at the cutoffs with only the trivial bound |M(n)| ≤ n:
 |J_K(X) + V*(X)/√X| ≤ 2(L + 2)(e^(d_K) + 1) + 4 e^(1/2) e^(−2K log L)/L + 40 e^(−K log L)/√L. -/
 theorem abs_reconstruction_le_trivial {K X : ℝ} (hK : 0 ≤ K) (hX : 0 < X)
@@ -1960,17 +2150,23 @@ theorem abs_reconstruction_le_trivial {K X : ℝ} (hK : 0 ≤ K) (hX : 0 < X)
           mul_le_mul_of_nonneg_left (by linarith) hc
       _ = 2 * (Real.log X + 2) * (Real.exp (cutoffD K X) + 1) * Real.sqrt X := by ring
   linarith
+
+
 /-!
 ## C17 · Linear term at the cutoffs
+
 arXiv:2612.25953v1, Section 3, the paragraph "The linear term" in the proof of Theorem 3.1:
 with the Vinogradov–Korobov estimate M(t) ≪ t exp(−c(log t)^(3/5)(log log t)^(−1/5)), splitting
 max_{t≤H}|M(t)| at a small power of X shows that the normalized linear term
 2(L+2) max_{t≤H_K}|M(t)|/√X is smaller than any fixed inverse power of L = log X.
+
 The Mertens estimate enters only as an explicit hypothesis. `MertensDecay` states the form that
 the argument uses: for every B > 0 there is C with |M(n)| ≤ C n e^(−B√(log n)) for all n ≥ 1.
 The Vinogradov–Korobov estimate implies it, and so does any zero-free region that gives an error
 term exp(−c(log t)^θ) with θ > 1/2. Proving such an estimate is item C18 and is not done here.
+
 Proved here:
+
 * `mertensDecay_of_vinogradovKorobov`: `VinogradovKorobovMertens` (the estimate
   |M(n)| ≤ C n exp(−c(log n)^(3/5)(log log n)^(−1/5)) for n ≥ 3, with some c > 0) implies
   `MertensDecay`. The comparison B√ℓ ≤ cℓ^(3/5)(log ℓ)^(−1/5) for ℓ ≥ (1 + 4B⁵/c⁵)⁴ comes from
@@ -1989,14 +2185,17 @@ Proved here:
   the Mertens input as a hypothesis, for every K ≥ 0 rather than K ≥ 1, and for all L ≥ 1 rather
   than for sufficiently large L. `reconstruction_of_vinogradovKorobov` states it with the
   Vinogradov–Korobov estimate as the hypothesis.
+
 Not proved here: the Vinogradov–Korobov estimate itself (C18), so Theorem 3.1 remains conditional
 on `VinogradovKorobovMertens` (or `MertensDecay`) in Lean.
 -/
+
 /-- C17. The Mertens input of Theorem 3.1, as a hypothesis: for every B > 0 there is C with
 |M(n)| ≤ C n e^(−B√(log n)) for all n ≥ 1. It follows from the Vinogradov–Korobov estimate. -/
 def MertensDecay : Prop :=
   ∀ B : ℝ, 0 < B → ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n →
     |(mertens n : ℝ)| ≤ C * n * Real.exp (-(B * Real.sqrt (Real.log n)))
+
 private lemma poly_exp_bound {x K : ℝ} (hx : 1 ≤ x) :
     (x ^ 2 + 2) * x * Real.exp (K * Real.log (x ^ 2)) * Real.exp (-(x / 4)) ≤
       3 * 4 ^ (⌈2 * K⌉₊ + 3) * ((⌈2 * K⌉₊ + 3).factorial : ℝ) := by
@@ -2033,6 +2232,7 @@ private lemma poly_exp_bound {x K : ℝ} (hx : 1 ≤ x) :
     _ ≤ 3 * (4 ^ (N₀ + 3) * ((N₀ + 3).factorial : ℝ)) :=
         mul_le_mul_of_nonneg_left hkey (by norm_num)
     _ = 3 * 4 ^ (N₀ + 3) * ((N₀ + 3).factorial : ℝ) := by ring
+
 /-- C17. The linear term at the cutoffs: under `MertensDecay`, for each K ≥ 0 there is C with
 2(L + 2)|M(n)|/√X ≤ C e^(−K log L)/√L = C L^(−K−1/2) for every n ≤ H_K and every X > 0 with
 L = log X ≥ 1. -/
@@ -2173,6 +2373,7 @@ theorem linear_at_cutoff_of_mertensDecay (hM : MertensDecay) {K : ℝ} (hK : 0 �
           Real.exp (cutoffD K X))) * Real.exp (-(3 * x / 2))) / Real.sqrt X :=
         div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hMb m hm) (by linarith)) hs0.le
     _ ≤ _ := hlin
+
 /-- C17. Theorem 3.1 with the Mertens input as a hypothesis: under `MertensDecay`, for each
 K ≥ 0 there is C with |J_K(X) + V*(X)/√X| ≤ C e^(−K log L)/√L = C L^(−K−1/2) for every X > 0
 with L = log X ≥ 1. -/
@@ -2230,12 +2431,15 @@ theorem reconstruction_of_mertensDecay (hM : MertensDecay) {K : ℝ} (hK : 0 ≤
     rw [hQ]
     ring
   linarith
+
+
 /-- C17. The Vinogradov–Korobov estimate for M(t), as a hypothesis: there are c > 0 and C with
 |M(n)| ≤ C n exp(−c (log n)^(3/5) (log log n)^(−1/5)) for every n ≥ 3. Proving it is item C18. -/
 def VinogradovKorobovMertens : Prop :=
   ∃ c : ℝ, 0 < c ∧ ∃ C : ℝ, ∀ n : ℕ, 3 ≤ n →
     |(mertens n : ℝ)| ≤ C * n *
       Real.exp (-(c * Real.log n ^ (3 / 5 : ℝ) * Real.log (Real.log n) ^ (-(1 / 5 : ℝ))))
+
 private lemma vk_exponent_ge {B c ℓ : ℝ} (hB : 0 < B) (hc : 0 < c)
     (hℓ : (1 + 4 * B ^ 5 / c ^ 5) ^ 4 ≤ ℓ) :
     B * Real.sqrt ℓ ≤ c * ℓ ^ (3 / 5 : ℝ) * Real.log ℓ ^ (-(1 / 5 : ℝ)) := by
@@ -2302,6 +2506,7 @@ private lemma vk_exponent_ge {B c ℓ : ℝ} (hB : 0 < B) (hc : 0 < c)
   calc B * p ^ 10 * w = p ^ 10 * (B * w) := by ring
     _ ≤ p ^ 10 * (c * p ^ 2) := mul_le_mul_of_nonneg_left key (by positivity)
     _ = c * p ^ 12 := by ring
+
 /-- C17. The Vinogradov–Korobov estimate implies `MertensDecay`. -/
 theorem mertensDecay_of_vinogradovKorobov (h : VinogradovKorobovMertens) : MertensDecay := by
   obtain ⟨c, hc, C, hC⟩ := h
@@ -2355,6 +2560,7 @@ theorem mertensDecay_of_vinogradovKorobov (h : VinogradovKorobovMertens) : Merte
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_right (le_max_left _ _) (Nat.cast_nonneg n))
             (Real.exp_pos _).le
+
 /-- C17. Theorem 3.1 with the Vinogradov–Korobov estimate as a hypothesis: for each K ≥ 0
 there is C with |J_K(X) + V*(X)/√X| ≤ C e^(−K log L)/√L = C L^(−K−1/2) for every X > 0 with
 L = log X ≥ 1. -/
@@ -2364,13 +2570,16 @@ theorem reconstruction_of_vinogradovKorobov (h : VinogradovKorobovMertens) {K : 
       |quadJ X (cutoffH K X) (cutoffT K X) + smoothV X / Real.sqrt X| ≤
         C * Real.exp (-(K * Real.log (Real.log X))) / Real.sqrt (Real.log X) :=
   reconstruction_of_mertensDecay (mertensDecay_of_vinogradovKorobov h) hK
+
 /-! ### Reconstruction with the finite maximum of the Mertens function -/
+
 /-- The ordinary square in (3.3) makes the residue contribution nonnegative. -/
 theorem criticalI_le_quadJ (X : ℝ) (H : ℕ) (T : ℝ) :
     criticalI X H T ≤ quadJ X H T := by
   have := residueConst_pos
   unfold quadJ
   exact le_add_of_nonneg_right (by positivity)
+
 /-- The finite truncation error with the actual maximum, for arbitrary cutoffs. -/
 theorem abs_quadJ_add_smoothV_div_le_max {X A T : ℝ} (hX : 1 ≤ X) (hA : 1 < A) (hT : 0 < T)
     {H : ℕ} (hH : 1 ≤ H) :
@@ -2382,6 +2591,7 @@ theorem abs_quadJ_add_smoothV_div_le_max {X A T : ℝ} (hX : 1 ≤ X) (hA : 1 < 
         20 * H * Real.exp (-(1 / 2) * T ^ 2) / T :=
   abs_quadJ_add_smoothV_div_le hX hA hT hH fun n hn =>
     Finset.le_sup' (fun n => |(mertens n : ℝ)|) (Finset.mem_range.mpr (by omega))
+
 /-- At (3.4), the linear term needs only the maximum over the explicit finite range. -/
 theorem abs_reconstruction_le_max {K X : ℝ} (hK : 0 ≤ K) (hX : 0 < X) (hL : 1 ≤ Real.log X) :
     |quadJ X (cutoffH K X) (cutoffT K X) + smoothV X / Real.sqrt X| ≤
@@ -2391,5 +2601,6 @@ theorem abs_reconstruction_le_max {K X : ℝ} (hK : 0 ≤ K) (hX : 0 < X) (hL : 
         40 * Real.exp (-(K * Real.log (Real.log X))) / Real.sqrt (Real.log X) :=
   abs_reconstruction_le hK hX hL fun n hn =>
     Finset.le_sup' (fun n => |(mertens n : ℝ)|) (Finset.mem_range.mpr (by omega))
+
 end
 end Farey

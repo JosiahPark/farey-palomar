@@ -1,43 +1,49 @@
 module
 
 public import Farey.Quadratic
-import Mathlib.NumberTheory.ArithmeticFunction.Misc
-import Mathlib.NumberTheory.EulerProduct.Basic
-import Mathlib.NumberTheory.ZetaValues
+public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+public import Mathlib.NumberTheory.EulerProduct.Basic
+public import Mathlib.NumberTheory.ZetaValues
 
 @[expose] public section
 
-public import Farey.Quadratic
-import Mathlib.NumberTheory.ArithmeticFunction.Misc
-import Mathlib.NumberTheory.EulerProduct.Basic
-import Mathlib.NumberTheory.ZetaValues
 /-!
 # B3 · Divisor squares (second equality of Lemma 2.1)
+
 Statements follow arXiv:2612.25953v1, Lemma 2.1. Real arguments are floored:
 `M(x) = M(⌊x⌋)` and `F(x) = F(⌊x⌋)`, so `M(n/a)` is `mertens (n / a)` with natural
 division, and `F(n/d)` is `fareyF (n / d)`.
 -/
+
 namespace Farey
 noncomputable section
 open Finset ArithmeticFunction
 open scoped ArithmeticFunction.zeta
+
 /-- The vector `v(a) = M(n/a)` of Lemma 2.1. -/
 def mobiusVector (n a : ℕ) : ℝ := (mertens (n / a) : ℝ)
+
 /-- The quadratic form `vᵀGv`, where `G(a,b) = gcd(a,b)²/(ab)` and `1 ≤ a, b ≤ n`. -/
 def gcdForm (n : ℕ) : ℝ :=
   ∑ a ∈ Icc 1 n, ∑ b ∈ Icc 1 n,
     mobiusVector n a * mobiusVector n b * ((Nat.gcd a b : ℝ) ^ 2 / ((a : ℝ) * b))
+
 /-- The weight `w(d) = ∏_{p ∣ d} (1 - p⁻²)`. -/
 def weight (d : ℕ) : ℝ := ∏ p ∈ d.primeFactors, (1 - 1 / (p : ℝ) ^ 2)
+
 /-- `F(N) = ∑_{a ≤ N} M(N/a)/a`. -/
 def fareyF (N : ℕ) : ℝ := ∑ a ∈ Icc 1 N, (mertens (N / a) : ℝ) / a
+
 /-- `f(j) = j⁻¹ ∏_{p ∣ j} (1 - p)`. -/
 def fareyf (j : ℕ) : ℝ := (1 / (j : ℝ)) * ∏ p ∈ j.primeFactors, (1 - (p : ℝ))
+
 /-! ### Möbius sums over divisors -/
+
 private lemma isMult_moebius_pmul (g : ArithmeticFunction ℝ) (hg : g.IsMultiplicative) :
     IsMultiplicative ((((moebius : ArithmeticFunction ℤ) : ArithmeticFunction ℝ).pmul g) *
       (ζ : ArithmeticFunction ℝ)) :=
   (isMultiplicative_moebius.intCast.pmul hg).mul isMultiplicative_zeta.natCast
+
 /-- For multiplicative `g`, `∑_{e ∣ j} μ(e) g(e) = ∏_{p ∣ j} (1 - g(p))`. -/
 theorem sum_moebius_mul_eq_prod (g : ArithmeticFunction ℝ) (hg : g.IsMultiplicative)
     {j : ℕ} (hj : j ≠ 0) :
@@ -68,11 +74,14 @@ theorem sum_moebius_mul_eq_prod (g : ArithmeticFunction ℝ) (hg : g.IsMultiplic
         simp [hg.map_one]
       rw [sum_congr rfl hz, h0, sum_ite_eq', ite_eq_left (mem_range.mpr (Nat.succ_pos k))]
       ring
+
 /-! ### Jordan's totient `J₂(d) = d² w(d)` -/
+
 /-- `J₂ = μ * (·)²`, so that `∑_{d ∣ r} J₂(d) = r²`. -/
 def jordanTwo : ArithmeticFunction ℝ :=
   ((moebius : ArithmeticFunction ℤ) : ArithmeticFunction ℝ) *
     ((pow 2 : ArithmeticFunction ℕ) : ArithmeticFunction ℝ)
+
 theorem sum_divisors_jordanTwo {r : ℕ} (hr : r ≠ 0) :
     ∑ d ∈ r.divisors, jordanTwo d = (r : ℝ) ^ 2 := by
   have h : jordanTwo * (ζ : ArithmeticFunction ℝ) =
@@ -83,14 +92,18 @@ theorem sum_divisors_jordanTwo {r : ℕ} (hr : r ≠ 0) :
   simp only [coe_mul_zeta_apply, natCoe_apply, ArithmeticFunction.pow_apply] at h'
   rw [h']
   simp [hr]
+
 private def invSq : ArithmeticFunction ℝ := ⟨fun e => 1 / (e : ℝ) ^ 2, by simp⟩
+
 private lemma invSq_apply (e : ℕ) : invSq e = 1 / (e : ℝ) ^ 2 := rfl
+
 private lemma invSq_mult : IsMultiplicative invSq := by
   rw [IsMultiplicative.iff_ne_zero]
   refine ⟨by simp [invSq_apply], fun {m n} _ _ _ => ?_⟩
   simp only [invSq_apply]
   push_cast
   rw [mul_pow, one_div_mul_one_div]
+
 theorem jordanTwo_apply {d : ℕ} (hd : d ≠ 0) : jordanTwo d = (d : ℝ) ^ 2 * weight d := by
   have hw := sum_moebius_mul_eq_prod invSq invSq_mult hd
   simp only [invSq_apply] at hw
@@ -105,12 +118,15 @@ theorem jordanTwo_apply {d : ℕ} (hd : d ≠ 0) : jordanTwo d = (d : ℝ) ^ 2 *
     ite_eq_right (fun h : 2 = 0 ∧ d / e = 0 => absurd h.1 (by norm_num)), Nat.cast_pow,
     Nat.cast_div he' (by exact_mod_cast hepos.ne')]
   ring
+
 /-- `∑_{d ∣ r} d² w(d) = r²`. -/
 theorem sum_divisors_sq_weight {r : ℕ} (hr : r ≠ 0) :
     ∑ d ∈ r.divisors, (d : ℝ) ^ 2 * weight d = (r : ℝ) ^ 2 := by
   rw [← sum_divisors_jordanTwo hr]
   exact sum_congr rfl fun d hd => (jordanTwo_apply (Nat.pos_of_mem_divisors hd).ne').symm
+
 /-! ### The divisor-square identity -/
+
 private lemma gcd_sq_split {n a b : ℕ} (ha : a ∈ Icc 1 n) (_hb : b ∈ Icc 1 n) :
     (Nat.gcd a b : ℝ) ^ 2 =
       ∑ d ∈ Icc 1 n, if d ∣ a ∧ d ∣ b then (d : ℝ) ^ 2 * weight d else 0 := by
@@ -125,6 +141,7 @@ private lemma gcd_sq_split {n a b : ℕ} (ha : a ∈ Icc 1 n) (_hb : b ∈ Icc 1
     exact ⟨⟨Nat.pos_of_dvd_of_pos h.1 ha1, (Nat.le_of_dvd ha1 h.1).trans (mem_Icc.mp ha).2⟩, h⟩
   · rintro ⟨_, h⟩
     exact ⟨h, hg⟩
+
 private lemma divisible_part {n d : ℕ} (hd : 0 < d) :
     ∑ a ∈ Icc 1 n, (if d ∣ a then mobiusVector n a / a else 0) = fareyF (n / d) / d := by
   rw [← sum_filter, sum_multiples n d hd (fun a => mobiusVector n a / a), fareyF, sum_div]
@@ -132,6 +149,7 @@ private lemma divisible_part {n d : ℕ} (hd : 0 < d) :
   rw [mobiusVector, Nat.div_div_eq_div_mul, mul_comm d c]
   push_cast
   ring
+
 /-- B3. `vᵀGv = ∑_{d ≤ n} w(d) F(n/d)²`, the second equality of Lemma 2.1. -/
 theorem gcdForm_eq_weighted (n : ℕ) :
     gcdForm n = ∑ d ∈ Icc 1 n, weight d * fareyF (n / d) ^ 2 := by
@@ -161,12 +179,17 @@ theorem gcdForm_eq_weighted (n : ℕ) :
         rw [divisible_part hd0]
         have : (d : ℝ) ≠ 0 := by exact_mod_cast hd0.ne'
         field_simp
+
 /-! ### `F` as a summatory function and the bounds on `f` and `w` -/
+
 private def natId : ArithmeticFunction ℝ := ⟨fun e => (e : ℝ), by simp⟩
+
 private lemma natId_apply (e : ℕ) : natId e = (e : ℝ) := rfl
+
 private lemma natId_mult : IsMultiplicative natId := by
   rw [IsMultiplicative.iff_ne_zero]
   exact ⟨by simp [natId_apply], fun {m n} _ _ _ => by simp [natId_apply]⟩
+
 private lemma moebius_div_sum {j : ℕ} (hj : j ≠ 0) :
     ∑ a ∈ j.divisors, (moebius (j / a) : ℝ) / a = fareyf j := by
   have hprod := sum_moebius_mul_eq_prod natId natId_mult hj
@@ -180,6 +203,7 @@ private lemma moebius_div_sum {j : ℕ} (hj : j ≠ 0) :
   have : (j : ℝ) ≠ 0 := by exact_mod_cast hj
   rw [div_div_eq_mul_div]
   ring
+
 /-- `F(N) = ∑_{j ≤ N} f(j)`, i.e. `f = μ * (1/j)`. -/
 theorem fareyF_eq_sum (N : ℕ) : fareyF N = ∑ j ∈ Icc 1 N, fareyf j := by
   calc fareyF N
@@ -203,6 +227,7 @@ theorem fareyF_eq_sum (N : ℕ) : fareyF N = ∑ j ∈ Icc 1 N, fareyf j := by
           exact ⟨h, hj1.ne'⟩
         · rintro ⟨h, _⟩
           exact ⟨⟨Nat.pos_of_dvd_of_pos h hj1, (Nat.le_of_dvd hj1 h).trans (mem_Icc.mp hj).2⟩, h⟩
+
 /-- `|f(j)| ≤ 1` for `j ≥ 1`. -/
 theorem abs_fareyf_le {j : ℕ} (hj : 0 < j) : |fareyf j| ≤ 1 := by
   have hprod : |∏ p ∈ j.primeFactors, (1 - (p : ℝ))| ≤ ∏ p ∈ j.primeFactors, (p : ℝ) := by
@@ -219,6 +244,7 @@ theorem abs_fareyf_le {j : ℕ} (hj : 0 < j) : |fareyf j| ≤ 1 := by
   calc 1 / (j : ℝ) * |∏ p ∈ j.primeFactors, (1 - (p : ℝ))|
       ≤ 1 / j * j := by gcongr; exact hprod.trans hrad
     _ = 1 := one_div_mul_cancel hjpos.ne'
+
 /-- `w(d) ≤ 1`. -/
 theorem weight_le_one (d : ℕ) : weight d ≤ 1 := by
   refine prod_le_one₀ (fun p hp => ?_) fun p hp => ?_
@@ -229,11 +255,14 @@ theorem weight_le_one (d : ℕ) : weight d ≤ 1 := by
   · have : (0 : ℝ) < p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).pos
     have : 0 < 1 / (p : ℝ) ^ 2 := by positivity
     linarith
+
 private def invSqHom : ℕ →* ℝ where
   toFun e := 1 / (e : ℝ) ^ 2
   map_one' := by simp
   map_mul' m n := by push_cast; rw [mul_pow, one_div_mul_one_div]
+
 private lemma invSqHom_apply (e : ℕ) : invSqHom e = 1 / (e : ℝ) ^ 2 := rfl
+
 /-- `1/ζ(2) = 6/π² ≤ w(d)`. -/
 theorem inv_zeta_two_le_weight (d : ℕ) : 6 / Real.pi ^ 2 ≤ weight d := by
   have hsum : Summable (fun e : ℕ => invSqHom e) := by
@@ -267,5 +296,6 @@ theorem inv_zeta_two_le_weight (d : ℕ) : 6 / Real.pi ^ 2 ≤ weight d := by
   have h6 : (6 : ℝ) / Real.pi ^ 2 = (Real.pi ^ 2 / 6)⁻¹ := by rw [inv_div]
   rw [h6]
   exact (inv_le_comm₀ hwpos (by positivity)).mp hinv
+
 end
 end Farey

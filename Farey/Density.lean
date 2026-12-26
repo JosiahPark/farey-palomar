@@ -1,38 +1,49 @@
 module
 
 public import Farey.WeightSums
-import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 
 @[expose] public section
 
-public import Farey.WeightSums
-import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 /-!
 # F3 · Theorem 7.3: the asymptotic for almost all orders
+
 Under (7.6), simplicity and Ng's inputs (7.7), (7.8), with
 C_F = π² κ_F/(36 ζ(3)):
+
 * `theorem_7_3_dyadic`: (7.14), (1/N) ∑_{N<n≤2N} |nE(n)/log n − C_F| → 0;
 * `theorem_7_3_density`: (7.15), the proportion of 2 ≤ n ≤ X with |nE(n)/log n − C_F| > ε tends
   to zero, and `theorem_7_3_exceptional`: one exceptional set of density zero;
 * `theorem_7_3_sum`: (7.16), ∑_{N<n≤2N} E(n) ~ C_F (log 2) log N.
+
 The proof follows the paper: the finite energy Q_T (7.18) from `WeightSums`, the residual mean
 (7.19), the norm inequality for Q − Q_T and Cauchy–Schwarz on the dyadic mean.
 -/
+
 namespace Farey
 noncomputable section
+
 open Finset Filter Topology MeasureTheory
+
 /-! ### The comparison function H_T(t) = √t P_T(log t) -/
+
 /-- H_T(t) = √t P_T(log t). -/
 def hT (T t : ℝ) : ℂ := (Real.sqrt t : ℂ) * spectralPoly T (Real.log t)
+
 /-- B_T = ∑_{|γ|≤T} |c_ρ|. -/
 def bSpec (T : ℝ) : ℝ := ∑ γ ∈ zerosUpTo T, ‖spectralCoeff γ‖
+
 /-- L_T = ∑_{|γ|≤T} |γ| |c_ρ|. -/
 def lSpec (T : ℝ) : ℝ := ∑ γ ∈ zerosUpTo T, |γ| * ‖spectralCoeff γ‖
+
 theorem bSpec_nonneg (T : ℝ) : 0 ≤ bSpec T := sum_nonneg fun _ _ => norm_nonneg _
+
 theorem lSpec_nonneg (T : ℝ) : 0 ≤ lSpec T :=
   sum_nonneg fun _ _ => mul_nonneg (abs_nonneg _) (norm_nonneg _)
+
 theorem norm_spectralPoly_le' (T u : ℝ) : ‖spectralPoly T u‖ ≤ bSpec T :=
   norm_trigPoly_le _ _ _
+
 /-- |P(x) − P(y)| ≤ (∑ |γ| |c(γ)|) |x − y|. -/
 theorem norm_trigPoly_sub_le (s : Finset ℝ) (c : ℝ → ℂ) (x y : ℝ) :
     ‖trigPoly s c x - trigPoly s c y‖ ≤ (∑ γ ∈ s, |γ| * ‖c γ‖) * |x - y| := by
@@ -47,6 +58,7 @@ theorem norm_trigPoly_sub_le (s : Finset ℝ) (c : ℝ → ℂ) (x y : ℝ) :
   calc ‖c γ‖ * ‖eI (γ * (x - y)) - 1‖ ≤ ‖c γ‖ * |γ * (x - y)| :=
         mul_le_mul_of_nonneg_left (norm_eI_sub_one_le _) (norm_nonneg _)
     _ = |γ| * ‖c γ‖ * |x - y| := by rw [abs_mul]; ring
+
 /-- |H_T(t) − H_T(a)| ≤ (B_T + L_T)/√a for 1 ≤ a ≤ t ≤ a + 1. -/
 theorem norm_hT_sub_le (T : ℝ) {a t : ℝ} (ha : 1 ≤ a) (hat : a ≤ t) (hta : t ≤ a + 1) :
     ‖hT T t - hT T a‖ ≤ (bSpec T + lSpec T) / Real.sqrt a := by
@@ -103,7 +115,9 @@ theorem norm_hT_sub_le (T : ℝ) {a t : ℝ} (ha : 1 ≤ a) (hat : a ≤ t) (hta
         rw [show Real.sqrt a * (lSpec T * (1 / a)) = lSpec T * (Real.sqrt a * (1 / a)) by ring,
           hsq]
         ring
+
 /-! ### Integrability of |e^(−u/2)F(e^u) − P_T(u)|² -/
+
 theorem abs_uFarey_le_of_le {X u : ℝ} (hu0 : 0 ≤ u) (huX : u ≤ X) :
     |uFarey u| ≤ ∑ k ∈ range (⌊Real.exp X⌋₊ + 1), |fareyF k| := by
   rw [uFarey, abs_mul, abs_of_pos (Real.exp_pos _)]
@@ -116,9 +130,12 @@ theorem abs_uFarey_le_of_le {X u : ℝ} (hu0 : 0 ≤ u) (huX : u ≤ X) :
   calc Real.exp (-u / 2) * |fareyF ⌊Real.exp u⌋₊| ≤ 1 * |fareyF ⌊Real.exp u⌋₊| :=
         mul_le_mul_of_nonneg_right h2 (abs_nonneg _)
     _ ≤ _ := by rw [one_mul]; exact h1
+
 /-- The residual integrand |e^(−u/2)F(e^u) − P_T(u)|². -/
 def residual (T u : ℝ) : ℝ := ‖(uFarey u : ℂ) - spectralPoly T u‖ ^ 2
+
 theorem residual_nonneg (T u : ℝ) : 0 ≤ residual T u := sq_nonneg _
+
 theorem intervalIntegrable_residual (T : ℝ) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
     IntervalIntegrable (residual T) volume a b := by
   set S := ∑ k ∈ range (⌊Real.exp b⌋₊ + 1), |fareyF k|
@@ -142,12 +159,15 @@ theorem intervalIntegrable_residual (T : ℝ) {a b : ℝ} (ha : 0 ≤ a) (hab : 
       exact hF
     rw [Real.norm_eq_abs, residual, abs_of_nonneg (sq_nonneg _)]
     exact pow_le_pow_left₀ (norm_nonneg _) hn 2
+
 /-! ### The residual for one value of the floor -/
+
 private lemma exp_half_sq (u : ℝ) : Real.exp (u / 2) ^ 2 = Real.exp u := by
   rw [← Real.exp_nat_mul]
   congr 1
   push_cast
   ring
+
 /-- (|F(j) − H_T(j)|/j)² ≤ 8 ∫_{log j}^{log(j+1)} |e^(−u/2)F(e^u) − P_T(u)|² du + 2(B_T + L_T)²/j³. -/
 theorem sq_div_le_integral (T : ℝ) {j : ℕ} (hj : 1 ≤ j) :
     (‖(fareyF j : ℂ) - hT T j‖ / j) ^ 2 ≤
@@ -265,16 +285,19 @@ theorem sq_div_le_integral (T : ℝ) {j : ℕ} (hj : 1 ≤ j) :
     rw [mul_add]
     linarith
   exact le_of_mul_le_mul_left h3 (by positivity)
+
 theorem sum_Icc_one_eq_sum_range_succ {M : Type*} [AddCommMonoid M] (g : ℕ → M) (Y : ℕ) :
     ∑ j ∈ Icc 1 Y, g j = ∑ k ∈ range Y, g (k + 1) := by
   induction Y with
   | zero => simp [Finset.Icc_eq_empty_of_lt (show (0 : ℕ) < 1 by norm_num)]
   | succ Y ih => rw [sum_Icc_succ_top (show 1 ≤ Y + 1 by omega), ih, sum_range_succ]
+
 theorem sum_Icc_inv_cube_le_two (m : ℕ) : ∑ b ∈ Icc 1 m, 1 / (b : ℝ) ^ 3 ≤ 2 := by
   refine le_trans (sum_le_sum fun b hb => ?_) (sum_Icc_inv_sq_le_two m)
   have hb1 : (1 : ℝ) ≤ b := by exact_mod_cast (mem_Icc.mp hb).1
   apply one_div_le_one_div_of_le (by positivity)
   nlinarith
+
 /-- ∑_{j≤Y} (|F(j) − H_T(j)|/j)² ≤ 8 ∫₀^{log(Y+1)} |e^(−u/2)F(e^u) − P_T(u)|² du + 4(B_T + L_T)². -/
 theorem discreteMoment_resid_le (T : ℝ) (Y : ℕ) :
     discreteMoment (fun j => ‖(fareyF j : ℂ) - hT T j‖) Y ≤
@@ -311,20 +334,28 @@ theorem discreteMoment_resid_le (T : ℝ) (Y : ℕ) :
         have hK2 : 0 ≤ 2 * K ^ 2 := by positivity
         nlinarith
     _ = _ := by ring
+
 /-! ### The full residual R_T(n) -/
+
 /-- R_T(n) = ∑_{d≤n} w(d) |F(n/d) − H_T(n/d)|². -/
 def resT (T : ℝ) (n : ℕ) : ℝ :=
   ∑ d ∈ Icc 1 n, weight d * ‖(fareyF (n / d) : ℂ) - hT T ((n : ℝ) / d)‖ ^ 2
+
 /-- Q_T(n) = ∑_{d≤n} w(d) |H_T(n/d)|². -/
 def energyQT (T : ℝ) (n : ℕ) : ℝ := ∑ d ∈ Icc 1 n, weight d * ‖hT T ((n : ℝ) / d)‖ ^ 2
+
 theorem weight_nonneg (d : ℕ) : 0 ≤ weight d :=
   le_trans (by positivity) (inv_zeta_two_le_weight d)
+
 theorem divisorMoment_nonneg' (g : ℕ → ℝ) (n : ℕ) : 0 ≤ divisorMoment g n :=
   sum_nonneg fun d _ => mul_nonneg (weight_nonneg d) (sq_nonneg _)
+
 theorem resT_nonneg (T : ℝ) (n : ℕ) : 0 ≤ resT T n :=
   sum_nonneg fun d _ => mul_nonneg (weight_nonneg d) (sq_nonneg _)
+
 theorem energyQT_nonneg (T : ℝ) (n : ℕ) : 0 ≤ energyQT T n :=
   sum_nonneg fun d _ => mul_nonneg (weight_nonneg d) (sq_nonneg _)
+
 theorem energyQT_eq (T : ℝ) (n : ℕ) :
     energyQT T n = energyT (zerosUpTo T) spectralCoeff n := by
   rw [energyQT, energyT]
@@ -338,6 +369,7 @@ theorem energyQT_eq (T : ℝ) (n : ℕ) :
   rw [hT, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _),
     mul_pow, Real.sq_sqrt hq, Real.log_div hn0 hd0]
   try rfl
+
 /-- R_T(n) ≤ 2 ∑_{d≤n} w(d)|F(⌊n/d⌋) − H_T(⌊n/d⌋)|² + 2(B_T + L_T)² n. -/
 theorem resT_le (T : ℝ) (n : ℕ) :
     resT T n ≤ 2 * divisorMoment (fun j => ‖(fareyF j : ℂ) - hT T j‖) n +
@@ -387,7 +419,9 @@ theorem resT_le (T : ℝ) (n : ℕ) :
         rw [sum_add_distrib, ← mul_sum, sum_const, Nat.card_Icc, nsmul_eq_mul, divisorMoment,
           Nat.add_sub_cancel]
         ring
+
 /-! ### The norm inequality |Q − Q_T| ≤ √R (√Q + √Q_T) -/
+
 private lemma sqrt_sum_add_le {ι : Type*} (s : Finset ι) (w : ι → ℝ) (hw : ∀ i ∈ s, 0 ≤ w i)
     (x y : ι → ℂ) :
     Real.sqrt (∑ i ∈ s, w i * ‖x i + y i‖ ^ 2) ≤
@@ -433,6 +467,7 @@ private lemma sqrt_sum_add_le {ι : Type*} (s : Finset ι) (w : ι → ℝ) (hw 
   calc Real.sqrt (∑ i ∈ s, w i * ‖x i + y i‖ ^ 2) ≤ Real.sqrt ((X + Y) ^ 2) :=
         Real.sqrt_le_sqrt hsum
     _ = X + Y := Real.sqrt_sq (add_nonneg hX0 hY0)
+
 /-- |∑ w|a|² − ∑ w|b|²| ≤ √(∑ w|a − b|²)(√(∑ w|a|²) + √(∑ w|b|²)). -/
 theorem abs_wsum_sq_sub_le {ι : Type*} (s : Finset ι) (w : ι → ℝ) (hw : ∀ i ∈ s, 0 ≤ w i)
     (a b : ι → ℂ) :
@@ -466,6 +501,7 @@ theorem abs_wsum_sq_sub_le {ι : Type*} (s : Finset ι) (w : ι → ℝ) (hw : �
   refine mul_le_mul_of_nonneg_right ?_ (add_nonneg hX0 hY0)
   rw [abs_le]
   constructor <;> linarith
+
 theorem abs_Q_sub_QT_le (T : ℝ) (n : ℕ) :
     |divisorMoment fareyF n - energyQT T n| ≤
       Real.sqrt (resT T n) * (Real.sqrt (divisorMoment fareyF n) + Real.sqrt (energyQT T n)) := by
@@ -476,24 +512,32 @@ theorem abs_Q_sub_QT_le (T : ℝ) (n : ℕ) :
   rw [hQ]
   exact abs_wsum_sq_sub_le (Icc 1 n) weight (fun d _ => weight_nonneg d)
     (fun d => (fareyF (n / d) : ℂ)) (fun d => hT T ((n : ℝ) / d))
+
 /-! ### Dyadic means -/
+
 /-- (1/N) ∑_{N<n≤2N} f(n). -/
 def dyMean (f : ℕ → ℝ) (N : ℕ) : ℝ := (1 / (N : ℝ)) * ∑ n ∈ Ioc N (2 * N), f n
+
 theorem card_Ioc_two_mul (N : ℕ) : (Ioc N (2 * N)).card = N := by
   rw [Nat.card_Ioc]
   omega
+
 theorem dyMean_const (c : ℝ) {N : ℕ} (hN : 1 ≤ N) : dyMean (fun _ => c) N = c := by
   have hN0 : (N : ℝ) ≠ 0 := by exact_mod_cast (show N ≠ 0 by omega)
   rw [dyMean, sum_const, card_Ioc_two_mul, nsmul_eq_mul, ← mul_assoc, one_div_mul_cancel hN0,
     one_mul]
+
 theorem dyMean_mono {f g : ℕ → ℝ} (N : ℕ) (h : ∀ n ∈ Ioc N (2 * N), f n ≤ g n) :
     dyMean f N ≤ dyMean g N :=
   mul_le_mul_of_nonneg_left (sum_le_sum h) (by positivity)
+
 theorem dyMean_add (f g : ℕ → ℝ) (N : ℕ) :
     dyMean (fun n => f n + g n) N = dyMean f N + dyMean g N := by
   rw [dyMean, dyMean, dyMean, sum_add_distrib, mul_add]
+
 theorem dyMean_nonneg {f : ℕ → ℝ} (N : ℕ) (h : ∀ n, 0 ≤ f n) : 0 ≤ dyMean f N :=
   mul_nonneg (by positivity) (sum_nonneg fun n _ => h n)
+
 /-- A convergent sequence has dyadic means of |f(n) − L| tending to zero. -/
 theorem tendsto_dyMean_of_tendsto {f : ℕ → ℝ} {L : ℝ} (hf : Tendsto f atTop (𝓝 L)) :
     Tendsto (dyMean fun n => |f n - L|) atTop (𝓝 0) := by
@@ -515,6 +559,7 @@ theorem tendsto_dyMean_of_tendsto {f : ℕ → ℝ} {L : ℝ} (hf : Tendsto f at
   have h0 := dyMean_nonneg (f := fun n => |f n - L|) N (fun n => abs_nonneg _)
   rw [Real.dist_eq, sub_zero, abs_of_nonneg h0]
   linarith
+
 /-- Cauchy–Schwarz on a dyadic mean. -/
 theorem dyMean_mul_le {f g : ℕ → ℝ} (N : ℕ) :
     dyMean (fun n => f n * g n) N ≤
@@ -533,10 +578,13 @@ theorem dyMean_mul_le {f g : ℕ → ℝ} (N : ℕ) :
   have h1 := Real.abs_le_sqrt hsq
   rw [Real.sqrt_mul (dyMean_nonneg N fun n => sq_nonneg (f n))] at h1
   exact (le_abs_self _).trans h1
+
 /-! ### The dyadic mean of Q(n)/(n log n) and of the residual -/
+
 private lemma log_mul_pos {n : ℕ} (hn : 2 ≤ n) : 0 < (n : ℝ) * Real.log n := by
   have h : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
   exact mul_pos (by linarith) (Real.log_pos h)
+
 private lemma nlogn_le {N n : ℕ} (hN : 2 ≤ N) (hn : N < n) :
     (N : ℝ) * Real.log N ≤ (n : ℝ) * Real.log n := by
   have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast (show 1 ≤ N by omega)
@@ -544,6 +592,7 @@ private lemma nlogn_le {N n : ℕ} (hN : 2 ≤ N) (hn : N < n) :
   have hl : Real.log N ≤ Real.log n := Real.log_le_log (by linarith) hNn
   have hl0 : 0 ≤ Real.log N := Real.log_nonneg hN1
   exact mul_le_mul hNn hl hl0 (by linarith)
+
 /-- The dyadic mean of g(n)/(n log n) for g ≥ 0 is at most ∑_{n≤2N} g(n)/(N² log N). -/
 theorem dyMean_div_le {g : ℕ → ℝ} (hg : ∀ n, 0 ≤ g n) {N : ℕ} (hN : 2 ≤ N) :
     dyMean (fun n => g n / (n * Real.log n)) N ≤
@@ -574,6 +623,7 @@ theorem dyMean_div_le {g : ℕ → ℝ} (hg : ∀ n, 0 ≤ g n) {N : ℕ} (hN : 
           exact this.ne'
         rw [one_div, ← div_eq_inv_mul, div_div]
         ring
+
 private lemma log_four_mul_le {N : ℕ} (hN : 2 ≤ N) :
     Real.log (2 * ((2 * N : ℕ) : ℝ)) ≤ 3 * Real.log N := by
   have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
@@ -591,6 +641,7 @@ private lemma log_four_mul_le {N : ℕ} (hN : 2 ≤ N) :
   calc 2 * (2 * (N : ℝ)) = 4 * N := by ring
     _ ≤ (N : ℝ) ^ 2 * N := h5
     _ = (N : ℝ) ^ 3 := by ring
+
 /-- The dyadic mean of Q(n)/(n log n) is bounded, from Theorem 7.1. -/
 theorem dyMean_Q_le {C : ℝ} (hC0 : 0 ≤ C)
     (hC : ∀ Y : ℕ, 1 ≤ Y → discreteMoment fareyF Y ≤ C * Real.log (2 * Y)) {N : ℕ} (hN : 2 ≤ N) :
@@ -611,6 +662,7 @@ theorem dyMean_Q_le {C : ℝ} (hC0 : 0 ≤ C)
     _ = 12 * C * ((N : ℝ) ^ 2 * Real.log N) := by
         push_cast
         ring
+
 /-- The dyadic mean of R_T(n)/(n log n) is at most (64 ∫₀^{log(2N+1)} |…|² + 40(B_T + L_T)²)/log N. -/
 theorem dyMean_R_le (T : ℝ) {N : ℕ} (hN : 2 ≤ N) :
     dyMean (fun n => resT T n / (n * Real.log n)) N ≤
@@ -654,22 +706,33 @@ theorem dyMean_R_le (T : ℝ) {N : ℕ} (hN : 2 ≤ N) :
     _ = (64 * I + 40 * K ^ 2) * ((N : ℝ) ^ 2 * Real.log N) := by
         push_cast
         ring
+
+
 /-! ### The dyadic limit (7.14) for Q(n)/(n log n) -/
+
 /-- κ_F/ζ(3), written κ_F ∑ μ(a)/a³. -/
 def kappaA : ℝ := kappaF * moebiusSum 3
+
 /-- Q(n)/(n log n). -/
 def qRat (n : ℕ) : ℝ := divisorMoment fareyF n / (n * Real.log n)
+
 /-- Q_T(n)/(n log n). -/
 def pRat (T : ℝ) (n : ℕ) : ℝ := energyQT T n / (n * Real.log n)
+
 /-- R_T(n)/(n log n). -/
 def rRat (T : ℝ) (n : ℕ) : ℝ := resT T n / (n * Real.log n)
+
 private lemma nonneg_div_nlogn {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : 0 ≤ x / (n * Real.log n) := by
   rcases Nat.lt_or_ge n 2 with h | h
   · interval_cases n <;> simp
   · exact div_nonneg hx (log_mul_pos h).le
+
 theorem qRat_nonneg (n : ℕ) : 0 ≤ qRat n := nonneg_div_nlogn (divisorMoment_nonneg' _ _) n
+
 theorem pRat_nonneg (T : ℝ) (n : ℕ) : 0 ≤ pRat T n := nonneg_div_nlogn (energyQT_nonneg _ _) n
+
 theorem rRat_nonneg (T : ℝ) (n : ℕ) : 0 ≤ rRat T n := nonneg_div_nlogn (resT_nonneg _ _) n
+
 /-- The norm inequality divided by n log n. -/
 theorem abs_qRat_sub_pRat_le (T : ℝ) {n : ℕ} (hn : 2 ≤ n) :
     |qRat n - pRat T n| ≤ Real.sqrt (rRat T n) * (Real.sqrt (qRat n) + Real.sqrt (pRat T n)) := by
@@ -689,10 +752,12 @@ theorem abs_qRat_sub_pRat_le (T : ℝ) {n : ℕ} (hn : 2 ≤ n) :
     first | ring1 | (field_simp; ring1) | field_simp
   rw [e]
   exact h
+
 theorem dyMean_const_mul (c : ℝ) (f : ℕ → ℝ) (N : ℕ) :
     dyMean (fun n => c * f n) N = c * dyMean f N := by
   rw [dyMean, dyMean, ← mul_sum]
   ring
+
 theorem tendsto_dyMean_Q {C : ℝ} (hC : NegativeMoment C)
     (h77 : WeakMeanSquare mertensReal) (h78 : SpectralApprox uMertens ngPoly) :
     Tendsto (dyMean fun n => |qRat n - kappaA|) atTop (𝓝 0) := by
@@ -868,26 +933,34 @@ theorem tendsto_dyMean_Q {C : ℝ} (hC : NegativeMoment C)
   have h0 := dyMean_nonneg (f := fun n => |qRat n - kappaA|) N fun n => abs_nonneg _
   rw [Real.dist_eq, sub_zero, abs_of_nonneg h0]
   linarith
+
 /-! ### From Q(n) to E(n): (7.14) -/
+
 /-- C_F = π² κ_F/(36 ζ(3)) of (7.13). -/
 def fareyConst : ℝ := Real.pi ^ 2 * kappaF / (36 * zetaReal 3)
+
 theorem fareyConst_eq : fareyConst = Real.pi ^ 2 / 36 * kappaA := by
   rw [fareyConst, kappaA, moebiusSum_eq (by norm_num)]
   have := (zetaReal_pos (show 2 ≤ 3 by norm_num)).ne'
   first | ring1 | (field_simp; ring1) | field_simp
+
 theorem fareyConst_pos {C : ℝ} (hC : NegativeMoment C) (hs : SimpleZeros) : 0 < fareyConst :=
   div_pos (mul_pos (pow_pos Real.pi_pos 2) (kappaF_pos hC hs))
     (mul_pos (by norm_num) (zetaReal_pos (show 2 ≤ 3 by norm_num)))
+
 /-- a_n = n²/(12 m_n). -/
 def nodeRatio (n : ℕ) : ℝ := (n : ℝ) ^ 2 / (12 * (positiveNodes n).card)
+
 theorem card_pos_of_pos {n : ℕ} (hn : 1 ≤ n) : (0 : ℝ) < (positiveNodes n).card := by
   have h := (node_card_bounds n).1
   have h1 : 0 < 12 * (positiveNodes n).card := lt_of_lt_of_le (pow_pos hn 2) h
   have : 0 < (positiveNodes n).card := by omega
   exact_mod_cast this
+
 theorem nodeRatio_nonneg (n : ℕ) : 0 ≤ nodeRatio n := by
   unfold nodeRatio
   positivity
+
 theorem nodeRatio_le_one (n : ℕ) : nodeRatio n ≤ 1 := by
   unfold nodeRatio
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -895,6 +968,7 @@ theorem nodeRatio_le_one (n : ℕ) : nodeRatio n ≤ 1 := by
   · have hc := card_pos_of_pos hn
     rw [div_le_one (mul_pos (by norm_num) hc)]
     exact_mod_cast (node_card_bounds n).1
+
 theorem tendsto_nodeRatio : Tendsto nodeRatio atTop (𝓝 (Real.pi ^ 2 / 36)) := by
   have h := tendsto_card_positiveNodes
   have h12 : (12 : ℝ) * (3 / Real.pi ^ 2) ≠ 0 := by positivity
@@ -909,6 +983,7 @@ theorem tendsto_nodeRatio : Tendsto nodeRatio atTop (𝓝 (Real.pi ^ 2 / 36)) :=
   have hc := (card_pos_of_pos hn).ne'
   rw [nodeRatio]
   first | ring1 | (field_simp; ring1) | field_simp
+
 /-- nE(n)/log n = a_n (Q(n)/(n log n) − 1/(n log n)). -/
 theorem nE_div_log_eq {n : ℕ} (hn : 2 ≤ n) :
     n * nodeEnergy n / Real.log n = nodeRatio n * (qRat n - 1 / (n * Real.log n)) := by
@@ -924,6 +999,7 @@ theorem nE_div_log_eq {n : ℕ} (hn : 2 ≤ n) :
     exact (h.1.trans h.2).symm
   rw [nodeRatio, qRat, hQ]
   first | ring1 | (field_simp; ring1) | field_simp
+
 /-- |nE(n)/log n − C_F| ≤ |Q(n)/(n log n) − κ_F/ζ(3)| + 1/(n log n) + |a_n − π²/36| κ_F/ζ(3). -/
 theorem abs_nE_sub_le {n : ℕ} (hn : 2 ≤ n) :
     |n * nodeEnergy n / Real.log n - fareyConst| ≤
@@ -958,6 +1034,7 @@ theorem abs_nE_sub_le {n : ℕ} (hn : 2 ≤ n) :
         rw [abs_neg, ← sub_eq_add_neg] at h4
         linarith
     _ ≤ _ := by rw [h3]; linarith
+
 theorem tendsto_one_div_nlogn : Tendsto (fun n : ℕ => 1 / ((n : ℝ) * Real.log n)) atTop (𝓝 0) := by
   refine squeeze_zero' ?_ ?_ (tendsto_const_div_log 1)
   · filter_upwards [eventually_ge_atTop 2] with n hn
@@ -967,6 +1044,7 @@ theorem tendsto_one_div_nlogn : Tendsto (fun n : ℕ => 1 / ((n : ℝ) * Real.lo
     have hlog : 0 < Real.log n := Real.log_pos (by exact_mod_cast (show 1 < n by omega))
     apply one_div_le_one_div_of_le hlog
     nlinarith [mul_le_mul_of_nonneg_right hn1 hlog.le]
+
 /-- (7.14): (1/N) ∑_{N<n≤2N} |nE(n)/log n − C_F| → 0. -/
 theorem theorem_7_3_dyadic {C : ℝ} (hC : NegativeMoment C)
     (h77 : WeakMeanSquare mertensReal) (h78 : SpectralApprox uMertens ngPoly) :
@@ -982,11 +1060,14 @@ theorem theorem_7_3_dyadic {C : ℝ} (hC : NegativeMoment C)
   rw [← dyMean_const_mul, ← dyMean_add, ← dyMean_add]
   refine dyMean_mono N fun n hn => ?_
   exact abs_nE_sub_le (by have := (mem_Ioc.mp hn).1; omega)
+
 /-! ### Density (7.15) -/
+
 theorem icc_one_eq_ioc_zero (m : ℕ) : Icc 1 m = Ioc 0 m := by
   ext x
   simp only [mem_Icc, mem_Ioc]
   omega
+
 /-- Dyadic means tending to zero give Cesàro means tending to zero. -/
 theorem tendsto_cesaro_of_dyMean {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
     (h : Tendsto (dyMean a) atTop (𝓝 0)) :
@@ -1073,6 +1154,7 @@ theorem tendsto_cesaro_of_dyMean {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
     rw [e]
     exact htot
   linarith
+
 /-- Cesàro means tending to zero give density zero for {a > ε}. -/
 theorem tendsto_density_of_cesaro {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
     (h : Tendsto (fun X : ℕ => (1 / (X : ℝ)) * ∑ n ∈ Icc 1 X, a n) atTop (𝓝 0))
@@ -1102,6 +1184,7 @@ theorem tendsto_density_of_cesaro {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
   refine squeeze_zero (fun X => by positivity) hb ?_
   have := h.const_mul (1 / ε)
   rwa [mul_zero] at this
+
 /-- One exceptional set of density zero, outside which a(n) → 0. -/
 theorem exists_exceptional_set {a : ℕ → ℝ}
     (h : ∀ ε > 0, Tendsto (fun X : ℕ => (((Icc 1 X).filter fun n => ε < a n).card : ℝ) / X)
@@ -1193,12 +1276,15 @@ theorem exists_exceptional_set {a : ℕ → ℝ}
     refine hnot.trans ?_
     have h1 : (K : ℝ) ≤ idx n := by exact_mod_cast hKn
     exact (one_div_le (by positivity) hε).mpr (by linarith)
+
 /-! ### The dyadic sum (7.16) -/
+
 theorem harmonicR_two_mul_sub (N : ℕ) :
     ∑ n ∈ Ioc N (2 * N), 1 / (n : ℝ) = harmonicR (2 * N) - harmonicR N := by
   rw [harmonicR, harmonicR, icc_one_eq_ioc_zero, icc_one_eq_ioc_zero,
     ← sum_Ioc_consecutive _ (Nat.zero_le N) (by omega : N ≤ 2 * N)]
   ring
+
 theorem tendsto_sum_inv_Ioc : Tendsto (fun N : ℕ => ∑ n ∈ Ioc N (2 * N), 1 / (n : ℝ)) atTop
     (𝓝 (Real.log 2)) := by
   have hH : Tendsto (fun n : ℕ => harmonicR n - Real.log n) atTop (𝓝 Real.eulerMascheroniConstant) := by
@@ -1218,6 +1304,7 @@ theorem tendsto_sum_inv_Ioc : Tendsto (fun N : ℕ => ∑ n ∈ Ioc N (2 * N), 1
     exact Real.log_mul (by norm_num) hN0
   rw [e]
   ring
+
 theorem tendsto_log_two_mul_div_log :
     Tendsto (fun N : ℕ => Real.log ((2 * N : ℕ) : ℝ) / Real.log N) atTop (𝓝 1) := by
   have h := (tendsto_const_div_log (Real.log 2)).const_add 1
@@ -1229,6 +1316,7 @@ theorem tendsto_log_two_mul_div_log :
   push_cast
   rw [Real.log_mul (by norm_num) hN0]
   first | ring1 | (field_simp; ring1) | field_simp
+
 theorem tendsto_sum_log_div_Ioc :
     Tendsto (fun N : ℕ => (∑ n ∈ Ioc N (2 * N), Real.log n / n) / Real.log N) atTop
       (𝓝 (Real.log 2)) := by
@@ -1252,6 +1340,7 @@ theorem tendsto_sum_log_div_Ioc :
       Real.log_le_log hnpos (by exact_mod_cast h2)
     rw [mul_one_div]
     exact div_le_div_of_nonneg_right hl hnpos.le
+
 /-- (7.16): ∑_{N<n≤2N} E(n) / log N → C_F log 2. -/
 theorem theorem_7_3_sum {C : ℝ} (hC : NegativeMoment C)
     (h77 : WeakMeanSquare mertensReal) (h78 : SpectralApprox uMertens ngPoly) :
@@ -1313,7 +1402,9 @@ theorem theorem_7_3_sum {C : ℝ} (hC : NegativeMoment C)
   rw [mul_div_assoc', ← add_div]
   congr 1
   ring
+
 /-! ### Theorem 7.3 -/
+
 /-- F3, Theorem 7.3. Under (7.6), simplicity and Ng's inputs (7.7), (7.8):
 C_F = π²κ_F/(36ζ(3)) is positive, (7.14) holds, nE(n)/log n → C_F in natural density (7.15),
 and ∑_{N<n≤2N} E(n) ~ C_F (log 2) log N (7.16). -/
@@ -1333,6 +1424,7 @@ theorem theorem_7_3 {C : ℝ} (hC : NegativeMoment C) (hs : SimpleZeros)
   refine squeeze_zero (fun X => by positivity) (fun X => ?_) hden
   apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg X)
   exact_mod_cast card_le_card (filter_subset_filter _ (Icc_subset_Icc_left (by norm_num)))
+
 /-- F3, Theorem 7.3, the exceptional set: there is one set S of natural density zero with
 nE(n)/log n → C_F along the complement of S. -/
 theorem theorem_7_3_exceptional {C : ℝ} (hC : NegativeMoment C)
@@ -1354,5 +1446,6 @@ theorem theorem_7_3_exceptional {C : ℝ} (hC : NegativeMoment C)
   have h''' := neg_abs_le (n * nodeEnergy n / Real.log n - fareyConst)
   rw [abs_lt]
   constructor <;> linarith
+
 end
 end Farey

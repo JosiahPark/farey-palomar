@@ -1,19 +1,18 @@
 module
 
 public import Farey.Nodes
-import Mathlib.Analysis.SpecialFunctions.Complex.Log
-import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 
 @[expose] public section
 
-public import Farey.Nodes
-import Mathlib.Analysis.SpecialFunctions.Complex.Log
-import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 namespace Farey
 noncomputable section
 open Finset ArithmeticFunction
+
 /-- Integer Mertens function at a natural cutoff. -/
 def mertens (N : ℕ) : ℤ := ∑ j ∈ Icc 1 N, moebius j
+
 theorem sum_multiples {R : Type*} [AddCommMonoid R] (n d : ℕ) (hd : 0 < d)
     (f : ℕ → R) :
     (∑ k ∈ (Icc 1 n).filter (fun k => d ∣ k), f k) =
@@ -33,6 +32,7 @@ theorem sum_multiples {R : Type*} [AddCommMonoid R] (n d : ℕ) (hd : 0 < d)
     refine ⟨k/d,mem_Icc.mpr ⟨?_,(Nat.le_div_iff_mul_le hd).mpr (he.le.trans hk₂)⟩,he⟩
     exact (Nat.le_div_iff_mul_le hd).mpr (by simpa using Nat.le_of_dvd hk₁ hdiv)
   · intro _ _; rfl
+
 theorem mobius_mass (n : ℕ) (hn : 0 < n) :
     (∑ j ∈ Icc 1 n, mertens (n / j)) = 1 := by
   have hdiv (k : ℕ) : ∑ j ∈ k.divisors, moebius (k/j) =
@@ -59,12 +59,14 @@ theorem mobius_mass (n : ℕ) (hn : 0 < n) :
             (Nat.le_of_dvd hk₁ h.1).trans hk₂⟩,h.1⟩⟩
       rw [← sum_filter, he, hdiv]
     _ = 1 := by simp [show 1 ≤ n from hn]
+
 theorem denominator_weight (n r : ℕ) (hr : 0 < r) (h : r ≤ n) :
     ∑ d ∈ (Icc 1 n).filter (fun d => r ∣ d), mertens (n/d) = 1 := by
   rw [sum_multiples n r hr]
   have hn : 0 < n/r := (Nat.le_div_iff_mul_le hr).mpr (by simpa using h : 1*r ≤ n)
   simp_rw [mul_comm _ r, ← Nat.div_div_eq_div_mul]
   exact mobius_mass (n/r) hn
+
 /-- The positive grid j/d, including 1, is the set of nodes with denominator dividing d. -/
 theorem grid_reindex (n d : ℕ) (hd : 0 < d) (hdn : d ≤ n) (f : ℚ → ℂ) :
     ∑ j ∈ Icc 1 d, f ((j : ℚ)/d) =
@@ -100,6 +102,7 @@ theorem grid_reindex (n d : ℕ) (hd : 0 < d) (hdn : d ≤ n) (f : ℚ → ℂ) 
     have h₂ := (div_le_one hdq).mp hle
     exact ⟨j, mem_Icc.mpr ⟨show 0 < j by exact_mod_cast h₁,by exact_mod_cast h₂⟩, he⟩
   · intro _ _; rfl
+
 theorem farey_grid_decomposition (n : ℕ) (f : ℚ → ℂ) :
     ∑ q ∈ positiveNodes n, f q =
     ∑ d ∈ Icc 1 n, (mertens (n/d) : ℂ) * ∑ j ∈ Icc 1 d, f ((j : ℚ)/d) := by
@@ -117,11 +120,15 @@ theorem farey_grid_decomposition (n : ℕ) (f : ℚ → ℂ) :
       intro q hq
       have hw := denominator_weight n q.den q.den_pos ((mem_positiveNodes n q).mp hq).2.2
       rw [← sum_filter, ← sum_mul, ← Int.cast_sum, hw, Int.cast_one, one_mul]
+
+
 /-- The positive Fourier convention in Lemma 2.1. -/
 def phase (h : ℕ) (q : ℚ) : ℂ :=
   Complex.exp (((h : ℂ) * (q : ℂ)) * (2 * Real.pi * Complex.I))
+
 def gridRoot (h d : ℕ) : ℂ :=
   Complex.exp (((h : ℂ) / d) * (2 * Real.pi * Complex.I))
+
 theorem grid_root_one (h d : ℕ) (hd : 0 < d) : gridRoot h d = 1 ↔ d ∣ h := by
   have hn : (d : ℂ) ≠ 0 := by exact_mod_cast hd.ne'
   have ht : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
@@ -137,17 +144,20 @@ theorem grid_root_one (h d : ℕ) (hd : 0 < d) : gridRoot h d = 1 ↔ d ∣ h :=
     refine ⟨(k : ℤ),?_⟩
     push_cast
     field_simp
+
 theorem grid_root_pow (h d : ℕ) (hd : 0 < d) : gridRoot h d ^ d = 1 := by
   have hn : (d : ℂ) ≠ 0 := by exact_mod_cast hd.ne'
   rw [gridRoot, ← Complex.exp_nat_mul, Complex.exp_eq_one_iff]
   refine ⟨(h : ℤ),?_⟩
   push_cast
   field_simp
+
 theorem phase_grid (h j d : ℕ) : phase h ((j : ℚ)/d) = gridRoot h d ^ j := by
   rw [phase, gridRoot, ← Complex.exp_nat_mul]
   push_cast
   congr 1
   ring
+
 theorem full_grid_sum (h d : ℕ) (hd : 0 < d) :
     ∑ j ∈ Icc 1 d, phase h ((j : ℚ)/d) = if d ∣ h then (d : ℂ) else 0 := by
   have shift : ∑ j ∈ Icc 1 d, phase h ((j : ℚ)/d) =
@@ -171,6 +181,7 @@ theorem full_grid_sum (h d : ℕ) (hd : 0 < d) :
     have hs := geom_sum_mul (gridRoot h d) d
     rw [grid_root_pow h d hd, sub_self] at hs
     rw [(mul_eq_zero.mp hs).resolve_right (sub_ne_zero.mpr hz), zero_mul]
+
 /-- B1. The ordered positive Farey sum is an integer-valued divisor sum. -/
 theorem ramanujan_sum (n h : ℕ) (hh : 0 < h) :
     ∑ i : Fin (positiveNodes n).card, phase h (orderedNodes n i) =
@@ -192,6 +203,7 @@ theorem ramanujan_sum (n h : ℕ) (hh : 0 < h) :
   intro d hd
   rw [full_grid_sum h d (mem_Icc.mp hd).1]
   split_ifs <;> simp [mul_comm]
+
 /-- The same identity in the paper's one-based order, ready for Parseval. -/
 theorem node_ramanujan_sum (n h : ℕ) (hh : 0 < h) :
     (∑ k ∈ Icc 1 (positiveNodes n).card,
@@ -218,5 +230,6 @@ theorem node_ramanujan_sum (n h : ℕ) (hh : 0 < h) :
     simp only [node, hl, dite_true, Complex.ofReal_ratCast, phase]
     congr 1
     ring
+
 end
 end Farey

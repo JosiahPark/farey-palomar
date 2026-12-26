@@ -1,33 +1,35 @@
 module
 
 public import Farey.Sampling
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Topology.Order.LiminfLimsup
-import Mathlib.Tactic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Topology.Order.LiminfLimsup
+public import Mathlib.Tactic
 
 @[expose] public section
 
-public import Farey.Sampling
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Topology.Order.LiminfLimsup
-import Mathlib.Tactic
 /-!
 # The subpower lower-bound criterion
+
 This module proves the analytic D5 equivalence, without depending on
 the construction of the sampled values. The primary statement uses convergence
 to zero. A real-valued `Filter.limsup` version is supplied with the necessary
 eventual upper-boundedness hypothesis: in a conditionally complete order, an
 unbounded sequence can have the default real limsup value zero.
 -/
+
 open Filter
+
 namespace Farey
+
 /-- The nonnegative logarithmic growth exponent of the negative part. -/
 noncomputable def negativePartExponent (J X : ℕ → ℝ) (n : ℕ) : ℝ :=
   Real.log (1 + max 0 (-J n)) / Real.log (X n)
+
 theorem negativePartExponent_nonneg (J X : ℕ → ℝ)
     (hX : ∀ n, 1 < X n) (n : ℕ) : 0 ≤ negativePartExponent J X n := by
   exact div_nonneg (Real.log_nonneg (by linarith [le_max_left 0 (-J n)]))
     (Real.log_pos (hX n)).le
+
 /-- Vanishing logarithmic growth implies every subpower lower bound, including
 all indices `n ≥ 1` after absorption of the finite prefix. This direction does
 not require `X` to tend to infinity. -/
@@ -49,6 +51,7 @@ theorem subpower_lower_bounds_of_tendsto (J X : ℕ → ℝ)
       (Real.rpow_pos_of_pos (by linarith [hX n]) ε)).mp hlog
   have := le_max_right 0 (-J n)
   linarith
+
 /-- Every subpower lower bound implies vanishing logarithmic growth when the
 sampling scale tends to infinity. Constants may depend on the exponent. -/
 theorem tendsto_negativePartExponent_of_subpower (J X : ℕ → ℝ)
@@ -88,6 +91,7 @@ theorem tendsto_negativePartExponent_of_subpower (J X : ℕ → ℝ)
       field_simp [hz]
       nlinarith
     linarith
+
 /-- D5 in its convergence-to-zero formulation. This is equivalent to the
 family of one-sided subpower bounds, with no extra boundedness assumption. -/
 theorem tendsto_negativePartExponent_iff_subpower (J X : ℕ → ℝ)
@@ -97,6 +101,7 @@ theorem tendsto_negativePartExponent_iff_subpower (J X : ℕ → ℝ)
         ∀ n ≥ 1, -(C * (X n) ^ ε) ≤ J n :=
   ⟨subpower_lower_bounds_of_tendsto J X hX,
     tendsto_negativePartExponent_of_subpower J X hX hXtop⟩
+
 /-- For an eventually upper-bounded exponent, the ordinary real limsup
 criterion is exactly the subpower lower-bound criterion. Nonnegativity supplies
 the lower boundedness needed to turn vanishing limsup into convergence. -/
@@ -115,6 +120,7 @@ theorem limsup_negativePartExponent_iff_subpower (J X : ℕ → ℝ)
       (le_liminf_of_le hb.isCobounded_ge hnonneg) hlim.le hb
       (isBoundedUnder_of_eventually_ge hnonneg)
   · exact fun ht => ht.limsup_eq
+
 /-- A formulation without an external boundedness hypothesis: zero real
 limsup *and* eventual upper boundedness are equivalent to all subpower bounds.
 The conjunction avoids the default-value issue of real-valued `limsup`. -/
@@ -130,4 +136,5 @@ theorem bounded_limsup_negativePartExponent_iff_subpower (J X : ℕ → ℝ)
   · intro h
     have ht := tendsto_negativePartExponent_of_subpower J X hX hXtop h
     exact ⟨ht.isBoundedUnder_le, ht.limsup_eq⟩
+
 end Farey

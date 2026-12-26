@@ -1,37 +1,35 @@
 module
 
 public import Mathlib.Probability.Moments.ComplexMGF
-import Mathlib.Analysis.Complex.TaylorSeries
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+public import Mathlib.Analysis.Complex.TaylorSeries
+public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
 
 @[expose] public section
 
-public import Mathlib.Probability.Moments.ComplexMGF
-import Mathlib.Analysis.Complex.TaylorSeries
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 /-!
 # Lemma 2.2 for positive measures
+
 The sign convention is X ≤ 0, so the kernel is exp(s X). No finiteness
 of the underlying measure is needed. The Taylor expansion takes place
 strictly to the right of the abscissa. Positivity then permits Tonelli
 at a point strictly to its left.
 -/
+
 namespace Farey
 open MeasureTheory ProbabilityTheory Filter
 open scoped Topology ENNReal
 noncomputable section
+
 /-- A finite abscissa, allowing either behavior at the endpoint. -/
 def IsAbscissa (P : ℝ → Prop) (c : ℝ) : Prop :=
   (∀ t, c < t → P t) ∧ (∀ t, t < c → ¬ P t)
+
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
+
 /-- Tonelli for the nonnegative terms of a pointwise series. -/
 private lemma integrable_of_positive_series {G : ℕ → Ω → ℝ} {g : Ω → ℝ}
     (hG : ∀ n, Integrable (G n) μ) (hp : ∀ᵐ x ∂μ, ∀ n, 0 ≤ G n x)
@@ -53,6 +51,7 @@ private lemma integrable_of_positive_series {G : ℕ → Ω → ℝ} {g : Ω →
     (ofReal_integral_eq_lintegral_ofReal (hG n) (hp.mono fun x hx => hx n)).symm
   simp_rw [hi]
   exact hs.tsum_ofReal_lt_top
+
 /-- B5. The Laplace transform of a positive measure is singular at its finite abscissa. -/
 theorem laplace_singular_at_abscissa (hX : ∀ᵐ x ∂μ, X x ≤ 0) {c : ℝ}
     (hc : IsAbscissa (fun t => t ∈ integrableExpSet X μ) c)
@@ -121,6 +120,7 @@ theorem laplace_singular_at_abscissa (hX : ∀ᵐ x ∂μ, X x ≤ 0) {c : ℝ}
       ring
   exact hc.2 (x₀ - δ) (by rw [hx₀, hδ]; linarith)
     (integrable_of_positive_series hi hp (Complex.summable_ofReal.mp ht.summable) hg)
+
 /-- A continuation regular on the real ray bounds the abscissa. -/
 theorem laplace_abscissa_le_of_regular (hX : ∀ᵐ x ∂μ, X x ≤ 0) {c θ : ℝ}
     (hc : IsAbscissa (fun t => t ∈ integrableExpSet X μ) c)
@@ -131,12 +131,16 @@ theorem laplace_abscissa_le_of_regular (hX : ∀ᵐ x ∂μ, X x ≤ 0) {c θ : 
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU (c : ℂ) (hreal c h)
   exact laplace_singular_at_abscissa hX hc hε (hf.mono hball)
     (fun s hs => hEq s (hball hs.1) hs.2)
+
 /-! ### B11 · Weighted samples -/
+
 /-- The generalized Dirichlet series, with no spacing or ordering assumption. -/
 def sampledSeries (w u : ℕ → ℝ) (s : ℂ) : ℂ :=
   ∑' n, (w n : ℂ) * Complex.exp (-s * (u n : ℂ))
+
 private def sampleMeasure (w : ℕ → ℝ) : Measure ℕ :=
   Measure.sum fun n => ENNReal.ofReal (w n) • Measure.dirac n
+
 private lemma sample_boundary {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) {c : ℝ}
     (hc : IsAbscissa (fun t => Summable (fun n => w n * Real.exp (-t * u n))) c) :
     IsAbscissa (fun t => t ∈ integrableExpSet (fun n => -u n) (sampleMeasure w)) c := by
@@ -147,6 +151,7 @@ private lemma sample_boundary {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) {c : �
     simp only [ENNReal.toReal_ofReal (hw _), Real.norm_of_nonneg (Real.exp_pos _).le,
       mul_neg, neg_mul]
   exact ⟨fun t h => (he t).mpr (hc.1 t h), fun t h hi => hc.2 t h ((he t).mp hi)⟩
+
 private lemma sample_eq {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) {s : ℂ}
     (hs : Summable (fun n => w n * Real.exp (-s.re * u n))) :
     sampledSeries w u s = complexMGF (fun n => -u n) (sampleMeasure w) s := by
@@ -156,6 +161,7 @@ private lemma sample_eq {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) {s : ℂ}
     rw [ENNReal.toReal_ofReal (hw n), Complex.real_smul, Complex.ofReal_neg, mul_neg, neg_mul]
   · refine hs.congr fun n => ?_
     simp [ENNReal.toReal_ofReal (hw n), Complex.norm_exp, Complex.mul_re]
+
 theorem sampled_singular_at_abscissa {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) (hu : ∀ n, 0 ≤ u n)
     {c : ℝ} (hc : IsAbscissa (fun t => Summable (fun n => w n * Real.exp (-t * u n))) c)
     {f : ℂ → ℂ} {ε : ℝ} (hε : 0 < ε)
@@ -165,6 +171,7 @@ theorem sampled_singular_at_abscissa {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n)
   apply laplace_singular_at_abscissa (Eventually.of_forall fun n => neg_nonpos.mpr (hu n))
     (sample_boundary hw hc) hε hf
   exact fun s hs => (h hs).trans (sample_eq hw (hc.1 s.re hs.2))
+
 theorem sampled_abscissa_le_of_regular {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) (hu : ∀ n, 0 ≤ u n)
     {c θ : ℝ} (hc : IsAbscissa (fun t => Summable (fun n => w n * Real.exp (-t * u n))) c)
     {U : Set ℂ} (hU : IsOpen U) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
@@ -173,23 +180,30 @@ theorem sampled_abscissa_le_of_regular {w u : ℕ → ℝ} (hw : ∀ n, 0 ≤ w 
   apply laplace_abscissa_le_of_regular (Eventually.of_forall fun n => neg_nonpos.mpr (hu n))
     (sample_boundary hw hc) hU hf hreal
   exact fun s hs h => (hEq s hs h).trans (sample_eq hw (hc.1 s.re h))
+
 /-! ### B12 · Mellin transforms on [1, ∞) -/
+
 open Set
+
 /-- The transform with the paper's sign and measure dx / x. -/
 def positiveMellin (g : ℝ → ℝ) (s : ℂ) : ℂ :=
   ∫ x in Ici (1 : ℝ), (g x : ℂ) * (x : ℂ) ^ (-s - 1)
+
 private def mellinMeasure (g : ℝ → ℝ) : Measure ℝ :=
   (volume.restrict (Ici 1)).withDensity (fun x => ENNReal.ofReal (g x / x))
+
 private lemma mellin_density {g : ℝ → ℝ}
     (hm : AEMeasurable g (volume.restrict (Ici 1))) :
     AEMeasurable (fun x => ENNReal.ofReal (g x / x)) (volume.restrict (Ici 1)) :=
   (hm.div aemeasurable_id).ennreal_ofReal
+
 private lemma mellin_support {g : ℝ → ℝ}
     (hm : AEMeasurable g (volume.restrict (Ici 1))) :
     ∀ᵐ x ∂mellinMeasure g, -Real.log x ≤ 0 := by
   apply (ae_withDensity_iff' (mellin_density hm)).mpr
   filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ici] with x hx
   exact fun _ => neg_nonpos.mpr (Real.log_nonneg hx)
+
 private lemma mellin_boundary {g : ℝ → ℝ}
     (hm : AEMeasurable g (volume.restrict (Ici 1)))
     (hg : ∀ᵐ x ∂volume.restrict (Ici 1), 0 ≤ g x)
@@ -209,6 +223,7 @@ private lemma mellin_boundary {g : ℝ → ℝ}
       Real.rpow_def_of_pos hx0, show t * -Real.log x = Real.log x * -t by ring]
     ring
   exact ⟨fun t h => (he t).mpr (hc.1 t h), fun t h hi => hc.2 t h ((he t).mp hi)⟩
+
 private lemma positiveMellin_eq {g : ℝ → ℝ}
     (hm : AEMeasurable g (volume.restrict (Ici 1)))
     (hg : ∀ᵐ x ∂volume.restrict (Ici 1), 0 ≤ g x) (s : ℂ) :
@@ -226,6 +241,7 @@ private lemma positiveMellin_eq {g : ℝ → ℝ}
     Complex.cpow_sub _ _ hne, Complex.cpow_one, Complex.cpow_def_of_ne_zero hne,
     show s * -Complex.log x = Complex.log x * -s by ring]
   ring
+
 theorem mellin_singular_at_abscissa {g : ℝ → ℝ}
     (hm : AEMeasurable g (volume.restrict (Ici 1)))
     (hg : ∀ᵐ x ∂volume.restrict (Ici 1), 0 ≤ g x)
@@ -237,6 +253,7 @@ theorem mellin_singular_at_abscissa {g : ℝ → ℝ}
   intro h
   exact laplace_singular_at_abscissa (mellin_support hm) (mellin_boundary hm hg hc) hε hf
     (fun s hs => (h hs).trans (positiveMellin_eq hm hg s))
+
 theorem mellin_abscissa_le_of_regular {g : ℝ → ℝ}
     (hm : AEMeasurable g (volume.restrict (Ici 1)))
     (hg : ∀ᵐ x ∂volume.restrict (Ici 1), 0 ≤ g x)
@@ -247,5 +264,6 @@ theorem mellin_abscissa_le_of_regular {g : ℝ → ℝ}
     (hEq : ∀ s ∈ U, c < s.re → f s = positiveMellin g s) : c ≤ θ :=
   laplace_abscissa_le_of_regular (mellin_support hm) (mellin_boundary hm hg hc) hU hf hreal
     (fun s hs h => (hEq s hs h).trans (positiveMellin_eq hm hg s))
+
 end
 end Farey

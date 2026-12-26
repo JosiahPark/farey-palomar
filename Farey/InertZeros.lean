@@ -4,9 +4,9 @@ public import Farey.DirichletShift
 
 @[expose] public section
 
-public import Farey.DirichletShift
 /-!
 # E9 and E5 · The contour shift for the inert-prime sum and Theorem 6.1
+
 Source: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero
 boundary*, arXiv:2612.25953v1 [math.NT], Section 6, proof of Theorem 6.1. By (6.6) and (6.7)
 (E8, `inertSum_eq_sum_character_contours`),
@@ -15,8 +15,11 @@ g(s) = −L′/L(s, χ) y^(s−1)/(s(s − 1)). Under Dirichlet GRH, E22 shifts 
 κ_χ log y + c_χ + O(y^(−1/2)), with κ_χ = 1 for the principal character and 0 otherwise. Every twist
 ψχ_D is nonprincipal for an odd prime D ∤ q (E12, `inertTwist_ne_one`), so only ψ = 1 contributes
 a logarithm, and S_D(y) = log y/φ(q) + c + O(y^(−1/2)).
+
 ## Proved here
+
 Assume `DirichletGRH`, let q ≥ 1 and let D be an odd prime with D ∤ q.
+
 * `exists_inertSum_bound_of_grh`: there are constants c and C with
   |S_D(y) − log y/φ(q) − c| ≤ C y^(−1/2) for every y ≥ 1, with
   c = Re(φ(q)⁻¹ ∑_ψ (c_ψ − c_{ψχ_D})) and C = φ(q)⁻¹ ∑_ψ (C_ψ + C_{ψχ_D}) from E22.
@@ -25,18 +28,25 @@ Assume `DirichletGRH`, let q ≥ 1 and let D be an odd prime with D ∤ q.
   (`abs_weightedRemainder_le_of_bound`).
 * `exists_inertSmooth_bound_of_grh`: so A_D(u) of (6.3) satisfies |A_D(u)| ≤ C e^(1/8) e^(u/2)
   for every real u (`abs_inertSmooth_le`), the bound (6.4) for A_D.
+
 ## Theorem 6.1 (E5)
+
 * `inertSmooth_le_exp_of_grh`: (6.4), |A_D(u)| ≤ C e^(u/2) for every real u, with all prime powers
   and with primes only (E7 removes the higher prime powers, `abs_inertPrimeSmooth_le`).
 * `inert_family_average_le_exp_of_grh`: (6.5), for a finite set P of odd primes not dividing q the
   average of A_D over P at u = a n^(2/3) is at most K e^(a n^(2/3)/2) (`family_average_le_exp`).
+
 ## Not proved here
+
 Nothing further in Section 6. Only the statements with `DirichletGRH` as a
 hypothesis are conditional. Nothing in the paper was contradicted or weakened.
 -/
+
 namespace Farey
 noncomputable section
+
 open Complex
+
 /-- The algebra of E9: if S = a ∑_i (I_i − I′_i) with a ≥ 0, ∑_i κ_i = L, and
 |I_i − κ_i − c_i| ≤ C_i w and |I′_i − c′_i| ≤ C′_i w, then
 |S − aL − Re(a ∑_i (c_i − c′_i))| ≤ a ∑_i (C_i + C′_i) w. -/
@@ -59,6 +69,7 @@ private lemma abs_sub_le_of_sum {ι : Type*} (s : Finset ι) (I I' κ c c' : ι 
   refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)) ha
   rw [add_mul]
   exact (norm_sub_le _ _).trans (add_le_add (h i hi) (h' i hi))
+
 /-- E9. Under `DirichletGRH`, for q ≥ 1 and an odd prime D ∤ q there are constants c and C with
 |S_D(y) − log y/φ(q) − c| ≤ C y^(−1/2) for every y ≥ 1: E8 writes S_D(y) as
 φ(q)⁻¹ ∑_ψ [I(ψ, y) − I(ψχ_D, y)], E22 gives each I(χ, y) = κ_χ log y + c_χ + O(y^(−1/2)), and
@@ -96,6 +107,7 @@ theorem exists_inertSum_bound_of_grh (hGRH : DirichletGRH) {q D : ℕ} [NeZero q
       ∫ t : ℝ, shiftIntegrand (inertTwist D ψ) y (contourPoint 2 t))
     (fun ψ => if ψ = 1 then (Real.log y : ℂ) else 0) c c' C C' _ _ _ _ (by positivity) hS hκ
     (fun ψ _ => h ψ y hy) (fun ψ _ => htw ψ)
+
 /-- E9. Hence the limit c_D of (6.2) exists, and the remainder R_D(y) = S_D(y) − log y/φ(q) − c_D
 satisfies |R_D(y)| ≤ C y^(−1/2) for y ≥ 1. -/
 theorem exists_inertRemainder_bound_of_grh (hGRH : DirichletGRH) {q D : ℕ} [NeZero q]
@@ -103,6 +115,7 @@ theorem exists_inertRemainder_bound_of_grh (hGRH : DirichletGRH) {q D : ℕ} [Ne
     ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y → |inertRemainder q D y| ≤ C * y ^ (-(1 / 2 : ℝ)) := by
   obtain ⟨c, C, h⟩ := exists_inertSum_bound_of_grh hGRH hD hDq
   exact ⟨C, fun y hy => abs_weightedRemainder_le_of_bound h hy⟩
+
 /-- E9 with E6: under `DirichletGRH`, A_D(u) of (6.3) satisfies |A_D(u)| ≤ C e^(1/8) e^(u/2) for
 every real u, the bound (6.4) for A_D. -/
 theorem exists_inertSmooth_bound_of_grh (hGRH : DirichletGRH) {q D : ℕ} [NeZero q]
@@ -110,7 +123,9 @@ theorem exists_inertSmooth_bound_of_grh (hGRH : DirichletGRH) {q D : ℕ} [NeZer
     ∃ C : ℝ, ∀ u : ℝ, |inertSmooth q D u| ≤ C * Real.exp (1 / 8) * Real.exp (u / 2) := by
   obtain ⟨C, hC⟩ := exists_inertRemainder_bound_of_grh hGRH hD hDq
   exact ⟨C, fun u => abs_inertSmooth_le hC u⟩
+
 /-! ## E5 · Theorem 6.1 -/
+
 /-- E5, Theorem 6.1, (6.4). Under `DirichletGRH`, for q ≥ 1 and an odd prime D ∤ q there is C with
 |A_D(u)| ≤ C e^(u/2) for every real u, for the sum over all prime powers (`inertSmooth`) and for
 the sum over primes only (`inertPrimeSmooth`): E9 bounds R_D, E6 turns that into the bound on A_D,
@@ -127,6 +142,7 @@ theorem inertSmooth_le_exp_of_grh (hGRH : DirichletGRH) {q D : ℕ} [NeZero q] [
         have he : 0 ≤ Real.exp (1 / 8) * Real.exp (u / 2) := by positivity
         nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 18 * (Real.log 4 + 4)) he]
   · exact abs_inertPrimeSmooth_le hC u
+
 /-- E5, Theorem 6.1, (6.5). Under `DirichletGRH`, for q ≥ 1 and a finite set P of odd primes not
 dividing q there is K such that, for every real a and every n, the average over D ∈ P of A_D at
 u = a n^(2/3) is at most K e^(a n^(2/3)/2), with all prime powers and with primes only. -/
@@ -155,5 +171,7 @@ theorem inert_family_average_le_exp_of_grh (hGRH : DirichletGRH) {q : ℕ} [NeZe
   refine ⟨max K₁ K₂, fun a n => ⟨(hK₁ a n).trans ?_, (hK₂ a n).trans ?_⟩⟩
   · exact mul_le_mul_of_nonneg_right (le_max_left _ _) (hE a n)
   · exact mul_le_mul_of_nonneg_right (le_max_right _ _) (hE a n)
+
 end
+
 end Farey

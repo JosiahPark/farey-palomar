@@ -1,50 +1,40 @@
 module
 
 public import Farey.Mellin
-import Farey.Strip
-import Farey.Poles
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Integral.ExpDecay
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import Mathlib.Basic.Real.Sign
+public import Farey.Strip
+public import Farey.Poles
+public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.Real.Pi.Bounds
+public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.Integral.ExpDecay
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+public import Mathlib.Basic.Real.Sign
 
 @[expose] public section
 
-public import Farey.Mellin
-import Farey.Strip
-import Farey.Poles
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Integral.ExpDecay
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import Mathlib.Basic.Real.Sign
 /-!
 # C11 · The quadratic integrand on the critical line
+
 Source: arXiv:2612.25953v1, Section 3, definition (3.2) of I_{X;H,T} and the paragraph
 "The quadratic term" in the proof of Theorem 3.1. There the quadratic contour integral is shifted
 to Re s = 1/2. On that line |W(s)| ≤ 1, |ζ(s+1)| ≤ 3, |D_H(s)| ≤ 2√H and |ζ(s)/s| ≤ 4, so the
 normalized vertical tail is at most 20 H e^(−T²/2)/T, and pairing the two conjugate halves of the
 line gives the sign and coefficient of I_{X;H,T}.
+
 Notation: `mobiusPoly H s` is D_H(s) = ∑_{a ≤ H} μ(a) a^(−s); `quadWeight H s` is
 e^(s²/2) W(s)/s · ζ(s+1) ζ(s) D_H(s)² (W is `multiplierW`, ζ is Mathlib's `riemannZeta`);
 `quadIntegrand X H s` is that weight times X^s; `halfPoint t` is s_t = 1/2 + it;
 `criticalIntegrand X H t` is the integrand of (3.2), the weight at s_t times X^(it);
 `criticalI X H T` is I_{X;H,T} = π⁻¹ Re ∫₀^T (integrand) dt as in (3.2); and
 `criticalTail X H T` is π⁻¹ Re ∫_T^∞ (integrand) dt.
+
 Proved here:
+
 * `norm_mobiusPoly_le`: |D_H(s)| ≤ 2√H for Re s ≥ 1/2 (from ∑_{a ≤ H} a^(−1/2) ≤ 2√H).
 * `norm_quadWeight_half_le`: on s = 1/2 + it,
   |e^(s²/2) W(s)/s · ζ(s+1)ζ(s)D_H(s)²| ≤ 48 e^(1/8) H e^(−t²/2), from the C6 bounds
@@ -58,48 +48,62 @@ Proved here:
   (2π)⁻¹ ∫_ℝ q(1/2 + it) dt = √X (I_{X;H,T} + `criticalTail X H T`).
 * `abs_criticalTail_le`: for X > 0 and T > 0, |`criticalTail X H T`| ≤ 20 H e^(−T²/2)/T,
   using ∫_T^∞ e^(−t²/2) dt ≤ e^(−T²/2)/T and 48 e^(1/8)/π ≤ 20.
+
 Together these give the paper's statement for the new line: the normalized line integral equals
 I_{X;H,T} up to an error of at most 20 H e^(−T²/2)/T. The paper takes integer H ≥ 1 and T ≥ 1;
 here H is any natural number (D_0 = 0) and T > 0 suffices.
+
 Not proved here: the contour shift from Re s = c > 1 to Re s = 1/2 itself (item C7). The residue
 C_* X D_H(1)² at s = 1 and the decay of the integrand in the strip (item C12), the strip shift for
 holomorphic functions (C13) and the line integrals of the Gaussian pole (C14) are proved in later
 sections of this file.
 -/
+
 namespace Farey
 noncomputable section
 open MeasureTheory Set Real
 open scoped ComplexConjugate
+
 /-- C11. The Möbius polynomial D_H(s) = ∑_{a ≤ H} μ(a) a^(−s). -/
 def mobiusPoly (H : ℕ) (s : ℂ) : ℂ :=
   ∑ a ∈ Finset.Icc 1 H, (ArithmeticFunction.moebius a : ℂ) * (a : ℂ) ^ (-s)
+
 /-- C11. The weight e^(s²/2) W(s)/s · ζ(s+1) ζ(s) D_H(s)² of the quadratic term. -/
 def quadWeight (H : ℕ) (s : ℂ) : ℂ :=
   Complex.exp (s ^ 2 / 2) * (multiplierW s / s) * riemannZeta (s + 1) * riemannZeta s *
     mobiusPoly H s ^ 2
+
 /-- C11. The quadratic integrand e^(s²/2) W(s)/s · ζ(s+1) ζ(s) D_H(s)² X^s. -/
 def quadIntegrand (X : ℝ) (H : ℕ) (s : ℂ) : ℂ := quadWeight H s * (X : ℂ) ^ s
+
 /-- C11. The point s_t = 1/2 + it of the critical line. -/
 def halfPoint (t : ℝ) : ℂ := ((1 / 2 : ℝ) : ℂ) + t * Complex.I
+
 /-- C11. The integrand of (3.2): the quadratic weight at s_t times X^(it). -/
 def criticalIntegrand (X : ℝ) (H : ℕ) (t : ℝ) : ℂ :=
   quadWeight H (halfPoint t) * (X : ℂ) ^ ((t : ℂ) * Complex.I)
+
 /-- C11. Equation (3.2): I_{X;H,T} = π⁻¹ Re ∫₀^T (integrand) dt. -/
 def criticalI (X : ℝ) (H : ℕ) (T : ℝ) : ℝ :=
   π⁻¹ * (∫ t in (0 : ℝ)..T, criticalIntegrand X H t).re
+
 /-- C11. The part of the paired critical-line integral above height T. -/
 def criticalTail (X : ℝ) (H : ℕ) (T : ℝ) : ℝ :=
   π⁻¹ * (∫ t in Ioi T, criticalIntegrand X H t).re
+
 private lemma re_halfPoint (t : ℝ) : (halfPoint t).re = 1 / 2 := by
   simp [halfPoint]
+
 private lemma halfPoint_ne_one (t : ℝ) : halfPoint t ≠ 1 := fun h => by
   have h' := congrArg Complex.re h
   rw [re_halfPoint, Complex.one_re] at h'
   norm_num at h'
+
 private lemma halfPoint_ne_zero (t : ℝ) : halfPoint t ≠ 0 := fun h => by
   have h' := congrArg Complex.re h
   rw [re_halfPoint, Complex.zero_re] at h'
   norm_num at h'
+
 private lemma sum_inv_sqrt_le (H : ℕ) :
     ∑ a ∈ Finset.Icc 1 H, (Real.sqrt a)⁻¹ ≤ 2 * Real.sqrt H := by
   induction H with
@@ -115,6 +119,7 @@ private lemma sum_inv_sqrt_le (H : ℕ) :
     have key : 2 * Real.sqrt n + (Real.sqrt ((n : ℝ) + 1))⁻¹ ≤ 2 * Real.sqrt ((n : ℝ) + 1) := by
       nlinarith [sq_nonneg (Real.sqrt ((n : ℝ) + 1) - Real.sqrt n), Real.sqrt_nonneg (n : ℝ)]
     linarith
+
 /-- C11. |D_H(s)| ≤ 2√H for Re s ≥ 1/2. -/
 theorem norm_mobiusPoly_le (H : ℕ) {s : ℂ} (hs : 1 / 2 ≤ s.re) :
     ‖mobiusPoly H s‖ ≤ 2 * Real.sqrt H := by
@@ -128,6 +133,7 @@ theorem norm_mobiusPoly_le (H : ℕ) {s : ℂ} (hs : 1 / 2 ≤ s.re) :
     rw [Real.sqrt_eq_rpow, ← Real.rpow_neg (Nat.cast_nonneg a)]
     exact Real.rpow_le_rpow_of_exponent_le ha0 (by linarith)
   exact (mul_le_mul hμ hp (by positivity) zero_le_one).trans_eq (one_mul _)
+
 private lemma norm_exp_halfPoint (t : ℝ) :
     ‖Complex.exp (halfPoint t ^ 2 / 2)‖ = Real.exp (1 / 8) * Real.exp (-(1 / 2) * t ^ 2) := by
   rw [Complex.norm_exp, ← Real.exp_add]
@@ -136,6 +142,7 @@ private lemma norm_exp_halfPoint (t : ℝ) :
     Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
     Complex.mul_im]
   ring
+
 /-- C11. Gaussian decay of the quadratic weight on the critical line. -/
 theorem norm_quadWeight_half_le (H : ℕ) (t : ℝ) :
     ‖quadWeight H (halfPoint t)‖ ≤ 48 * Real.exp (1 / 8) * H * Real.exp (-(1 / 2) * t ^ 2) := by
@@ -155,6 +162,7 @@ theorem norm_quadWeight_half_le (H : ℕ) (t : ℝ) :
     _ = 48 * Real.exp (1 / 8) * H * Real.exp (-(1 / 2) * t ^ 2) := by
         rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg H)]
         ring
+
 /-- C11. The same Gaussian bound for the integrand of (3.2). -/
 theorem norm_criticalIntegrand_le {X : ℝ} (hX : 0 < X) (H : ℕ) (t : ℝ) :
     ‖criticalIntegrand X H t‖ ≤ 48 * Real.exp (1 / 8) * H * Real.exp (-(1 / 2) * t ^ 2) := by
@@ -163,6 +171,7 @@ theorem norm_criticalIntegrand_le {X : ℝ} (hX : 0 < X) (H : ℕ) (t : ℝ) :
     simp
   rw [criticalIntegrand, norm_mul, h1, mul_one]
   exact norm_quadWeight_half_le H t
+
 /-- C11. On the critical line the integrand is √X times the integrand of (3.2). -/
 theorem quadIntegrand_halfPoint {X : ℝ} (hX : 0 < X) (H : ℕ) (t : ℝ) :
     quadIntegrand X H (halfPoint t) = (Real.sqrt X : ℂ) * criticalIntegrand X H t := by
@@ -171,13 +180,16 @@ theorem quadIntegrand_halfPoint {X : ℝ} (hX : 0 < X) (H : ℕ) (t : ℝ) :
       ← Complex.ofReal_cpow hX.le, ← Real.sqrt_eq_rpow]
   rw [quadIntegrand, criticalIntegrand, h]
   ring
+
 private lemma cpow_ofReal_conj {X : ℝ} (hX : 0 ≤ X) (z : ℂ) :
     (X : ℂ) ^ conj z = conj ((X : ℂ) ^ z) := by
   rw [Complex.cpow_conj (X : ℂ) z
       (by rw [Complex.arg_ofReal_of_nonneg hX]; exact Real.pi_ne_zero.symm),
     Complex.conj_ofReal]
+
 private lemma halfPoint_neg (t : ℝ) : halfPoint (-t) = conj (halfPoint t) := by
   apply Complex.ext <;> simp [halfPoint]
+
 private lemma multiplierW_conj (s : ℂ) : multiplierW (conj s) = conj (multiplierW s) := by
   rw [multiplierW, multiplierW, ← intervalIntegral.intervalIntegral_conj]
   refine intervalIntegral.integral_congr fun x hx => ?_
@@ -186,17 +198,20 @@ private lemma multiplierW_conj (s : ℂ) : multiplierW (conj s) = conj (multipli
     linarith [hx.1]
   show (x : ℂ) ^ (-conj s) = conj ((x : ℂ) ^ (-s))
   rw [show -(conj s) = conj (-s) from (map_neg _ s).symm, cpow_ofReal_conj hx0]
+
 private lemma mobiusPoly_conj (H : ℕ) (s : ℂ) : mobiusPoly H (conj s) = conj (mobiusPoly H s) := by
   rw [mobiusPoly, mobiusPoly, map_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [map_mul, map_intCast, show -(conj s) = conj (-s) from (map_neg _ s).symm,
     ← Complex.ofReal_natCast, cpow_ofReal_conj (Nat.cast_nonneg a)]
+
 private lemma quadWeight_conj (H : ℕ) (s : ℂ) : quadWeight H (conj s) = conj (quadWeight H s) := by
   have h1 : conj s + 1 = conj (s + 1) := by rw [map_add, map_one]
   have h2 : conj s ^ 2 / 2 = conj (s ^ 2 / 2) := by rw [map_div₀, map_pow, map_ofNat]
   rw [quadWeight, quadWeight, h1, h2, Complex.exp_conj, riemannZeta_conj, riemannZeta_conj,
     multiplierW_conj, mobiusPoly_conj]
   simp only [map_mul, map_div₀, map_pow]
+
 /-- C11. Conjugate symmetry of the integrand of (3.2). -/
 theorem criticalIntegrand_neg {X : ℝ} (hX : 0 ≤ X) (H : ℕ) (t : ℝ) :
     criticalIntegrand X H (-t) = conj (criticalIntegrand X H t) := by
@@ -205,6 +220,7 @@ theorem criticalIntegrand_neg {X : ℝ} (hX : 0 ≤ X) (H : ℕ) (t : ℝ) :
     ring
   rw [criticalIntegrand, criticalIntegrand, halfPoint_neg, quadWeight_conj, h,
     cpow_ofReal_conj hX, map_mul]
+
 private lemma continuousAt_multiplierW {s : ℂ} (hs : s ≠ 1) : ContinuousAt multiplierW s := by
   have h : (fun z : ℂ => (2 ^ (1 - z) - 1) / (1 - z)) =ᶠ[nhds s] multiplierW := by
     filter_upwards [isOpen_ne.mem_nhds hs] with z hz using (multiplierW_eq hz).symm
@@ -213,6 +229,7 @@ private lemma continuousAt_multiplierW {s : ℂ} (hs : s ≠ 1) : ContinuousAt m
     simp only [Complex.cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0)]
     fun_prop
   exact hn.div (by fun_prop) (sub_ne_zero.mpr hs.symm)
+
 private lemma continuous_mobiusPoly (H : ℕ) : Continuous (mobiusPoly H) := by
   have h : mobiusPoly H = fun s => ∑ a ∈ Finset.Icc 1 H,
       (ArithmeticFunction.moebius a : ℂ) * (a : ℂ) ^ (-s) := rfl
@@ -220,6 +237,7 @@ private lemma continuous_mobiusPoly (H : ℕ) : Continuous (mobiusPoly H) := by
   refine continuous_finsetSum _ fun a ha => ?_
   have ha0 : (a : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := (Finset.mem_Icc.mp ha).1; omega)
   exact continuous_const.mul (continuous_neg.const_cpow (Or.inl ha0))
+
 private lemma continuous_criticalIntegrand {X : ℝ} (hX : 0 < X) (H : ℕ) :
     Continuous (criticalIntegrand X H) := by
   have hp : Continuous halfPoint := by unfold halfPoint; fun_prop
@@ -240,12 +258,14 @@ private lemma continuous_criticalIntegrand {X : ℝ} (hX : 0 < X) (H : ℕ) :
       (differentiableAt_riemannZeta h1).continuousAt).mul
       (((continuous_mobiusPoly H).continuousAt).pow 2)
   exact (hq.comp hp.continuousAt).mul hx.continuousAt
+
 /-- C11. The integrand of (3.2) is integrable on the whole line. -/
 theorem integrable_criticalIntegrand {X : ℝ} (hX : 0 < X) (H : ℕ) :
     Integrable (criticalIntegrand X H) :=
   ((integrable_exp_neg_mul_sq (b := 1 / 2) (by norm_num)).const_mul
     (48 * Real.exp (1 / 8) * H)).mono' (continuous_criticalIntegrand hX H).aestronglyMeasurable
     (ae_of_all _ (norm_criticalIntegrand_le hX H))
+
 private lemma integral_eq_two_re {f : ℝ → ℂ} (hf : Integrable f)
     (hc : ∀ t, f (-t) = conj (f t)) :
     ∫ t, f t = 2 * ((∫ t in Ioi (0 : ℝ), f t).re : ℂ) := by
@@ -256,6 +276,7 @@ private lemma integral_eq_two_re {f : ℝ → ℂ} (hf : Integrable f)
     simp_rw [hc]
   rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hf.integrableOn hf.integrableOn, h,
     add_comm, Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat]
+
 /-- C11. Pairing the conjugate halves of the critical line: the normalized line integral of
 the quadratic integrand is √X times I_{X;H,T} plus the tail above height T. -/
 theorem critical_line_pairing {X : ℝ} (hX : 0 < X) (H : ℕ) (T : ℝ) :
@@ -269,6 +290,7 @@ theorem critical_line_pairing {X : ℝ} (hX : 0 < X) (H : ℕ) (T : ℝ) :
   simp only [criticalI, criticalTail]
   push_cast
   ring
+
 /-- C11. The vertical tail: |π⁻¹ Re ∫_T^∞ (integrand) dt| ≤ 20 H e^(−T²/2)/T. -/
 theorem abs_criticalTail_le {X T : ℝ} (hX : 0 < X) (hT : 0 < T) (H : ℕ) :
     |criticalTail X H T| ≤ 20 * H * Real.exp (-(1 / 2) * T ^ 2) / T := by
@@ -305,19 +327,24 @@ theorem abs_criticalTail_le {X T : ℝ} (hX : 0 < X) (hT : 0 < T) (H : ℕ) :
     _ = 48 * Real.exp (1 / 8) / π * ((H : ℝ) * Real.exp (-(1 / 2) * T ^ 2) / T) := by ring
     _ ≤ 20 * ((H : ℝ) * Real.exp (-(1 / 2) * T ^ 2) / T) := mul_le_mul_of_nonneg_right hc hY
     _ = 20 * H * Real.exp (-(1 / 2) * T ^ 2) / T := by ring
+
 /-! ## C12 · The residue at one and decay in the strip
+
 Source: arXiv:2612.25953v1, Section 3, definition (3.2) (where C_* = e^(1/2) ζ(2) log 2 and the
 second term of J_{H,T}(X) is "the residue at s = 1 in the contour reconstruction") and the
 paragraph "The quadratic term" in the proof of Theorem 3.1: the only pole crossed when the
 quadratic contour moves to Re s = 1/2 is s = 1, with residue C_* X D_H(1)², and the horizontal
 sides vanish by Gaussian decay.
+
 Notation: `residueConst` is C_* = e^(1/2) (π²/6) log 2 (real; `residueConst_eq` identifies π²/6
 with Mathlib's `riemannZeta 2`); `quadNumerator X H s` is
 g(s) = e^(s²/2) W(s)/s · ζ(s+1) · `regularZeta`(s) · D_H(s)² X^s, where `regularZeta` (B4,
 `Farey/Poles.lean`) is (s−1)ζ(s) with its removable singularity at s = 1 filled by 1;
 `poleTerm X H s` is C_* X D_H(1)² e^((s−1)²/2)/(s−1); and `quadRegular X H` is the `dslope` at 1
 of s ↦ g(s) − g(1) e^((s−1)²/2), i.e. (g(s) − g(1)e^((s−1)²/2))/(s−1) away from 1.
+
 Proved here:
+
 * `differentiableAt_quadIntegrand`: for X > 0 the quadratic integrand q(s) of C11 is complex
   differentiable at every s with Re s > 0 and s ≠ 1. On the way, W is shown to be entire (it is
   −`dslope` of s ↦ 2^(1−s) at 1).
@@ -334,16 +361,19 @@ Proved here:
 * `norm_poleTerm_le`: for X > 0 and |Im s| ≥ 1,
   |C_* X D_H(1)² e^((s−1)²/2)/(s−1)| ≤ C_* X |D_H(1)|² e^((Re s−1)²/2) e^(−(Im s)²/2), the
   Gaussian decay of the pole term needed with the previous bound for the horizontal sides.
+
 Nothing in the paper needed weakening; H may be any natural number. The Cauchy integral argument
 on the strip (C13) and the line integrals of the Gaussian pole (C14) are the next two sections of
 this file. Not proved here: the combination into the contour shift (C7).
 -/
+
 private lemma hasDerivAt_twoPow (s : ℂ) :
     HasDerivAt (fun z : ℂ => Complex.exp (Complex.log 2 * (1 - z)))
       (-(Complex.log 2) * Complex.exp (Complex.log 2 * (1 - s))) s := by
   have h : HasDerivAt (fun z : ℂ => Complex.log 2 * (1 - z)) (Complex.log 2 * (-1)) s :=
     ((hasDerivAt_id' s).const_sub 1).const_mul (Complex.log 2)
   exact h.cexp.congr_deriv (by ring)
+
 private lemma multiplierW_eq_neg_dslope :
     multiplierW = fun s => -dslope (fun z : ℂ => Complex.exp (Complex.log 2 * (1 - z))) 1 s := by
   funext s
@@ -355,6 +385,7 @@ private lemma multiplierW_eq_neg_dslope :
     have h1 : (1 : ℂ) - s = -(s - 1) := by ring
     rw [dslope_of_ne _ hs, slope_def_field, multiplierW_eq hs,
       Complex.cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0), e, h1, div_neg]
+
 private lemma differentiable_multiplierW : Differentiable ℂ multiplierW := by
   have hd : DifferentiableOn ℂ
       (dslope (fun z : ℂ => Complex.exp (Complex.log 2 * (1 - z))) 1) univ :=
@@ -363,6 +394,7 @@ private lemma differentiable_multiplierW : Differentiable ℂ multiplierW := by
   rw [multiplierW_eq_neg_dslope]
   intro s
   exact (hd.differentiableAt Filter.univ_mem).fun_neg
+
 private lemma differentiableAt_mobiusPoly (H : ℕ) (s : ℂ) :
     DifferentiableAt ℂ (mobiusPoly H) s := by
   have h : mobiusPoly H = fun z => ∑ a ∈ Finset.Icc 1 H,
@@ -372,6 +404,7 @@ private lemma differentiableAt_mobiusPoly (H : ℕ) (s : ℂ) :
   have ha0 : (a : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := (Finset.mem_Icc.mp ha).1; omega)
   exact (differentiableAt_const _).fun_mul
     ((by fun_prop : DifferentiableAt ℂ (fun z : ℂ => -z) s).const_cpow (Or.inl ha0))
+
 private lemma differentiableAt_quadFactor {s : ℂ} (hs : 0 < s.re) :
     DifferentiableAt ℂ (fun z : ℂ => Complex.exp (z ^ 2 / 2) * (multiplierW z / z) *
       riemannZeta (z + 1)) s := by
@@ -384,10 +417,12 @@ private lemma differentiableAt_quadFactor {s : ℂ} (hs : 0 < s.re) :
     DifferentiableAt.fun_comp' (f := fun z : ℂ => z + 1) s (differentiableAt_riemannZeta h2)
       (by fun_prop)
   exact (he.fun_mul hw).fun_mul hz
+
 private lemma differentiableAt_cpow_ofReal {X : ℝ} (hX : 0 < X) (s : ℂ) :
     DifferentiableAt ℂ (fun z : ℂ => (X : ℂ) ^ z) s :=
   (by fun_prop : DifferentiableAt ℂ (fun z : ℂ => z) s).const_cpow
     (Or.inl (Complex.ofReal_ne_zero.mpr hX.ne'))
+
 /-- C12. The quadratic integrand is holomorphic on Re s > 0 away from s = 1. -/
 theorem differentiableAt_quadIntegrand {X : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ} (hs : 0 < s.re)
     (hs1 : s ≠ 1) : DifferentiableAt ℂ (quadIntegrand X H) s := by
@@ -395,33 +430,41 @@ theorem differentiableAt_quadIntegrand {X : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ
     ((differentiableAt_quadFactor hs).fun_mul (differentiableAt_riemannZeta hs1)).fun_mul
       ((differentiableAt_mobiusPoly H s).fun_pow 2)
   exact hq.fun_mul (differentiableAt_cpow_ofReal hX s)
+
 /-- C12. The constant C_* = e^(1/2) ζ(2) log 2 of (3.2), with ζ(2) = π²/6. -/
 def residueConst : ℝ := Real.exp (1 / 2) * (π ^ 2 / 6) * Real.log 2
+
 /-- C12. C_* = e^(1/2) ζ(2) log 2 with Mathlib's ζ(2). -/
 theorem residueConst_eq :
     (residueConst : ℂ) = Complex.exp (1 / 2) * riemannZeta 2 * (Real.log 2 : ℂ) := by
   rw [riemannZeta_two, residueConst]
   push_cast
   ring
+
 /-- C12. C_* > 0. -/
 theorem residueConst_pos : 0 < residueConst := by
   unfold residueConst
   exact mul_pos (mul_pos (Real.exp_pos _) (by positivity)) (Real.log_pos one_lt_two)
+
 /-- C12. The numerator g(s) = e^(s²/2) W(s)/s · ζ(s+1) · (s−1)ζ(s) · D_H(s)² X^s, with the
 removable singularity of (s−1)ζ(s) at s = 1 filled by `regularZeta`. -/
 def quadNumerator (X : ℝ) (H : ℕ) (s : ℂ) : ℂ :=
   Complex.exp (s ^ 2 / 2) * (multiplierW s / s) * riemannZeta (s + 1) * regularZeta s *
     mobiusPoly H s ^ 2 * (X : ℂ) ^ s
+
 /-- C12. The Gaussian pole term C_* X D_H(1)² e^((s−1)²/2)/(s−1). -/
 def poleTerm (X : ℝ) (H : ℕ) (s : ℂ) : ℂ :=
   (residueConst : ℂ) * X * mobiusPoly H 1 ^ 2 * Complex.exp ((s - 1) ^ 2 / 2) / (s - 1)
+
 /-- C12. The remainder q(s) − (pole term), as the `dslope` at 1 of g(s) − g(1) e^((s−1)²/2). -/
 def quadRegular (X : ℝ) (H : ℕ) : ℂ → ℂ :=
   dslope (fun s => quadNumerator X H s - quadNumerator X H 1 * Complex.exp ((s - 1) ^ 2 / 2)) 1
+
 private lemma differentiableAt_quadNumerator {X : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ}
     (hs : 0 < s.re) : DifferentiableAt ℂ (quadNumerator X H) s :=
   ((((differentiableAt_quadFactor hs).fun_mul (analyticAt_regularZeta s).differentiableAt).fun_mul
     ((differentiableAt_mobiusPoly H s).fun_pow 2)).fun_mul (differentiableAt_cpow_ofReal hX s))
+
 /-- C12. The value g(1) = C_* X D_H(1)² is the residue of the quadratic integrand at 1. -/
 theorem quadNumerator_one (X : ℝ) (H : ℕ) :
     quadNumerator X H 1 = residueConst * X * mobiusPoly H 1 ^ 2 := by
@@ -429,6 +472,7 @@ theorem quadNumerator_one (X : ℝ) (H : ℕ) :
   rw [quadNumerator, hr, multiplierW_one, one_add_one_eq_two, residueConst_eq,
     Complex.cpow_one, one_pow, div_one]
   ring
+
 /-- C12. The remainder is holomorphic on the half-plane Re s > 0, across s = 1. -/
 theorem differentiableOn_quadRegular {X : ℝ} (hX : 0 < X) (H : ℕ) :
     DifferentiableOn ℂ (quadRegular X H) {s : ℂ | 0 < s.re} := by
@@ -440,6 +484,7 @@ theorem differentiableOn_quadRegular {X : ℝ} (hX : 0 < X) (H : ℕ) :
       quadNumerator X H 1 * Complex.exp ((z - 1) ^ 2 / 2)) s :=
     (differentiableAt_quadNumerator hX H hs).fun_sub (by fun_prop)
   exact h.differentiableWithinAt
+
 /-- C12. Away from s = 1 the quadratic integrand is the Gaussian pole term plus the remainder. -/
 theorem quadIntegrand_eq_poleTerm_add {s : ℂ} (hs : s ≠ 1) (X : ℝ) (H : ℕ) :
     quadIntegrand X H s = poleTerm X H s + quadRegular X H s := by
@@ -453,6 +498,7 @@ theorem quadIntegrand_eq_poleTerm_add {s : ℂ} (hs : s ≠ 1) (X : ℝ) (H : �
   rw [quadRegular, dslope_of_ne _ hs, slope_def_field, poleTerm, ← quadNumerator_one, key, hz,
     ← add_div, eq_div_iff h1]
   ring
+
 /-- C12. The residue statement: q(s) minus the Gaussian pole term C_* X D_H(1)² e^((s−1)²/2)/(s−1)
 extends holomorphically to the half-plane Re s > 0. -/
 theorem quadIntegrand_residue {X : ℝ} (hX : 0 < X) (H : ℕ) :
@@ -461,10 +507,12 @@ theorem quadIntegrand_residue {X : ℝ} (hX : 0 < X) (H : ℕ) :
         Complex.exp ((s - 1) ^ 2 / 2) / (s - 1) + g s :=
   ⟨quadRegular X H, differentiableOn_quadRegular hX H,
     fun _ hs => quadIntegrand_eq_poleTerm_add hs X H⟩
+
 private lemma one_le_norm_sub_one {s : ℂ} (ht : 1 ≤ |s.im|) : 1 ≤ ‖s - 1‖ := by
   have h := Complex.abs_im_le_norm (s - 1)
   rw [Complex.sub_im, Complex.one_im, sub_zero] at h
   linarith
+
 /-- C12. Gaussian decay of the quadratic integrand in the strip 1/2 ≤ Re s ≤ c, |Im s| ≥ 1. -/
 theorem norm_quadIntegrand_le {X c : ℝ} (hX : 1 ≤ X) (H : ℕ) {s : ℂ} (hσ : 1 / 2 ≤ s.re)
     (hσc : s.re ≤ c) (ht : 1 ≤ |s.im|) :
@@ -507,6 +555,7 @@ theorem norm_quadIntegrand_le {X c : ℝ} (hX : 1 ≤ X) (H : ℕ) {s : ℂ} (h�
     _ = 36 * H * X ^ c * Real.exp (c ^ 2 / 2) * Real.exp (-(1 / 2) * s.im ^ 2) := by
         rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg H)]
         ring
+
 /-- C12. Gaussian decay of the pole term for |Im s| ≥ 1. -/
 theorem norm_poleTerm_le {X : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ} (ht : 1 ≤ |s.im|) :
     ‖poleTerm X H s‖ ≤ residueConst * X * ‖mobiusPoly H 1‖ ^ 2 *
@@ -531,12 +580,16 @@ theorem norm_poleTerm_le {X : ℝ} (hX : 0 < X) (H : ℕ) {s : ℂ} (ht : 1 ≤ 
       (Real.exp_pos _).le) (Real.exp_pos _).le
   rw [poleTerm, norm_div, hA]
   exact div_le_self h0 hsub
+
 /-! ## C13 · Holomorphic strip shift
+
 Source: arXiv:2612.25953v1, Section 3, the paragraph "The quadratic term" in the proof of
 Theorem 3.1, where the quadratic contour integral is moved from Re s = c > 1 to Re s = 1/2 and the
 horizontal sides vanish by Gaussian decay. This section isolates the Cauchy-theorem step for a
 function without poles in the strip; the pole at s = 1 is split off by C12 and integrated by C14.
+
 Proved here, for real a ≤ b and f : ℂ → ℂ:
+
 * `integral_vertical_eq_of_strip`: if f is continuous on the closed strip a ≤ Re s ≤ b, complex
   differentiable on the open strip a < Re s < b, integrable on the two lines t ↦ f(a + it) and
   t ↦ f(b + it), and |f(σ + it)| → 0 as |t| → ∞ uniformly in σ ∈ [a, b], then
@@ -552,13 +605,16 @@ Proved here, for real a ≤ b and f : ℂ → ℂ:
   bound |f(σ + it)| ≤ g(|t|) for σ ∈ [a, b] and |t| ≥ T₀ with g(u) → 0 as u → ∞, in particular
   from a Gaussian bound |f(σ + it)| ≤ K e^(−t²/2), which is the shape of `norm_quadIntegrand_le`
   and `norm_poleTerm_le` (C12).
+
 The uniform decay is written as: for every ε > 0 there is U₀ with |f(σ + it)| ≤ ε for all
 σ ∈ [a, b] and |t| ≥ U₀, which is equivalent to sup_{a≤σ≤b} |f(σ + it)| → 0 as |t| → ∞. Nothing
 is weaker than the roadmap statement: a ≤ b replaces a < b, and holomorphy on the open strip with
 continuity up to its boundary suffices. The line integrals of the Gaussian pole (C14) are the
 next section. Not proved here: the application to the quadratic integrand (C7).
 -/
+
 open Filter Topology
+
 /-- C13. A horizontal side ∫_a^b f(x + iu) dx tends to 0 when |u| → ∞. -/
 private lemma tendsto_horizontal_side {f : ℂ → ℂ} {a b : ℝ} (hab : a ≤ b)
     (hdecay : ∀ ε > 0, ∃ U₀ : ℝ, ∀ σ ∈ Icc a b, ∀ t : ℝ, U₀ ≤ |t| →
@@ -583,6 +639,7 @@ private lemma tendsto_horizontal_side {f : ℂ → ℂ} {a b : ℝ} (hab : a ≤
   have h3 : ε / (b - a + 1) * (b - a) < ε / (b - a + 1) * (b - a + 1) :=
     mul_lt_mul_of_pos_left (by linarith) hδ
   exact h1.trans_lt (h3.trans_eq h2)
+
 /-- C13. Holomorphic strip shift: ∫ f(a + it) dt = ∫ f(b + it) dt over ℝ when f is continuous on
 the closed strip a ≤ Re s ≤ b, holomorphic on its interior, integrable on both lines and uniformly
 small high up in the strip. -/
@@ -621,6 +678,7 @@ theorem integral_vertical_eq_of_strip {f : ℂ → ℂ} {a b : ℝ} (hab : a ≤
   have h0 := tendsto_nhds_unique (hlim.congr hrect) tendsto_const_nhds
   simp only [sub_zero, zero_add, smul_eq_mul] at h0
   exact (mul_left_cancel₀ Complex.I_ne_zero (sub_eq_zero.mp h0)).symm
+
 /-- C13. The strip shift for f complex differentiable on the closed strip a ≤ Re s ≤ b. -/
 theorem integral_vertical_eq_of_differentiableOn {f : ℂ → ℂ} {a b : ℝ} (hab : a ≤ b)
     (hf : DifferentiableOn ℂ f {s : ℂ | a ≤ s.re ∧ s.re ≤ b})
@@ -631,6 +689,7 @@ theorem integral_vertical_eq_of_differentiableOn {f : ℂ → ℂ} {a b : ℝ} (
     ∫ t : ℝ, f (a + t * Complex.I) = ∫ t : ℝ, f (b + t * Complex.I) :=
   integral_vertical_eq_of_strip hab hf.continuousOn
     (hf.mono fun _ hs => ⟨hs.1.le, hs.2.le⟩) ha hb hdecay
+
 /-- C13. Uniform decay in the strip from a bound |f(σ + it)| ≤ g(|t|) with g(u) → 0. -/
 theorem strip_decay_of_le {f : ℂ → ℂ} {a b T₀ : ℝ} {g : ℝ → ℝ} (hg : Tendsto g atTop (𝓝 0))
     (h : ∀ σ ∈ Icc a b, ∀ t : ℝ, T₀ ≤ |t| → ‖f (σ + t * Complex.I)‖ ≤ g |t|) :
@@ -640,6 +699,7 @@ theorem strip_decay_of_le {f : ℂ → ℂ} {a b T₀ : ℝ} {g : ℝ → ℝ} (
   refine ⟨max N T₀, fun σ hσ t ht => ?_⟩
   exact (h σ hσ t ((le_max_right N T₀).trans ht)).trans
     (hN |t| ((le_max_left N T₀).trans ht)).le
+
 /-- C13. Uniform decay in the strip from a Gaussian bound |f(σ + it)| ≤ K e^(−t²/2). -/
 theorem strip_decay_of_gaussian {f : ℂ → ℂ} {a b T₀ K : ℝ}
     (h : ∀ σ ∈ Icc a b, ∀ t : ℝ, T₀ ≤ |t| →
@@ -654,14 +714,20 @@ theorem strip_decay_of_gaussian {f : ℂ → ℂ} {a b T₀ K : ℝ}
   refine strip_decay_of_le (T₀ := T₀) h2 fun σ hσ t ht => ?_
   rw [sq_abs, ← neg_mul]
   exact h σ hσ t ht
+
+
 /-! ## C14 · Gaussian pole
+
 Source: arXiv:2612.25953v1, Section 3, the paragraph "The quadratic term" in the proof of
 Theorem 3.1. When the quadratic contour integral is moved from Re s = c > 1 to Re s = 1/2, the
 only crossed pole is s = 1, where the integrand behaves like the Gaussian pole term
 C_* X D_H(1)² e^((s−1)²/2)/(s−1) split off in C12. This section integrates that term exactly on
 vertical lines, so that the remainder can be shifted by the holomorphic strip shift of C13.
+
 Notation: `gaussPole a t` is e^(w²/2)/w at w = a + it (a, t real).
+
 Proved here:
+
 * `integrable_gaussPole`: for a ≠ 0, t ↦ e^((a+it)²/2)/(a+it) is integrable on ℝ, from the
   bound |e^(w²/2)/w| ≤ |a|⁻¹ e^(a²/2) e^(−t²/2).
 * `integral_gaussPole_of_pos`: for a > 0, ∫ e^((a+it)²/2)/(a+it) dt = π over ℝ. The proof is
@@ -683,20 +749,26 @@ Proved here:
   (`poleTerm X H s` = C_* X D_H(1)² e^((s−1)²/2)/(s−1)): it is integrable on every vertical
   line Re s = σ ≠ 1, and its integrals over Re s = σ₂ > 1 and Re s = σ₁ < 1 differ by
   2π C_* X D_H(1)².
+
 Nothing in the paper needed weakening; any σ₁ < 1 < σ₂ is allowed. Not proved here: the
 combination of these integrals with the strip shift (C13) and the residue decomposition (C12)
 into the contour shift of the quadratic term (C7).
 -/
+
 /-- C14. The Gaussian pole integrand e^(w²/2)/w at w = a + it. -/
 def gaussPole (a t : ℝ) : ℂ :=
   Complex.exp (((a : ℂ) + t * Complex.I) ^ 2 / 2) / ((a : ℂ) + t * Complex.I)
+
 /-- C14. The integrand e^(w²/2) e^(−wy) of the Fubini step, at w = a + it. -/
 private def gaussKernel (a t y : ℝ) : ℂ :=
   Complex.exp (((a : ℂ) + t * Complex.I) ^ 2 / 2) *
     Complex.exp (-((a : ℂ) + t * Complex.I) * y)
+
 private lemma re_gaussLine (a t : ℝ) : ((a : ℂ) + t * Complex.I).re = a := by simp
+
 private lemma gaussLine_ne_zero {a : ℝ} (ha : a ≠ 0) (t : ℝ) : (a : ℂ) + t * Complex.I ≠ 0 :=
   fun h => ha (by simpa using congrArg Complex.re h)
+
 private lemma norm_gaussExp (a t : ℝ) :
     ‖Complex.exp (((a : ℂ) + t * Complex.I) ^ 2 / 2)‖ =
       Real.exp (a ^ 2 / 2) * Real.exp (-(1 / 2) * t ^ 2) := by
@@ -705,6 +777,7 @@ private lemma norm_gaussExp (a t : ℝ) :
   simp only [pow_two, Complex.div_ofNat_re, Complex.mul_re, Complex.add_re, Complex.add_im,
     Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.mul_im]
   ring
+
 private lemma norm_gaussPole_le {a : ℝ} (ha : a ≠ 0) (t : ℝ) :
     ‖gaussPole a t‖ ≤ |a|⁻¹ * (Real.exp (a ^ 2 / 2) * Real.exp (-(1 / 2) * t ^ 2)) := by
   have hw : |a| ≤ ‖(a : ℂ) + t * Complex.I‖ := by
@@ -712,6 +785,7 @@ private lemma norm_gaussPole_le {a : ℝ} (ha : a ≠ 0) (t : ℝ) :
     rwa [re_gaussLine] at h
   rw [gaussPole, norm_div, norm_gaussExp, div_eq_inv_mul]
   exact mul_le_mul_of_nonneg_right (inv_anti₀ (abs_pos.mpr ha) hw) (by positivity)
+
 /-- C14. The Gaussian pole integrand is integrable on every vertical line Re w = a ≠ 0. -/
 theorem integrable_gaussPole {a : ℝ} (ha : a ≠ 0) : Integrable (gaussPole a) := by
   have hg : Integrable (fun t : ℝ =>
@@ -724,6 +798,7 @@ theorem integrable_gaussPole {a : ℝ} (ha : a ≠ 0) : Integrable (gaussPole a)
     rw [e]
     exact Continuous.div₀ (by fun_prop) (by fun_prop) (gaussLine_ne_zero ha)
   exact hg.mono' hc.aestronglyMeasurable (Filter.Eventually.of_forall (norm_gaussPole_le ha))
+
 /-- C14. 1/w = ∫₀^∞ e^(−wy) dy for Re w = a > 0, times e^(w²/2). -/
 private lemma gaussPole_eq_integral {a : ℝ} (ha : 0 < a) (t : ℝ) :
     gaussPole a t = ∫ y in Ioi (0 : ℝ), gaussKernel a t y := by
@@ -734,6 +809,7 @@ private lemma gaussPole_eq_integral {a : ℝ} (ha : 0 < a) (t : ℝ) :
   simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero] at h
   unfold gaussKernel
   rw [integral_const_mul, h, gaussPole, neg_div_neg_eq, mul_one_div]
+
 private lemma norm_gaussKernel (a t y : ℝ) :
     ‖gaussKernel a t y‖ =
       Real.exp (a ^ 2 / 2) * Real.exp (-(1 / 2) * t ^ 2) * Real.exp (-a * y) := by
@@ -742,6 +818,7 @@ private lemma norm_gaussKernel (a t y : ℝ) :
       Complex.ofReal_im]
     ring
   rw [gaussKernel, norm_mul, norm_gaussExp, Complex.norm_exp, h]
+
 private lemma integrable_gaussKernel {a : ℝ} (ha : 0 < a) :
     Integrable (fun z : ℝ × ℝ => gaussKernel a z.1 z.2)
       ((volume : Measure ℝ).prod ((volume : Measure ℝ).restrict (Ioi 0))) := by
@@ -754,6 +831,7 @@ private lemma integrable_gaussKernel {a : ℝ} (ha : 0 < a) :
     fun_prop
   refine (h1.mul_prod h2).mono' hc.aestronglyMeasurable (Filter.Eventually.of_forall fun z => ?_)
   exact (norm_gaussKernel a z.1 z.2).le
+
 /-- C14. The Gaussian integral in t: ∫ e^(w²/2) e^(−wy) dt = √(2π) e^(−y²/2), w = a + it. -/
 private lemma integral_gaussKernel (a y : ℝ) :
     ∫ t : ℝ, gaussKernel a t y =
@@ -772,6 +850,7 @@ private lemma integral_gaussKernel (a y : ℝ) :
   rw [integral_cexp_quadratic hb, neg_neg, hI]
   congr 2
   ring
+
 /-- C14. For a > 0, ∫ e^((a+it)²/2)/(a+it) dt = π. -/
 theorem integral_gaussPole_of_pos {a : ℝ} (ha : 0 < a) : ∫ t : ℝ, gaussPole a t = π := by
   have hz : (π : ℂ) / (1 / 2) ≠ 0 :=
@@ -792,6 +871,7 @@ theorem integral_gaussPole_of_pos {a : ℝ} (ha : 0 < a) : ∫ t : ℝ, gaussPol
     _ = π := by
         rw [← mul_div_assoc, hsq]
         ring
+
 /-- C14. The integrand at a is minus the complex conjugate of the integrand at −a. -/
 private lemma gaussPole_neg (a t : ℝ) : gaussPole a t = -conj (gaussPole (-a) t) := by
   have e : conj (((-a : ℝ) : ℂ) + (t : ℂ) * Complex.I) = -((a : ℂ) + t * Complex.I) := by
@@ -801,12 +881,14 @@ private lemma gaussPole_neg (a t : ℝ) : gaussPole a t = -conj (gaussPole (-a) 
   unfold gaussPole
   rw [map_div₀, ← Complex.exp_conj, map_div₀, map_pow, e, map_ofNat, neg_sq, div_neg,
     neg_neg]
+
 /-- C14. For a < 0, ∫ e^((a+it)²/2)/(a+it) dt = −π. -/
 theorem integral_gaussPole_of_neg {a : ℝ} (ha : a < 0) : ∫ t : ℝ, gaussPole a t = -π := by
   have h : ∫ t : ℝ, gaussPole a t = -conj (∫ t : ℝ, gaussPole (-a) t) := by
     rw [← integral_conj, ← integral_neg]
     exact integral_congr_ae (Filter.Eventually.of_forall fun t => gaussPole_neg a t)
   rw [h, integral_gaussPole_of_pos (neg_pos.mpr ha), Complex.conj_ofReal]
+
 /-- C14. For real a ≠ 0, ∫ e^((a+it)²/2)/(a+it) dt = π · sign(a). -/
 theorem integral_gaussPole {a : ℝ} (ha : a ≠ 0) :
     ∫ t : ℝ, gaussPole a t = (π : ℂ) * (Real.sign a : ℂ) := by
@@ -815,15 +897,18 @@ theorem integral_gaussPole {a : ℝ} (ha : a ≠ 0) :
     simp
   · rw [integral_gaussPole_of_pos h, Real.sign_of_pos h]
     simp
+
 /-- C14. For a < 0 < b the Gaussian pole integrals on Re w = b and Re w = a differ by 2π. -/
 theorem integral_gaussPole_sub {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
     (∫ t : ℝ, gaussPole b t) - ∫ t : ℝ, gaussPole a t = 2 * π := by
   rw [integral_gaussPole_of_pos hb, integral_gaussPole_of_neg ha]
   ring
+
 private lemma shift_gaussLine (σ t : ℝ) :
     (σ : ℂ) + t * Complex.I - 1 = ((σ - 1 : ℝ) : ℂ) + t * Complex.I := by
   push_cast
   ring
+
 /-- C14. For σ₁ < 1 < σ₂ the line integrals of e^((s−1)²/2)/(s−1) on Re s = σ₂ and Re s = σ₁
 differ by 2π, the contribution of the simple pole at s = 1. -/
 theorem integral_gaussPole_shift {σ₁ σ₂ : ℝ} (h₁ : σ₁ < 1) (h₂ : 1 < σ₂) :
@@ -833,15 +918,18 @@ theorem integral_gaussPole_shift {σ₁ σ₂ : ℝ} (h₁ : σ₁ < 1) (h₂ : 
         ((σ₁ : ℂ) + t * Complex.I - 1) = 2 * π := by
   simp_rw [shift_gaussLine]
   exact integral_gaussPole_sub (a := σ₁ - 1) (b := σ₂ - 1) (by linarith) (by linarith)
+
 private lemma poleTerm_line (X : ℝ) (H : ℕ) (σ t : ℝ) :
     poleTerm X H ((σ : ℂ) + t * Complex.I) =
       ((residueConst : ℂ) * X * mobiusPoly H 1 ^ 2) * gaussPole (σ - 1) t := by
   rw [poleTerm, gaussPole, shift_gaussLine, mul_div_assoc]
+
 /-- C14. The pole term of C12 is integrable on every vertical line Re s = σ ≠ 1. -/
 theorem integrable_poleTerm (X : ℝ) (H : ℕ) {σ : ℝ} (hσ : σ ≠ 1) :
     Integrable (fun t : ℝ => poleTerm X H ((σ : ℂ) + t * Complex.I)) := by
   simp_rw [poleTerm_line]
   exact (integrable_gaussPole (sub_ne_zero.mpr hσ)).const_mul _
+
 /-- C14. The pole term integrals over Re s = σ₂ > 1 and Re s = σ₁ < 1 differ by
 2π C_* X D_H(1)². -/
 theorem integral_poleTerm_sub (X : ℝ) (H : ℕ) {σ₁ σ₂ : ℝ} (h₁ : σ₁ < 1) (h₂ : 1 < σ₂) :
@@ -851,5 +939,7 @@ theorem integral_poleTerm_sub (X : ℝ) (H : ℕ) {σ₁ σ₂ : ℝ} (h₁ : σ
   simp_rw [poleTerm_line, integral_const_mul]
   rw [← mul_sub, integral_gaussPole_sub (a := σ₁ - 1) (b := σ₂ - 1) (by linarith) (by linarith)]
   ring
+
 end
+
 end Farey

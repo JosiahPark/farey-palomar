@@ -1,20 +1,16 @@
 module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Complex.RealDeriv
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.Calculus.Deriv.Shift
+public import Mathlib.Analysis.Complex.RealDeriv
 
 @[expose] public section
 
-public import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.Analysis.Complex.RealDeriv
 /-!
 # E15 · Residues in rectangles
+
 Source: J. Park, *Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero
 boundary*, arXiv:2612.25953v1 [math.NT], Section 6, proof of Theorem 6.1, the paragraphs
 "Contour shift" and "Residues". The smoothed Perron integral of the inert-prime sum is moved from
@@ -23,7 +19,9 @@ simple pole of the logarithmic derivatives times the factor 1/(s − 1) of the P
 simple poles at the zeros on the critical line. Item E9 does this on rectangles of finite height,
 and this file supplies the residue theorem it needs for such rectangles. Mathlib proves
 Cauchy's theorem for rectangles but has no residue theorem for them.
+
 ## Notation
+
 `rectIntegral f z w` is the integral of f over the positively oriented boundary of the rectangle
 with lower left corner z and upper right corner w, written as in Mathlib's
 `Complex.integral_boundary_rect_eq_zero_of_differentiableOn`:
@@ -31,7 +29,9 @@ with lower left corner z and upper right corner w, written as in Mathlib's
 + i ∫_{Im z}^{Im w} f(Re w + iy) dy − i ∫_{Im z}^{Im w} f(Re z + iy) dy.
 For z = a + iT₁ and w = b + iT₂ this is the boundary of [a, b] × [T₁, T₂].
 `principalPart r r' ρ s` is r/(s − ρ) + r′/(s − ρ)².
+
 ## Proved here
+
 * `rectIntegral_eq_zero_of_differentiableOn`: Cauchy's theorem in this notation (Mathlib).
 * `differentiableAt_principalPart`: the principal part is holomorphic at every s ≠ ρ.
 * `rectIntegral_principalPart`: for ρ in the open rectangle (Re z < Re ρ < Re w,
@@ -53,6 +53,7 @@ For z = a + iT₁ and w = b + iT₂ this is the boundary of [a, b] × [T₁, T�
   closed rectangle except at S, the wording of the roadmap item.
 * `rectIntegral_eq_residues_of_simple`: the case of simple poles (r′ = 0), the form produced at
   the zeros by `neg_logDeriv_LFunction_eq_residue_add` (E12).
+
 Nothing is weaker than the roadmap statement: no ordering of the corners is assumed beyond what
 the poles force, and the hypothesis at each pole asks only for complex differentiability at ρ of
 the regular part. The proof does not use the Gaussian route suggested in the roadmap (C13, C14):
@@ -60,65 +61,84 @@ explicit primitives make the vertical limits unnecessary. Not proved here: the c
 the Perron integral with the zero sum (item E9), the local formula for L′/L (E14) and the bounds
 on the horizontal sides.
 -/
+
 namespace Farey
+
 open Complex Set Filter Topology
 open scoped Interval Real
+
 noncomputable section
+
 /-! ### The boundary integral of a rectangle -/
+
 /-- E15. The integral of f over the positively oriented boundary of the rectangle with lower left
 corner z and upper right corner w, in the form of Mathlib's Cauchy theorem for rectangles. -/
 def rectIntegral (f : ℂ → ℂ) (z w : ℂ) : ℂ :=
   (∫ x : ℝ in z.re..w.re, f (x + z.im * I)) - (∫ x : ℝ in z.re..w.re, f (x + w.im * I)) +
     I • (∫ y : ℝ in z.im..w.im, f (re w + y * I)) -
     I • (∫ y : ℝ in z.im..w.im, f (re z + y * I))
+
 /-- E15. The principal part r/(s − ρ) + r′/(s − ρ)² of a pole at ρ with residue r. -/
 def principalPart (r r' ρ s : ℂ) : ℂ := r / (s - ρ) + r' / (s - ρ) ^ 2
+
 /-- E15. Cauchy's theorem for rectangles: the boundary integral of a function complex
 differentiable on the closed rectangle vanishes. -/
 theorem rectIntegral_eq_zero_of_differentiableOn {f : ℂ → ℂ} {z w : ℂ}
     (hf : DifferentiableOn ℂ f ([[z.re, w.re]] ×ℂ [[z.im, w.im]])) : rectIntegral f z w = 0 :=
   integral_boundary_rect_eq_zero_of_differentiableOn f z w hf
+
 /-- E15. The four sides of the rectangle: points of the closed rectangle on one of its four
 lines. -/
 private def rectSides (z w : ℂ) : Set ℂ :=
   {s | s ∈ [[z.re, w.re]] ×ℂ [[z.im, w.im]] ∧
     (s.re = z.re ∨ s.re = w.re ∨ s.im = z.im ∨ s.im = w.im)}
+
 private lemma mem_rectSides {z w s : ℂ} : s ∈ rectSides z w ↔
     s ∈ [[z.re, w.re]] ×ℂ [[z.im, w.im]] ∧
       (s.re = z.re ∨ s.re = w.re ∨ s.im = z.im ∨ s.im = w.im) := Iff.rfl
+
 private lemma bottom_mem {z w : ℂ} {x : ℝ} (hx : x ∈ [[z.re, w.re]]) :
     (x : ℂ) + z.im * I ∈ rectSides z w :=
   mem_rectSides.mpr ⟨mem_reProdIm.mpr ⟨by simpa using hx, by simp⟩, by simp⟩
+
 private lemma top_mem {z w : ℂ} {x : ℝ} (hx : x ∈ [[z.re, w.re]]) :
     (x : ℂ) + w.im * I ∈ rectSides z w :=
   mem_rectSides.mpr ⟨mem_reProdIm.mpr ⟨by simpa using hx, by simp⟩, by simp⟩
+
 private lemma right_mem {z w : ℂ} {y : ℝ} (hy : y ∈ [[z.im, w.im]]) :
     (w.re : ℂ) + y * I ∈ rectSides z w :=
   mem_rectSides.mpr ⟨mem_reProdIm.mpr ⟨by simp, by simpa using hy⟩, by simp⟩
+
 private lemma left_mem {z w : ℂ} {y : ℝ} (hy : y ∈ [[z.im, w.im]]) :
     (z.re : ℂ) + y * I ∈ rectSides z w :=
   mem_rectSides.mpr ⟨mem_reProdIm.mpr ⟨by simp, by simpa using hy⟩, by simp⟩
+
 /-- E15. A point of the open rectangle is not on its sides. -/
 private lemma rectSides_ne {z w ρ s : ℂ} (hs : s ∈ rectSides z w) (h₁ : z.re < ρ.re)
     (h₂ : ρ.re < w.re) (h₃ : z.im < ρ.im) (h₄ : ρ.im < w.im) : s ≠ ρ := by
   rintro rfl
   rcases (mem_rectSides.mp hs).2 with h | h | h | h <;> linarith
+
 private lemma continuousOn_bottom {f : ℂ → ℂ} {z w : ℂ} (hf : ContinuousOn f (rectSides z w)) :
     ContinuousOn (fun x : ℝ => f (x + z.im * I)) [[z.re, w.re]] :=
   ContinuousOn.comp' (f := fun x : ℝ => (x : ℂ) + z.im * I) hf (by fun_prop)
     fun _ hx => bottom_mem hx
+
 private lemma continuousOn_top {f : ℂ → ℂ} {z w : ℂ} (hf : ContinuousOn f (rectSides z w)) :
     ContinuousOn (fun x : ℝ => f (x + w.im * I)) [[z.re, w.re]] :=
   ContinuousOn.comp' (f := fun x : ℝ => (x : ℂ) + w.im * I) hf (by fun_prop)
     fun _ hx => top_mem hx
+
 private lemma continuousOn_right {f : ℂ → ℂ} {z w : ℂ} (hf : ContinuousOn f (rectSides z w)) :
     ContinuousOn (fun y : ℝ => f (re w + y * I)) [[z.im, w.im]] :=
   ContinuousOn.comp' (f := fun y : ℝ => (w.re : ℂ) + y * I) hf (by fun_prop)
     fun _ hy => right_mem hy
+
 private lemma continuousOn_left {f : ℂ → ℂ} {z w : ℂ} (hf : ContinuousOn f (rectSides z w)) :
     ContinuousOn (fun y : ℝ => f (re z + y * I)) [[z.im, w.im]] :=
   ContinuousOn.comp' (f := fun y : ℝ => (z.re : ℂ) + y * I) hf (by fun_prop)
     fun _ hy => left_mem hy
+
 /-- E15. The boundary integral only sees the values of f on the sides. -/
 private lemma rectIntegral_congr {f g : ℂ → ℂ} {z w : ℂ} (h : EqOn f g (rectSides z w)) :
     rectIntegral f z w = rectIntegral g z w := by
@@ -131,6 +151,7 @@ private lemma rectIntegral_congr {f g : ℂ → ℂ} {z w : ℂ} (h : EqOn f g (
   have e₄ : ∫ y : ℝ in z.im..w.im, f (re z + y * I) = ∫ y : ℝ in z.im..w.im, g (re z + y * I) :=
     intervalIntegral.integral_congr fun y hy => h (left_mem hy)
   rw [rectIntegral, rectIntegral, e₁, e₂, e₃, e₄]
+
 /-- E15. Additivity of the boundary integral for functions continuous on the sides. -/
 private lemma rectIntegral_add {f g : ℂ → ℂ} {z w : ℂ} (hf : ContinuousOn f (rectSides z w))
     (hg : ContinuousOn g (rectSides z w)) :
@@ -146,6 +167,7 @@ private lemma rectIntegral_add {f g : ℂ → ℂ} {z w : ℂ} (hf : ContinuousO
       (continuousOn_left hg).intervalIntegrable]
   simp only [smul_eq_mul]
   ring
+
 /-- E15. The boundary integral of a finite sum of functions continuous on the sides. -/
 private lemma rectIntegral_finset_sum {ι : Type*} (S : Finset ι) {f : ι → ℂ → ℂ} {z w : ℂ}
     (hf : ∀ i ∈ S, ContinuousOn (f i) (rectSides z w)) :
@@ -161,7 +183,9 @@ private lemma rectIntegral_finset_sum {ι : Type*} (S : Finset ι) {f : ι → �
       (continuousOn_left (hf i hi)).intervalIntegrable,
     Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.smul_sum,
     Finset.smul_sum]
+
 /-! ### Primitives on the sides -/
+
 /-- E15. A horizontal side: ∫_a^b f(x + ci) dx = F(b + ci) − F(a + ci) when F′ = f on it. -/
 private lemma integral_horizontal_of_hasDerivAt {f F : ℂ → ℂ} {a b c : ℝ}
     (hF : ∀ x ∈ [[a, b]], HasDerivAt F (f (x + c * I)) (x + c * I))
@@ -171,6 +195,7 @@ private lemma integral_horizontal_of_hasDerivAt {f F : ℂ → ℂ} {a b c : ℝ
     (f' := fun x : ℝ => f (x + c * I))
     (fun x hx => ((hF x hx).comp_add_const (x : ℂ) ((c : ℂ) * I)).comp_ofReal)
     hf.intervalIntegrable
+
 /-- E15. A vertical side: i ∫_c^d f(r + iy) dy = F(r + di) − F(r + ci) when F′ = f on it. -/
 private lemma integral_vertical_of_hasDerivAt {f F : ℂ → ℂ} {c d r : ℝ}
     (hF : ∀ y ∈ [[c, d]], HasDerivAt F (f (r + y * I)) (r + y * I))
@@ -185,6 +210,7 @@ private lemma integral_vertical_of_hasDerivAt {f F : ℂ → ℂ} {c d r : ℝ}
     (hf.mul continuousOn_const).intervalIntegrable
   rw [smul_eq_mul, ← intervalIntegral.integral_const_mul, ← h]
   exact intervalIntegral.integral_congr fun y _ => mul_comm _ _
+
 /-- E15. The boundary integral from primitives: F on the bottom, top and right sides and G on the
 left side. Everything telescopes to the two left corners. -/
 private lemma rectIntegral_of_primitives {f F G : ℂ → ℂ} {z w : ℂ}
@@ -200,11 +226,15 @@ private lemma rectIntegral_of_primitives {f F G : ℂ → ℂ} {z w : ℂ}
     integral_vertical_of_hasDerivAt hr (continuousOn_right hf),
     integral_vertical_of_hasDerivAt hl (continuousOn_left hf)]
   ring
+
 /-! ### The principal parts -/
+
 /-- E15. The primitive r log(s − ρ) − r′/(s − ρ) of the principal part. -/
 private def logPrim (ρ r r' s : ℂ) : ℂ := r * log (s - ρ) - r' * (s - ρ)⁻¹
+
 /-- E15. The primitive r log(ρ − s) − r′/(s − ρ) of the principal part, used left of ρ. -/
 private def logPrimNeg (ρ r r' s : ℂ) : ℂ := r * log (-(s - ρ)) - r' * (s - ρ)⁻¹
+
 private lemma hasDerivAt_logPrim (r r' : ℂ) {ρ s : ℂ} (hs : s - ρ ∈ slitPlane) :
     HasDerivAt (logPrim ρ r r') (principalPart r r' ρ s) s := by
   have hne : s - ρ ≠ 0 := slitPlane_ne_zero hs
@@ -213,6 +243,7 @@ private lemma hasDerivAt_logPrim (r r' : ℂ) {ρ s : ℂ} (hs : s - ρ ∈ slit
   refine h.congr_deriv ?_
   simp only [principalPart]
   ring
+
 private lemma hasDerivAt_logPrimNeg (r r' : ℂ) {ρ s : ℂ} (hs : -(s - ρ) ∈ slitPlane) :
     HasDerivAt (logPrimNeg ρ r r') (principalPart r r' ρ s) s := by
   have hne : s - ρ ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hs)
@@ -223,6 +254,7 @@ private lemma hasDerivAt_logPrimNeg (r r' : ℂ) {ρ s : ℂ} (hs : -(s - ρ) �
   rw [neg_div_neg_eq]
   simp only [principalPart]
   ring
+
 /-- E15. log v − log(−v) = πi in the upper half-plane. -/
 private lemma log_sub_log_neg_of_im_pos {v : ℂ} (hv : 0 < v.im) :
     log v - log (-v) = π * I := by
@@ -231,6 +263,7 @@ private lemma log_sub_log_neg_of_im_pos {v : ℂ} (hv : 0 < v.im) :
     simp
   · rw [sub_im, log_im, log_im, arg_neg_eq_arg_sub_pi_of_im_pos hv]
     simp
+
 /-- E15. log v − log(−v) = −πi in the lower half-plane. -/
 private lemma log_sub_log_neg_of_im_neg {v : ℂ} (hv : v.im < 0) :
     log v - log (-v) = -(π * I) := by
@@ -239,6 +272,7 @@ private lemma log_sub_log_neg_of_im_neg {v : ℂ} (hv : v.im < 0) :
     simp
   · rw [sub_im, log_im, log_im, arg_neg_eq_arg_add_pi_of_im_neg hv]
     simp
+
 /-- E15. The principal part r/(s − ρ) + r′/(s − ρ)² is complex differentiable at every s ≠ ρ. -/
 theorem differentiableAt_principalPart (r r' : ℂ) {ρ s : ℂ} (hs : s ≠ ρ) :
     DifferentiableAt ℂ (principalPart r r' ρ) s := by
@@ -246,6 +280,7 @@ theorem differentiableAt_principalPart (r r' : ℂ) {ρ s : ℂ} (hs : s ≠ ρ)
   have h₁ : DifferentiableAt ℂ (fun y : ℂ => y - ρ) s := differentiableAt_id.sub_const ρ
   exact ((differentiableAt_const r).fun_div h₁ hne).fun_add
     ((differentiableAt_const r').fun_div (h₁.fun_pow 2) (pow_ne_zero 2 hne))
+
 /-- E15. For ρ in the open rectangle, the boundary integral of r/(s − ρ) + r′/(s − ρ)² is 2πi r. -/
 theorem rectIntegral_principalPart {z w ρ : ℂ} (h₁ : z.re < ρ.re) (h₂ : ρ.re < w.re)
     (h₃ : z.im < ρ.im) (h₄ : ρ.im < w.im) (r r' : ℂ) :
@@ -265,7 +300,9 @@ theorem rectIntegral_principalPart {z w ρ : ℂ} (h₁ : z.re < ρ.re) (h₂ : 
   have e₂ := log_sub_log_neg_of_im_neg (v := (z.re : ℂ) + z.im * I - ρ) (by simp; linarith)
   simp only [logPrim, logPrimNeg]
   linear_combination r * e₁ - r * e₂
+
 /-! ### The residue theorem for rectangles -/
+
 /-- E15. Residue theorem for rectangles. Let S be a finite set of points of the open rectangle with
 corners z and w, let f be complex differentiable at every point of the closed rectangle outside
 S, and at each ρ ∈ S let f(s) − r(ρ)/(s − ρ) − r′(ρ)/(s − ρ)² agree near ρ (for s ≠ ρ) with a
@@ -335,6 +372,7 @@ theorem rectIntegral_eq_residues {f : ℂ → ℂ} {z w : ℂ} (S : Finset ℂ)
   refine Finset.sum_congr rfl fun ρ hρ => ?_
   obtain ⟨h₁, h₂, h₃, h₄⟩ := hS ρ hρ
   exact rectIntegral_principalPart h₁ h₂ h₃ h₄ (r ρ) (r' ρ)
+
 /-- E15. Residue theorem for rectangles, for f holomorphic on an open set U containing the closed
 rectangle except at the finite set S of the open rectangle. -/
 theorem rectIntegral_eq_residues_of_isOpen {f : ℂ → ℂ} {z w : ℂ} {U : Set ℂ} (hU : IsOpen U)
@@ -346,6 +384,7 @@ theorem rectIntegral_eq_residues_of_isOpen {f : ℂ → ℂ} {z w : ℂ} {U : Se
     rectIntegral f z w = 2 * π * I * ∑ ρ ∈ S, r ρ :=
   rectIntegral_eq_residues S hS (fun s hs hsS => (hf s ⟨hrect hs, hsS⟩).differentiableAt
     ((hU.sdiff S.finite_toSet.isClosed).mem_nhds ⟨hrect hs, hsS⟩)) r r' hpole
+
 /-- E15. Residue theorem for rectangles with simple poles: f(s) − r(ρ)/(s − ρ) agrees near each
 ρ ∈ S (for s ≠ ρ) with a function complex differentiable at ρ. -/
 theorem rectIntegral_eq_residues_of_simple {f : ℂ → ℂ} {z w : ℂ} (S : Finset ℂ)
@@ -359,5 +398,7 @@ theorem rectIntegral_eq_residues_of_simple {f : ℂ → ℂ} {z w : ℂ} (S : Fi
   obtain ⟨g, hg, hev⟩ := hpole ρ hρ
   refine ⟨g, hg, hev.mono fun s hs => ?_⟩
   rw [hs, Pi.zero_apply, zero_div, add_zero]
+
 end
+
 end Farey

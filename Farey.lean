@@ -1,60 +1,52 @@
 module
 
 public import Farey.Discrepancy
-import Farey.Nodes
-import Farey.Sampling
-import Farey.Subpower
-import Farey.Transport
-import Farey.Quadratic
-import Farey.Divisor
-import Farey.Parseval
-import Farey.Sobolev
-import Farey.Criterion
-import Farey.Mellin
-import Farey.Positivity
-import Farey.Poles
-import Farey.Landau
-import Farey.Gaussian
-import Farey.Strip
-import Farey.Contour
-import Farey.MeanSquare
-import Farey.Mertens
-import Farey.ZeroFree
-import Farey.ZetaLogDeriv
-import Farey.Reciprocal
-import Farey.ZetaGrowth
-import Farey.ZetaRegion
-import Farey.Vinogradov
-import Farey.VinogradovFourier
-import Farey.Karatsuba
-import Farey.Bounds
-import Farey.Quadrature
-import Farey.Exponent
-import Farey.Zeros
-import Farey.SampledExponent
-import Farey.InertPrimes
-import Farey.InertPerron
-import Farey.DirichletGRH
-import Farey.PowerSaving
-import Farey.WideRegion
-import Farey.DirichletGrowth
-import Farey.DirichletLogDeriv
-import Farey.ResidueRect
-import Farey.DirichletShift
-import Farey.InertZeros
-import Farey.Transfer
-import Farey.ExponentialSums
-import Farey.Spectrum
-import Farey.DyadicSaving
-import Farey.GrowthNearOne
-import Farey.WeightSums
-import Farey.Density
-import Farey.Applications
-
-@[expose] public section
-
-/-!
-# Farey discrepancy formalization
-
-Main entry point.
--/
+public import Farey.Nodes
+public import Farey.Sampling
+public import Farey.Subpower
+public import Farey.Transport
+public import Farey.Quadratic
+public import Farey.Divisor
+public import Farey.Parseval
+public import Farey.Sobolev
+public import Farey.Criterion
+public import Farey.Mellin
+public import Farey.Positivity
+public import Farey.Poles
+public import Farey.Landau
+public import Farey.Gaussian
+public import Farey.Strip
+public import Farey.Contour
+public import Farey.MeanSquare
+public import Farey.Mertens
+public import Farey.ZeroFree
+public import Farey.ZetaLogDeriv
+public import Farey.Reciprocal
+public import Farey.ZetaGrowth
+public import Farey.ZetaRegion
+public import Farey.Vinogradov
+public import Farey.VinogradovFourier
+public import Farey.Karatsuba
+public import Farey.Bounds
+public import Farey.Quadrature
+public import Farey.Exponent
+public import Farey.Zeros
+public import Farey.SampledExponent
+public import Farey.InertPrimes
+public import Farey.InertPerron
+public import Farey.DirichletGRH
+public import Farey.PowerSaving
+public import Farey.WideRegion
+public import Farey.DirichletGrowth
+public import Farey.DirichletLogDeriv
+public import Farey.ResidueRect
+public import Farey.DirichletShift
+public import Farey.InertZeros
+public import Farey.Transfer
+public import Farey.ExponentialSums
+public import Farey.Spectrum
+public import Farey.DyadicSaving
+public import Farey.GrowthNearOne
+public import Farey.WeightSums
+public import Farey.Density
+public import Farey.Applications

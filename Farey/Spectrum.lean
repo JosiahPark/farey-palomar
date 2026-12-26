@@ -850,7 +850,7 @@ private lemma integral_shift_le (f : ℝ → ℝ) (hf0 : ∀ v, 0 ≤ f v) {c Y 
 /-! ### F7 · The multiplier ζ(1 + ρ) -/
 
 /-- The weights (n + 1)^(−3/2). -/
-private def wt (n : ℕ) : ℝ := ((n : ℝ) + 1) ^ (-(3 / 2 : ℝ))
+def wt (n : ℕ) : ℝ := ((n : ℝ) + 1) ^ (-(3 / 2 : ℝ))
 
 private lemma wt_nonneg (n : ℕ) : 0 ≤ wt n := Real.rpow_nonneg (by positivity) _
 

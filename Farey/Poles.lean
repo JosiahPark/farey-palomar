@@ -1,9 +1,7 @@
 module
 
 public import Farey.Mellin
-public import Mathlib.Analysis.Meromorphic.Order
-public import Mathlib.NumberTheory.LSeries.ZetaZeros
-public import Mathlib.Analysis.Complex.RemovableSingularity
+public import Mathlib
 
 @[expose] public section
 
@@ -42,7 +40,7 @@ theorem analyticAt_regularZeta (s : ℂ) : AnalyticAt ℂ regularZeta s := by
     · simpa only [regularZeta, continuousAt_update_same] using riemannZeta_residue_one
   · exact regularZeta_away hs
 
-private def signedNumerator (s : ℂ) : ℂ :=
+def signedNumerator (s : ℂ) : ℂ :=
   (1 - (2 : ℂ) ^ (1 - s)) * riemannZeta (s + 1) / s
 
 private lemma signedNumerator_eq {s : ℂ} (hs : s ≠ 1) :

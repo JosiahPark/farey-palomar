@@ -1,9 +1,7 @@
 module
 
 public import Farey.Divisor
-public import Mathlib.Algebra.Order.Floor.BigOperators
-public import Mathlib.MeasureTheory.Function.Floor
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib
 
 @[expose] public section
 

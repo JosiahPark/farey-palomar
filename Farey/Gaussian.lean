@@ -48,7 +48,7 @@ theorem smoothV_majorant {X A : ℝ} (hX : 0 < X) (hA : 1 ≤ A) :
 /-- Gaussian smoothing of the cutoff in the sum over j. -/
 def smoothB (v : ℝ) : ℝ := ∫ z, cutoffB (v * Real.exp (-z)) ∂gaussianReal 0 1
 
-private def term (X : ℝ) (j : ℕ) (z : ℝ) : ℝ :=
+def term (X : ℝ) (j : ℕ) (z : ℝ) : ℝ :=
   fareyf j * cutoffB ((j : ℝ) / X * Real.exp (-z))
 
 private lemma term_bound {X : ℝ} (hX : 0 < X) (j : ℕ) (z : ℝ) :

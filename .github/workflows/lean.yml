@@ -38,6 +38,9 @@ jobs:
       - name: Compile independent statements
         run: lake build Challenge
 
+      - name: Check arithmetic and analytic modules before first-zero certificates
+        run: lake build Farey.MeanSquare Farey.Gaussian Farey.ZeroFree
+
       - name: Build
         shell: bash
         run: |

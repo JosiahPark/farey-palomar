@@ -1,8 +1,10 @@
 # Farey discrepancy and sparse sampling
 
-This is the Palomar verification package for Josiah Park’s [Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero boundary](https://arxiv.org/abs/2612.25953v1). The comparison covers **29 declarations across 17 source labels**. Several labels require more than one declaration.
+This is the Palomar verification package for Josiah Park’s [Farey discrepancy, Gaussian smoothing, and sparse sampling of the zeta-zero boundary](https://arxiv.org/abs/2612.25953v1). The comparison covers **30 declarations across 17 source labels**. Several labels require more than one declaration.
 
-[Challenge.lean](Challenge.lean) imports only Mathlib. Its 84 definitions and abbreviations have explicit values, including the natural-number cutoff H. The two finiteness lemmas used to form the set of ordinates have proofs. Only the 29 theorem proofs designated in [comparator.json](comparator.json) are left for comparison. [Solution.lean](Solution.lean) imports the proof tree and audits all 29 transitive axiom sets against `propext`, `Classical.choice` and `Quot.sound`.
+[Challenge.lean](Challenge.lean) imports only Mathlib. Its 84 definitions and abbreviations have explicit values, including the natural-number cutoff H. Finiteness of the truncated set of ordinates is itself a compared theorem. Only the 30 theorem proofs designated in [comparator.json](comparator.json) are left for comparison. [Solution.lean](Solution.lean) restates the same interface in `FareyStatement`, applies each original `Farey` proof and audits all 30 transitive axiom sets against `propext`, `Classical.choice` and `Quot.sound`.
+
+The table links to the original proofs. For each name `n` the corresponding comparison target is `FareyStatement.n`. The separate namespace lets Lean check the original proof against the complete statement in the same Mathlib context as the independent Challenge.
 
 ## What the declarations establish
 
@@ -24,7 +26,7 @@ The equivalences leave RH and weak Mertens open. The transfer and spectral argum
 | Corollary 5.3 | [`abs_quadJ_explicit_cutoff_of_rh`](Farey/Bounds.lean) | RH implies the explicit cutoff bound for log X ≥ 2 × 10⁷. |
 | Theorem 6.1 | [`inertSmooth_le_exp_of_grh`](Farey/InertZeros.lean), [`inert_family_average_le_exp_of_grh`](Farey/InertZeros.lean) | Dirichlet GRH implies the individual and finite-family estimates for prime powers and primes, with the stated modulus and prime restrictions. |
 | Theorem 7.1 | [`weak_mertens_iff_farey_integral`](Farey/MeanSquare.lean), [`weak_farey_integral_iff_dyadic`](Farey/MeanSquare.lean) | Two equivalences link the weak Mertens integral, the Farey integral and the dyadic bound. No estimate is established in isolation. |
-| Lemma 7.2 | [`lemma_7_2`](Farey/Spectrum.lean) | `NegativeMoment C`, `SimpleZeros`, `WeakMeanSquare mertensReal` and `SpectralApprox uMertens ngPoly` imply the limit and its positivity. |
+| Lemma 7.2 | [`finite_ordinates`](Farey/Spectrum.lean), [`lemma_7_2`](Farey/Spectrum.lean) | `NegativeMoment C`, `SimpleZeros`, `WeakMeanSquare mertensReal` and `SpectralApprox uMertens ngPoly` imply the limit and its positivity. |
 | Theorem 7.3 | [`theorem_7_3`](Farey/Density.lean), [`theorem_7_3_exceptional`](Farey/Density.lean) | The same four premises give positivity and the dyadic, density and sum limits. The exceptional-set statement omits simplicity. |
 | Corollary 7.4 | [`corollary_7_4`](Farey/Applications.lean) | `NegativeMoment C`, `WeakMeanSquare mertensReal`, `MertensPointwise` and `SpectralApprox uMertens ngPoly` give the two pointwise bounds and the eventual lower bound. |
 

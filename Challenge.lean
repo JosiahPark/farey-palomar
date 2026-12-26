@@ -13,7 +13,7 @@ mean-square and spectral approximation assumptions are separate premises.
 
 @[expose] public section
 
-namespace Farey
+namespace FareyStatement
 noncomputable section
 
 section
@@ -437,67 +437,9 @@ end
 
 section
 open Complex Finset Filter Topology
-theorem finite_zeta_zeros {K : Set ℂ} (hK : IsCompact K) (hK1 : ∀ s ∈ K, 0 < s.re ∧ s ≠ 1) :
-    {s : ℂ | s ∈ K ∧ riemannZeta s = 0}.Finite := by
-  -- E(s) = s(1 − s)Λ₀(s) − 1 is entire, E(0) = −1, and it vanishes at the zeros of ζ in K
-  have hEd : Differentiable ℂ (fun s : ℂ => s * (1 - s) * completedRiemannZeta₀ s - 1) := by
-    have hΛ := differentiable_completedZeta₀
-    first
-      | fun_prop
-      | exact ((differentiable_id.mul ((differentiable_const _).sub differentiable_id)).mul
-          hΛ).sub (differentiable_const _)
-  have hE0 : (fun s : ℂ => s * (1 - s) * completedRiemannZeta₀ s - 1) 0 ≠ 0 := by simp
-  have hsub : ∀ s ∈ K, riemannZeta s = 0 → s * (1 - s) * completedRiemannZeta₀ s - 1 = 0 := by
-    intro s hs hz
-    obtain ⟨hre, hs1⟩ := hK1 s hs
-    have hs0 : s ≠ 0 := by
-      intro h
-      rw [h, Complex.zero_re] at hre
-      exact lt_irrefl 0 hre
-    have hg : Gammaℝ s ≠ 0 := Gammaℝ_ne_zero_of_re_pos hre
-    rw [riemannZeta_def_of_ne_zero hs0, div_eq_zero_iff] at hz
-    have hΛ := hz.resolve_right hg
-    rw [completedRiemannZeta_eq] at hΛ
-    have h1s : (1 : ℂ) - s ≠ 0 := sub_ne_zero.mpr (Ne.symm hs1)
-    have hΛ0 : completedRiemannZeta₀ s = 1 / s + 1 / (1 - s) := by linear_combination hΛ
-    have ha : s * (1 - s) * (1 / s) = 1 - s := by
-      rw [mul_comm s, mul_assoc, mul_one_div_cancel hs0, mul_one]
-    have hb : s * (1 - s) * (1 / (1 - s)) = s := by
-      rw [mul_assoc, mul_one_div_cancel h1s, mul_one]
-    rw [hΛ0, mul_add, ha, hb]
-    ring
-  have hcod := AnalyticOnNhd.preimage_zero_mem_codiscrete
-    (fun z _ => hEd.analyticAt z :
-      AnalyticOnNhd ℂ (fun s : ℂ => s * (1 - s) * completedRiemannZeta₀ s - 1) Set.univ) hE0
-  obtain ⟨hopen, hdisc⟩ := mem_codiscrete'.mp hcod
-  rw [Set.preimage_compl, compl_compl] at hdisc
-  rw [Set.preimage_compl, isOpen_compl_iff] at hopen
-  refine ((hK.inter_right hopen).finite (hdisc.mono Set.inter_subset_right)).subset ?_
-  rintro s ⟨hsK, hz⟩
-  exact ⟨hsK, hsub s hsK hz⟩
-
-/-- F6. Only finitely many ordinates satisfy |γ| ≤ T. -/
+/-- Supporting result for Lemma 7.2. Finiteness gives the truncation in the Ng input. -/
 theorem finite_ordinates (T : ℝ) :
-    {γ : ℝ | |γ| ≤ T ∧ riemannZeta (1 / 2 + (γ : ℂ) * I) = 0}.Finite := by
-  have hcont : Continuous (fun γ : ℝ => (1 / 2 + (γ : ℂ) * I)) := by fun_prop
-  have hK : IsCompact ((fun γ : ℝ => (1 / 2 + (γ : ℂ) * I)) '' Set.Icc (-T) T) :=
-    isCompact_Icc.image hcont
-  have hK1 : ∀ s ∈ (fun γ : ℝ => (1 / 2 + (γ : ℂ) * I)) '' Set.Icc (-T) T,
-      0 < s.re ∧ s ≠ 1 := by
-    rintro s ⟨γ, -, rfl⟩
-    have hre : (1 / 2 + (γ : ℂ) * I).re = 1 / 2 := by simp
-    refine ⟨by rw [hre]; norm_num, fun h => ?_⟩
-    have := congrArg Complex.re h
-    rw [hre, Complex.one_re] at this
-    norm_num at this
-  have hfin := finite_zeta_zeros hK hK1
-  have hinj : Function.Injective (fun γ : ℝ => (1 / 2 + (γ : ℂ) * I)) := by
-    intro a b hab
-    have := congrArg Complex.im hab
-    simpa using this
-  refine (hfin.preimage hinj.injOn).subset ?_
-  rintro γ ⟨hγ, hz⟩
-  exact ⟨⟨γ, abs_le.mp hγ, rfl⟩, hz⟩
+    {γ : ℝ | |γ| ≤ T ∧ riemannZeta (1 / 2 + (γ : ℂ) * I) = 0}.Finite := by sorry
 
 /-- F6. The ordinates with |γ| ≤ T, as a finite set. -/
 def zerosUpTo (T : ℝ) : Finset ℝ := (finite_ordinates T).toFinset
@@ -620,7 +562,8 @@ end
 section
 open MeasureTheory ProbabilityTheory Filter
 open scoped Topology ENNReal
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
+universe u
+variable {Ω : Type u} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
 /-- Lemma 2.2. Positivity principle. -/
 theorem laplace_singular_at_abscissa (hX : ∀ᵐ x ∂μ, X x ≤ 0) {c : ℝ}
     (hc : IsAbscissa (fun t => t ∈ integrableExpSet X μ) c)
@@ -895,4 +838,4 @@ theorem corollary_7_4 {C : ℝ} (hC : NegativeMoment C)
 
 end
 end
-end Farey
+end FareyStatement

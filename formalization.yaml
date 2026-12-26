@@ -33,10 +33,10 @@ related_formalizations:
 
 status:
   scope: >-
-    29 theorem declarations across 17 source labels. The Mathlib-only
-    Challenge leaves 29 theorem proofs for Comparator, with all definitions
+    30 theorem declarations across 17 source labels. The Mathlib-only
+    Challenge leaves 30 theorem proofs for Comparator, with all definitions
     specified. Solution checks the allowed axioms of every target.
-  sorry_count: 29
+  sorry_count: 30
   axioms: [propext, Classical.choice, Quot.sound]
 
 automation:
@@ -68,66 +68,68 @@ review:
     mechanical report separately. Registry review remains outstanding.
 
 alignment:
-  namespace: Farey
+  namespace: FareyStatement
   statements:
     - source: Equation 1.1
-      lean: Farey.transport_formula
+      lean: FareyStatement.transport_formula
     - source: Equation 1.2
-      lean: Farey.sobolev_eq_transport
+      lean: FareyStatement.sobolev_eq_transport
     - source: Lemma 2.1
-      lean: Farey.lemma_2_1
+      lean: FareyStatement.lemma_2_1
     - source: Lemma 2.2
-      lean: Farey.laplace_singular_at_abscissa
+      lean: FareyStatement.laplace_singular_at_abscissa
     - source: Lemma 2.2
-      lean: Farey.laplace_abscissa_le_of_regular
+      lean: FareyStatement.laplace_abscissa_le_of_regular
     - source: Lemma 2.2
-      lean: Farey.sampled_singular_at_abscissa
+      lean: FareyStatement.sampled_singular_at_abscissa
     - source: Lemma 2.2
-      lean: Farey.mellin_singular_at_abscissa
+      lean: FareyStatement.mellin_singular_at_abscissa
     - source: Theorem 3.1
-      lean: Farey.theorem_3_1
+      lean: FareyStatement.theorem_3_1
     - source: Lemma 4.1
-      lean: Farey.lemma_4_1
+      lean: FareyStatement.lemma_4_1
     - source: Lemma 4.1
-      lean: Farey.lemma_4_1_unique
+      lean: FareyStatement.lemma_4_1_unique
     - source: Lemma 4.2
-      lean: Farey.local_reciprocal
+      lean: FareyStatement.local_reciprocal
     - source: Lemma 4.2
-      lean: Farey.local_reciprocal_theta_unconditional
+      lean: FareyStatement.local_reciprocal_theta_unconditional
     - source: Theorem 4.3
-      lean: Farey.theorem_4_3
+      lean: FareyStatement.theorem_4_3
     - source: Corollary 4.4
-      lean: Farey.corollary_4_4
+      lean: FareyStatement.corollary_4_4
     - source: Corollary 4.4
-      lean: Farey.corollary_4_4_violations
+      lean: FareyStatement.corollary_4_4_violations
     - source: Theorem 5.1
-      lean: Farey.mertens_transfer_of_profile
+      lean: FareyStatement.mertens_transfer_of_profile
     - source: Theorem 5.1
-      lean: Farey.mertens_transfer_balazard
+      lean: FareyStatement.mertens_transfer_balazard
     - source: Theorem 5.1
-      lean: Farey.mertens_transfer_bfh
+      lean: FareyStatement.mertens_transfer_bfh
     - source: Theorem 5.2
-      lean: Farey.abs_smoothV_div_sqrt_le_of_rh
+      lean: FareyStatement.abs_smoothV_div_sqrt_le_of_rh
     - source: Theorem 5.2
-      lean: Farey.abs_quadJ_le_exp_of_rh
+      lean: FareyStatement.abs_quadJ_le_exp_of_rh
     - source: Corollary 5.3
-      lean: Farey.abs_quadJ_explicit_cutoff_of_rh
+      lean: FareyStatement.abs_quadJ_explicit_cutoff_of_rh
     - source: Theorem 6.1
-      lean: Farey.inertSmooth_le_exp_of_grh
+      lean: FareyStatement.inertSmooth_le_exp_of_grh
     - source: Theorem 6.1
-      lean: Farey.inert_family_average_le_exp_of_grh
+      lean: FareyStatement.inert_family_average_le_exp_of_grh
     - source: Theorem 7.1
-      lean: Farey.weak_mertens_iff_farey_integral
+      lean: FareyStatement.weak_mertens_iff_farey_integral
     - source: Theorem 7.1
-      lean: Farey.weak_farey_integral_iff_dyadic
+      lean: FareyStatement.weak_farey_integral_iff_dyadic
     - source: Lemma 7.2
-      lean: Farey.lemma_7_2
+      lean: FareyStatement.finite_ordinates
+    - source: Lemma 7.2
+      lean: FareyStatement.lemma_7_2
     - source: Theorem 7.3
-      lean: Farey.theorem_7_3
+      lean: FareyStatement.theorem_7_3
     - source: Theorem 7.3
-      lean: Farey.theorem_7_3_exceptional
+      lean: FareyStatement.theorem_7_3_exceptional
     - source: Corollary 7.4
-      lean: Farey.corollary_7_4
+      lean: FareyStatement.corollary_7_4
 
 acknowledgements: >-
   Lean and Mathlib contributors, and James C. Kerr for the first-zero proof.

@@ -47,11 +47,11 @@ require(imports == ["Mathlib"], "Challenge must import Mathlib alone")
 raw = (root / "Challenge.lean").read_bytes()
 require(len(raw) <= 100 * 1024 and len(raw.splitlines()) <= 1000, "Challenge exceeds size limit")
 targets = cfg["theorem_names"]
-require(len(targets) == len(set(targets)) == 29, "Expected 29 distinct comparison targets")
-require(sources["Solution"][1] == ["Farey", "Lean"], "Unexpected Solution imports")
-audit = re.findall(r"``(Farey\.\w+)", sources["Solution"][0])
+require(len(targets) == len(set(targets)) == 30, "Expected 30 distinct comparison targets")
+require(sources["Solution"][1] == ["Mathlib", "Farey", "Lean"], "Unexpected Solution imports")
+audit = re.findall(r"``(FareyStatement\.\w+)", sources["Solution"][0])
 metadata = (root / "formalization.yaml").read_text()
-alignment = re.findall(r"^    - source: (.+)\n      lean: (Farey\.\w+)$", metadata, re.M)
+alignment = re.findall(r"^    - source: (.+)\n      lean: (FareyStatement\.\w+)$", metadata, re.M)
 require(len(set(label for label, _ in alignment)) == 17, "Expected 17 paper labels")
 require(targets == audit == [n for _, n in alignment], "Target, audit and metadata lists differ")
 require(len(re.findall(r"\bsorry\b", challenge)) == len(targets), "Unexpected Challenge holes")
@@ -65,11 +65,14 @@ def definitions(code):
 actual_defs = dict(definitions(proofs))
 declared = definitions(challenge)
 require(len(declared) == len(dict(declared)) == 84, "Check the definition inventory")
+require(declared == definitions(sources["Solution"][0]), "Solution definitions differ from Challenge")
 for key, value in declared:
     require(actual_defs.get(key) == value, f"Definition mismatch for {key}")
 for name in targets:
-    pattern = r"^theorem " + re.escape(name.removeprefix("Farey.")) + r"\s+(.+?) :="
+    pattern = r"^theorem " + re.escape(name.removeprefix("FareyStatement.")) + r"\s+(.+?) :="
     claimed = re.findall(pattern + r" by sorry$", challenge, re.M | re.S)
     actual = re.findall(pattern, proofs, re.M | re.S)
+    wrapper = re.findall(pattern, sources["Solution"][0], re.M | re.S)
+    require(wrapper == claimed, f"Wrapper mismatch for {name}")
     require(len(claimed) == 1 and claimed == actual and claimed[0] != ": True", f"Statement mismatch for {name}")
 print(f"{len(sources)} modules, {len(targets)} matching statements and audit targets, 17 labels")

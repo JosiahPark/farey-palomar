@@ -4,7 +4,7 @@ Vendored into farey-lean-formalization from https://github.com/QuantQJ/kerr-zeta
 eb8068849a949065904ad43adb88532ca9bd9e76: the file unconditional/Kerr/Zeta/GammaArg.lean (sections B
 and E of Kerr/Zeta/RiemannVonMangoldt.lean), with the proof of hasDerivAt_arctanPrim replaced by
 the one in Kerr/Zeta/RiemannVonMangoldt.lean at the same commit, so that every line of the body is
-as in the Lean 4.35 file. No other change. See Vendor/README.md.
+as in the Lean 4.35 file. Converted to Lean modules. See Vendor/README.md.
 -/
 module
 

@@ -2,8 +2,23 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
+    "Farey.equation_1_1",
+    "Farey.sobolev_eq_transport",
     "Farey.lemma_2_1",
-    "Farey.theorem_3_1"
+    "Farey.lemma_2_2",
+    "Farey.theorem_3_1",
+    "Farey.lemma_4_1",
+    "Farey.lemma_4_2",
+    "Farey.theorem_4_3",
+    "Farey.corollary_4_4",
+    "Farey.theorem_5_1",
+    "Farey.theorem_5_2",
+    "Farey.corollary_5_3",
+    "Farey.theorem_6_1",
+    "Farey.theorem_7_1",
+    "Farey.lemma_7_2",
+    "Farey.theorem_7_3",
+    "Farey.corollary_7_4"
   ],
   "definition_names": [],
   "permitted_axioms": [

@@ -797,7 +797,9 @@ theorem inertSmooth_le_exp_of_grh (hGRH : DirichletGRH) {q D : ℕ} [NeZero q] [
       |inertPrimeSmooth q D u| ≤ C * Real.exp (u / 2) :=
   Farey.inertSmooth_le_exp_of_grh hGRH hD hDq
 
-/-- Theorem 6.1. Inert primes under Dirichlet GRH. -/
+/-- Theorem 6.1. Inert primes under Dirichlet GRH, averaged over a finite family.
+The family P may be empty. Then `(P.card : ℝ)⁻¹ = 0` in Lean, so both displayed averages are 0
+by convention and the bounds are trivial. For nonempty P they are the ordinary arithmetic means. -/
 theorem inert_family_average_le_exp_of_grh (hGRH : DirichletGRH) {q : ℕ} [NeZero q]
     {P : Finset ℕ} (hP : ∀ D ∈ P, D.Prime ∧ D ≠ 2 ∧ ¬ D ∣ q) :
     ∃ K : ℝ, ∀ (a : ℝ) (n : ℕ),

@@ -6,7 +6,11 @@ project:
   description: >-
     Selected statements and conditional implications of J. Park's paper on Farey discrepancy,
     Gaussian smoothing, and sparse sampling of the zeta-zero boundary
-    (arXiv:2612.25953v1).
+    (arXiv:2612.25953v1). Under Dirichlet GRH, the selection includes estimates for inert
+    primes in arithmetic progressions, both for individual primes and for finite families.
+    It also proves that weak Mertens is equivalent to dyadic Farey energy bounds and,
+    under moment and spectral hypotheses, that the normalized energy has a limit along
+    a set of density one.
   authors:
     - Josiah Park
   responsible_maintainers:
@@ -29,7 +33,10 @@ sources:
 related_formalizations:
   - id: https://github.com/JosiahPark/farey-lean-formalization
     relationship: builds-on
-    note: Development repository. This is the Palomar packaging of the selected results.
+    note: >-
+      Development repository. This is the Palomar packaging of the selected results,
+      ported from commit 735e2e16386b0e00e370ca1be314b297f6de32b49057e1ef33716bfdb0f2ba9f.
+      That repository uses Git's SHA-256 object format, so a full commit ID has 64 digits.
 
 status:
   scope: >-
@@ -55,7 +62,9 @@ fidelity:
   divergences: >-
     Theorem 5.1 transfers explicit Mertens bounds under RH, including the
     stated envelope formulas. Theorem 5.2 and Corollary 5.3 assume RH.
-    Theorem 6.1 assumes Dirichlet GRH. Theorem 7.1 is an equivalence.
+    Theorem 6.1 assumes Dirichlet GRH. Its family estimate also admits the empty
+    family, where Lean's 0⁻¹ = 0 makes both averages zero. For a nonempty
+    family they are ordinary means. Theorem 7.1 is an equivalence.
     Lemma 7.2 and Theorem 7.3 take negative moments, critical-line
     simplicity and the two Ng inputs as premises. Corollary 7.4 uses a
     pointwise Mertens hypothesis in place of simplicity. See README.md for

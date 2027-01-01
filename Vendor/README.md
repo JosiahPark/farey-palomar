@@ -12,6 +12,7 @@ All six now have Lean module headers, public imports and exposed definitions.
 The four files under `Kerr/` follow the same paths upstream. They supply
 the transitive dependencies of the two adaptations from the
 [development tree](https://github.com/JosiahPark/farey-lean-formalization/tree/735e2e16386b0e00e370ca1be314b297f6de32b49057e1ef33716bfdb0f2ba9f/Vendor).
+That repository uses Git's SHA-256 object format, so its full commit IDs have 64 digits.
 Only Mathlib is a direct Lake dependency. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 | File | Source at that commit | Changes |

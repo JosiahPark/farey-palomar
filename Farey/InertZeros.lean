@@ -145,7 +145,9 @@ theorem inertSmooth_le_exp_of_grh (hGRH : DirichletGRH) {q D : ℕ} [NeZero q] [
 
 /-- E5, Theorem 6.1, (6.5). Under `DirichletGRH`, for q ≥ 1 and a finite set P of odd primes not
 dividing q there is K such that, for every real a and every n, the average over D ∈ P of A_D at
-u = a n^(2/3) is at most K e^(a n^(2/3)/2), with all prime powers and with primes only. -/
+u = a n^(2/3) is at most K e^(a n^(2/3)/2), with all prime powers and with primes only.
+The family P may be empty. Then `(P.card : ℝ)⁻¹ = 0` in Lean, so both displayed averages are 0
+by convention and the bounds are trivial. For nonempty P they are the ordinary arithmetic means. -/
 theorem inert_family_average_le_exp_of_grh (hGRH : DirichletGRH) {q : ℕ} [NeZero q]
     {P : Finset ℕ} (hP : ∀ D ∈ P, D.Prime ∧ D ≠ 2 ∧ ¬ D ∣ q) :
     ∃ K : ℝ, ∀ (a : ℝ) (n : ℕ),
